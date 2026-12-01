@@ -114,7 +114,8 @@ export function aiRequestHeaders(provider: AiRoute, apiKey: string): Record<stri
 
 /** Only chat-completions URLs over https (or a local model) may be called through the service worker. */
 export function isAllowedAiChatUrl(url: unknown): boolean {
-  if (typeof url !== 'string' || !/\/chat\/completions$/.test(url)) return false;
+  if (typeof url !== 'string') return false;
+  if (!/\/chat\/completions$/.test(url)) return false;
   return normalizeAiBaseUrl(url) !== '' && chatUrlFor(normalizeAiBaseUrl(url)) === url;
 }
 

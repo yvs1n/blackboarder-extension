@@ -10,13 +10,13 @@
 
 <p align="center">
   <a href="https://blackboarder.pages.dev/"><img src="https://img.shields.io/badge/Website-blackboarder.pages.dev-18181b?style=flat" alt="Website" /></a>
-  <a href="https://github.com/yvs1n/blackboarder-extension/releases/latest"><img src="https://img.shields.io/badge/Version-v1.8.54-blue?logo=github&logoColor=white" alt="Version v1.8.54" /></a>
+  <a href="https://github.com/yvs1n/blackboarder-extension/releases/latest"><img src="https://img.shields.io/badge/Version-v1.8.55-blue?logo=github&logoColor=white" alt="Version v1.8.55" /></a>
   <a href="https://blackboarder.pages.dev/chrome-extension"><img src="https://img.shields.io/badge/Chrome-Web_Store_Live-blue?logo=googlechrome&logoColor=white" alt="Chrome Web Store Live" /></a>
   <a href="https://blackboarder.pages.dev/edge-extension"><img src="https://img.shields.io/badge/Edge-Add--ons_v1.8.34-0078D7?logo=microsoftedge&logoColor=white" alt="Microsoft Edge Add-ons v1.8.34" /></a>
   <a href="https://github.com/yvs1n/blackboarder-extension/releases/latest/download/blackboarder-android-firefox.zip"><img src="https://img.shields.io/badge/Firefox-ZIP_Release-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox ZIP Release" /></a>
   <a href="https://github.com/yvs1n/blackboarder-extension/releases/latest"><img src="https://img.shields.io/badge/Release-Download_ZIP-black?logo=github&logoColor=white" alt="Download Release" /></a>
   <a href="#-phone-app-and-calendar"><img src="https://img.shields.io/badge/PWA-Mobile_Ready-brightgreen?logo=pwa&logoColor=white" alt="PWA" /></a>
-  <a href="#-development"><img src="https://img.shields.io/badge/Tests-745_Passing-success?logo=vitest&logoColor=white" alt="Vitest 745 Passing" /></a>
+  <a href="#-development"><img src="https://img.shields.io/badge/Tests-752_Passing-success?logo=vitest&logoColor=white" alt="Vitest 752 Passing" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-purple" alt="License" /></a>
 </p>
 
@@ -57,8 +57,8 @@ Data syncs through **Firebase**, each student under their own private sync key. 
 - **Course schedule matching.** When an announcement does not name a room or time, Blackboarder fills it in from your weekly class schedule.
 - **Same layout everywhere.** The extension and the phone app have the same tabs (Calendar, Deadlines, Marks, Courses) and the same Settings sections in the same order (General, Sync, Calendar, Alerts, Data, Updates), so a button is where you expect it on both.
 - **Grade weights.** Shows how much each deliverable counts (for example *Midterm 25%*) on cards and in the calendar.
-- **Marks from the Blackboard gradebook & bonus marks.** Every scan reads your gradebook and puts each mark on its deadline. Submitted items without a released grade stay marked as Submitted without false marks, and students can add bonus marks or quick scores (`+ Score`) with category targeting (**Bonus On What**).
-- **Grades and GPA calculations.** Shows your projected Term SGPA and Cumulative CGPA on your university's grading scale (editable in Settings > General) with every mark under its course, newest first, and the share of the grade each one earned. GPA is weighted by credit hours, set per course. When a syllabus counts only the best items (for example best 2 of 3 quizzes), only the best ones count.
+- **Marks from the Blackboard gradebook & nested Mark Groups.** Every scan reads your gradebook and displays marks in a clean tabular ledger. Submitted items without a released grade stay marked as Submitted without false marks, students can add bonus marks or quick scores (`+ Score`) with category targeting (**Bonus On What**), and collapsible nested **Mark Groups** with drag-and-drop and smart auto-matching let you organize professor rollup columns (`CourseWork_with_Bonus`, `Out of 55`, averages) without double-counting toward GPA.
+- **Grades and automatic Target GPA updates.** Shows your projected Term SGPA and Cumulative CGPA on your university's grading scale (editable in Settings > General) with every mark under its course, newest first, and the share of the grade each one earned. GPA is weighted by credit hours, set per course. When a syllabus counts only the best items (for example best 2 of 3 quizzes), only the best ones count. Whenever updated marks make a saved target SGPA or CGPA unattainable, Blackboarder automatically adjusts it to the next obtainable GPA and notifies you with a popup.
 - **Syllabus progress.** In the Marks tab: for each course, how much of the syllabus weight is done, pending, or not announced yet.
 - **Add deadlines quickly.** The course field lists your courses and narrows as you type. Closing the popup while adding or editing a deadline, in the Courses tab or in Settings, reopens right there.
 - **Quick links.** Your own one-tap links to marks, attendance, your study plan or anything else, synced to the phone. A new install starts with none, since every student's links are different; UOS students get the UOS links filled in when the university is set.

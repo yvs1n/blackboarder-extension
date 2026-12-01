@@ -309,12 +309,21 @@ export function wordingHint(text: string): { category?: TaskType; hasTime: boole
   return { category, hasTime, hasRoom };
 }
 
+const RICH_SUMMARY_CUE_RE = /\b(?:chapters?|topics?|coverage|covers?|material|closed\s*book|open\s*book|calculator|bring|bubble\s*sheet|instructions?|guidelines?|format|duration|minutes?|hours?|submit|submission|upload|late\s+penalty|postponed|rescheduled)\b|المادة\s*العلمية|تعليمات|الفصول|الصفحات|الكتاب|حاسبة|بابل\s*شيت|ورقة\s*الإجابة|تأجيل/i;
+
 function needsAiConfirmation(fullText: string, localTasks: DeadlineTask[]): boolean {
   if (localTasks.length === 0) return false;
   if (localTasks.some(t => t.confidence < 0.80 || isBareTypeTitle(t.title))) return true;
   const hint = wordingHint(fullText);
   if (hint.hasRoom && !localTasks.some(t => Boolean(t.room))) return true;
   if (hint.hasTime && !localTasks.some(t => t.timeSource === 'explicit')) return true;
+  // Polish & confirm rich multi-sentence academic announcements when AI is enabled so
+  // topics, rules, and concise summaries are complete while keeping short clean posts instant.
+  const trimmed = fullText.trim();
+  if (trimmed.length >= 100 && RICH_SUMMARY_CUE_RE.test(trimmed)) {
+    const missingSummary = localTasks.some(t => !t.summary?.brief || (!t.summary?.topics && !t.summary?.formatRules));
+    if (missingSummary) return true;
+  }
   return false;
 }
 
@@ -350,6 +359,9 @@ export async function extractDeadlinesHybridDetailed(
   const localTier = 'Built-in parser';
   const fullText = `${announcement.title} ${announcement.contentText}`;
   const aiEndpoint = settings.useAiExtraction ? resolveAiEndpoint(settings) : null;
+  const aiTransport = aiEndpoint ? {
+    provider: aiEndpoint.provider, chatUrl: aiEndpoint.chatUrl, syncKey: aiEndpoint.syncKey, aiPass: aiEndpoint.aiPass
+  } : undefined;
 
   if (localTasks.length > 0) {
     // A generic 'other' gets the category the wording points to
@@ -357,14 +369,9 @@ export async function extractDeadlinesHybridDetailed(
     if (guessed) {
       for (const t of localTasks) if (t.type === 'other') t.type = guessed;
     }
-    if (aiEndpoint && needsAiConfirmation(fullText, localTasks)) {
+    if (aiEndpoint && aiTransport && needsAiConfirmation(fullText, localTasks)) {
       const confirmation = await confirmDeadlinesWithAi(
-        announcement,
-        localTasks,
-        aiEndpoint.apiKey,
-        aiEndpoint.model,
-        wordingHint(fullText),
-        { provider: aiEndpoint.provider, chatUrl: aiEndpoint.chatUrl, syncKey: aiEndpoint.syncKey, aiPass: aiEndpoint.aiPass }
+        announcement, localTasks, aiEndpoint.apiKey, aiEndpoint.model, wordingHint(fullText), aiTransport
       );
       if (confirmation.ok) {
         const refined = confirmation.tasks.filter(t => !isPresentationTask(t));
@@ -377,7 +384,7 @@ export async function extractDeadlinesHybridDetailed(
   }
 
   // If AI is off or the chosen provider has no key, the built-in parser's answer stands
-  if (!aiEndpoint) {
+  if (!aiEndpoint || !aiTransport) {
     return { tasks: localTasks, tier: localTier };
   }
 
@@ -389,11 +396,7 @@ export async function extractDeadlinesHybridDetailed(
   // Step 3: Generative AI fallback when built-in parser found nothing
   console.log(`[Blackboarder] Triggering Generative AI parser for announcement: "${announcement.title}"`);
   const aiTasks = await extractDeadlinesWithAi(
-    announcement,
-    aiEndpoint.apiKey,
-    aiEndpoint.model,
-    wordingHint(fullText),
-    { provider: aiEndpoint.provider, chatUrl: aiEndpoint.chatUrl, syncKey: aiEndpoint.syncKey, aiPass: aiEndpoint.aiPass }
+    announcement, aiEndpoint.apiKey, aiEndpoint.model, wordingHint(fullText), aiTransport
   );
 
   const wanted = aiTasks.filter(t => !isPresentationTask(t));

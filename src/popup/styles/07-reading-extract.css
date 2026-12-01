@@ -261,10 +261,13 @@
 
 .reading-actions-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   margin-top: 4px;
   padding-top: 4px;
+  width: 100%;
+  min-width: 0;
 }
 
 .room-picker-modal-card {

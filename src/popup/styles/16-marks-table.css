@@ -1,0 +1,456 @@
+/* ==========================================================================
+   TABULAR MARKS LEDGER (matching Announcement Summary Swiss Grid) &
+   NESTED MARK GROUPS + EXISTING-USER ROLLUP PROMPT
+   ========================================================================== */
+
+.marks-table {
+  border: 1px solid var(--surface-border);
+  background: var(--bg);
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 0 !important;
+  overflow: hidden;
+}
+
+.marks-table-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 68px 46px 44px;
+  background: var(--surface-hover);
+  border-bottom: 1px solid var(--surface-border);
+  align-items: center;
+}
+
+.marks-th {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  padding: 5px 5px;
+  box-sizing: border-box;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.marks-th-score,
+.marks-th-pct,
+.marks-th-act {
+  border-inline-start: 1px solid var(--surface-border);
+  text-align: right;
+}
+
+.marks-table-body > .marks-row:first-child,
+.marks-table-body > .marks-group-node:first-child > .marks-group-row {
+  border-top: none;
+}
+
+.marks-table .marks-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 68px 46px 44px;
+  column-gap: 0;
+  row-gap: 0;
+  padding: 0;
+  align-items: stretch;
+  font-size: 11px;
+  color: var(--text-main);
+  border-top: 1px solid var(--surface-border);
+  background: transparent;
+}
+
+.marks-table .marks-row:hover {
+  background: var(--surface-hover);
+}
+
+.marks-cell {
+  display: flex;
+  align-items: center;
+  padding: 5px 5px;
+  box-sizing: border-box;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.marks-cell-main {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+}
+
+.marks-table .marks-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  max-width: 100%;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.28;
+}
+
+.marks-table .marks-score,
+.marks-table .marks-pct,
+.marks-table .marks-actions {
+  border-inline-start: 1px solid var(--surface-border);
+  justify-content: flex-end;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.marks-table .marks-score {
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+}
+
+.marks-table .btn-enter-mark-score {
+  padding: 2px 6px;
+  font-size: 9.5px;
+  line-height: 1.15;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.marks-table .marks-awaiting {
+  font-size: 9px;
+  padding: 1px 4px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.marks-table .marks-pct {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.marks-table .marks-pct-empty {
+  visibility: visible;
+  opacity: 0.45;
+}
+
+.marks-table .marks-actions {
+  min-width: 0;
+  padding: 2px 3px;
+  gap: 1px;
+}
+
+.marks-table .marks-weight {
+  grid-column: auto;
+  grid-row: auto;
+  width: 100%;
+  max-width: 100%;
+  white-space: normal;
+  word-break: break-word;
+  font-size: 9.5px;
+  color: var(--text-muted);
+  line-height: 1.25;
+}
+
+.marks-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: -1px;
+  cursor: grab;
+  opacity: 0.55;
+  user-select: none;
+  flex-shrink: 0;
+  padding: 1px 2px;
+}
+
+.marks-row:hover .marks-drag-handle {
+  opacity: 1;
+  color: var(--text-main);
+}
+
+.marks-row.is-dragging,
+.marks-group-row.is-dragging,
+.mg-existing-item.is-dragging {
+  opacity: 0.45;
+}
+
+.marks-group-row.is-drop-target,
+.marks-table-head.is-drop-target,
+.marks-ungrouped-drop.is-drop-target,
+.mg-existing-item.is-drop-target {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  background: var(--surface-hover) !important;
+}
+
+.marks-ungrouped-drop {
+  display: none;
+  padding: 5px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  background: var(--surface-hover);
+  border-bottom: 1px dashed var(--surface-border-strong);
+  text-align: center;
+}
+
+.marks-table.is-dragging-nested .marks-ungrouped-drop {
+  display: block;
+}
+
+.marks-row--in-group {
+  opacity: 0.76;
+}
+
+.marks-row--nested .marks-cell-main {
+  padding-inline-start: 16px;
+}
+
+/* Collapsible Nested Mark Groups */
+.marks-group-node {
+  border-top: 1px solid var(--surface-border);
+}
+
+.marks-group-node:first-child {
+  border-top: none;
+}
+
+.marks-group-row {
+  list-style: none;
+  cursor: pointer;
+  background: var(--surface-hover) !important;
+  font-weight: 700;
+}
+
+.marks-group-row::-webkit-details-marker {
+  display: none;
+}
+
+.marks-group-chevron {
+  display: inline-block;
+  font-size: 10px;
+  color: var(--text-muted);
+  transition: transform 0.12s ease;
+  margin-inline-end: 2px;
+}
+
+.marks-group-node:not([open]) > .marks-group-row .marks-group-chevron {
+  transform: rotate(-90deg);
+}
+
+.marks-group-pill {
+  font-size: 8.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 4px;
+  border: 1px solid var(--surface-border-strong);
+  background: var(--surface);
+  color: var(--text-muted);
+  flex-shrink: 0;
+  line-height: 1.2;
+}
+
+.marks-group-body {
+  border-inline-start: 2px solid var(--surface-border-strong);
+  background: var(--bg);
+}
+
+.marks-group-node.is-covered-group > .marks-group-row {
+  opacity: 0.78;
+}
+
+.btn-edit-mark-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: 0 !important;
+}
+
+.btn-edit-mark-group:hover {
+  color: var(--text-main);
+  border-color: var(--surface-border-strong);
+  background: var(--surface);
+}
+
+/* Existing-User Rollup Prompt Banner */
+.marks-rollup-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+  padding: 7px 9px;
+  margin-bottom: 6px;
+  background: var(--surface-hover);
+  border: 1px solid var(--surface-border-strong);
+  border-inline-start: 3px solid var(--primary);
+  border-radius: 0 !important;
+}
+
+.marks-rollup-prompt-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 180px;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.marks-rollup-prompt-text strong {
+  font-size: 11px;
+  color: var(--text-main);
+}
+
+.marks-rollup-prompt-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.marks-rollup-prompt .btn-organize-mark-groups {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  height: auto;
+  min-height: 24px;
+  white-space: nowrap;
+}
+
+.btn-dismiss-groups-prompt {
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--surface-border);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0 !important;
+}
+
+.btn-dismiss-groups-prompt:hover {
+  color: var(--text-main);
+  border-color: var(--surface-border-strong);
+}
+
+/* Mark Groups Organizer Modal */
+.mg-existing-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.mg-existing-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--surface-border);
+  background: var(--surface-hover);
+  font-size: 11px;
+}
+
+.mg-existing-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.mg-existing-meta {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.mg-existing-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.mg-members-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 165px;
+  overflow-y: auto;
+  border: 1px solid var(--surface-border);
+  background: var(--bg);
+  padding: 6px;
+}
+
+.mg-member-check {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-main);
+  padding: 3px 4px;
+  cursor: pointer;
+}
+
+.mg-member-check:hover {
+  background: var(--surface-hover);
+}
+
+.mg-member-check-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mg-member-score {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mg-quick-rollups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.mg-quick-chip {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 7px;
+  border: 1px solid var(--surface-border-strong);
+  background: var(--surface-hover);
+  color: var(--text-main);
+  cursor: pointer;
+  border-radius: 0 !important;
+}
+
+.mg-quick-chip:hover {
+  border-color: var(--primary);
+}

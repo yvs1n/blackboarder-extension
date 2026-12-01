@@ -19,6 +19,7 @@ import type { DeadlineTask, PaymentItem, UserCourseConfig } from '../../types';
 import { IS_DEV_BUILD, IS_STORE_BUILD } from '../../utils/extension/storeBuild';
 import { getLocalTombstones, getStorageTombstones } from '../../utils/storage/tombstones';
 import { escapeHtml } from '../../utils/ui/uiCommon';
+import { closeModalEl, openModalEl, registerOverlayCloseHandler } from './overlayController';
 import { popupActions, popupState } from './state';
 
 export const DEV_DEBUG_STORAGE_KEY = 'bbs_dev_debug_enabled';
@@ -243,31 +244,42 @@ function setInspecting(next: boolean): void {
   }
 }
 
+function closeXrayModal(): void {
+  if (!xrayModal) return;
+  closeModalEl('modal-debug-xray', xrayModal);
+}
+
 function ensureXrayModal(): HTMLElement {
   if (xrayModal) return xrayModal;
   const el = document.createElement('div');
   el.id = 'modal-debug-xray';
-  el.className = 'bbs-debug-modal hidden';
+  el.className = 'modal-backdrop hidden';
+  el.style.display = 'none';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  el.setAttribute('aria-labelledby', 'debug-xray-modal-title');
   el.innerHTML = `
-    <div class="bbs-debug-sheet">
-      <div class="bbs-debug-header">
-        <span class="bbs-debug-title">DEBUG STICK X-RAY</span>
-        <button type="button" id="btn-debug-xray-close" class="bbs-debug-btn" aria-label="Close Debug X-Ray">Close</button>
+    <div class="modal-dialog bbs-debug-dialog">
+      <div class="modal-header">
+        <h3 id="debug-xray-modal-title" class="modal-title">Debug Stick X-Ray</h3>
+        <button type="button" id="btn-debug-xray-close" class="modal-close-btn" aria-label="Close debug X-Ray">✕</button>
       </div>
-      <pre id="bbs-debug-report-pre" class="bbs-debug-pre"></pre>
-      <div class="bbs-debug-actions">
-        <button type="button" id="btn-debug-copy" class="bbs-debug-btn bbs-debug-btn-primary">Copy Full Debug Report</button>
-        <button type="button" id="btn-debug-repick" class="bbs-debug-btn">Pick Another Element</button>
+      <div class="modal-body bbs-debug-body">
+        <pre id="bbs-debug-report-pre" class="bbs-debug-pre"></pre>
+      </div>
+      <div class="modal-footer bbs-debug-footer">
+        <button type="button" id="btn-debug-repick" class="btn-secondary">Pick Another Element</button>
+        <button type="button" id="btn-debug-copy" class="btn-primary" style="font-weight: 700;">Copy Full Report</button>
       </div>
     </div>
   `;
   document.body.appendChild(el);
   el.addEventListener('click', e => {
-    if (e.target === el) el.classList.add('hidden');
+    if (e.target === el) closeXrayModal();
   });
-  el.querySelector('#btn-debug-xray-close')?.addEventListener('click', () => el.classList.add('hidden'));
+  el.querySelector('#btn-debug-xray-close')?.addEventListener('click', () => closeXrayModal());
   el.querySelector('#btn-debug-repick')?.addEventListener('click', () => {
-    el.classList.add('hidden');
+    closeXrayModal();
     setInspecting(true);
   });
   el.querySelector('#btn-debug-copy')?.addEventListener('click', () => {
@@ -294,7 +306,8 @@ async function openXrayForElement(target: HTMLElement): Promise<void> {
   const modal = ensureXrayModal();
   const pre = modal.querySelector('#bbs-debug-report-pre');
   if (pre) pre.innerHTML = escapeHtml(latestReportText);
-  modal.classList.remove('hidden');
+  registerOverlayCloseHandler('modal-debug-xray', closeXrayModal);
+  openModalEl('modal-debug-xray', modal);
 }
 
 function renderStickVisibility(): void {
@@ -387,7 +400,7 @@ export function initDebugStick(): void {
         e.stopPropagation();
         setInspecting(false);
       } else if (xrayModal && !xrayModal.classList.contains('hidden')) {
-        xrayModal.classList.add('hidden');
+        closeXrayModal();
       }
     }
   });

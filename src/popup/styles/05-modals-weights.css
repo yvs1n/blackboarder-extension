@@ -132,6 +132,7 @@
   right: 0;
   bottom: 0;
   background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(2px);
   z-index: 999;
   display: flex;
   align-items: center;
@@ -139,34 +140,45 @@
   padding: 12px;
 }
 
-.modal-dialog {
+.modal-backdrop.hidden {
+  display: none !important;
+}
+
+.modal-dialog,
+.modal-card {
   background: var(--surface);
-  border-radius: var(--radius-lg);
+  color: var(--text-main);
+  border-radius: 0;
   width: 100%;
   max-width: 400px;
   max-height: 94vh;
+  max-height: 94dvh;
   overflow-y: auto;
   box-shadow: var(--shadow-lg);
   padding: 16px;
   border: 1px solid var(--surface-border);
+  box-sizing: border-box;
 }
 
 .modal-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   margin-bottom: 12px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--surface-border);
 }
 
 .modal-title {
+  margin: 0;
   font-size: 14.5px;
   font-weight: 700;
   color: var(--text-main);
 }
 
-.modal-close-btn {
+.modal-close-btn,
+.btn-icon-close {
   background: transparent;
   border: 1px solid transparent;
   font-size: 13px;
@@ -175,6 +187,7 @@
   padding: 0;
   width: 26px;
   height: 26px;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -182,7 +195,8 @@
   transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
-.modal-close-btn:hover {
+.modal-close-btn:hover,
+.btn-icon-close:hover {
   background: var(--surface-hover);
   border-color: var(--surface-border);
   color: var(--text-main);

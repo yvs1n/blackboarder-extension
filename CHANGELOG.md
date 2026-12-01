@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.8.55] - 2026-12-02
+
+### Added
+
+- **Tabular Marks Ledger & Collapsible Nested Mark Groups (`src/core/markGroups.ts`, `src/utils/marks/gradesTable.ts`, `src/utils/marks/gradesI18n.ts`, `src/popup/modules/markGroupsModal.ts`, `src/mobile/app/10b-mark-groups-modal.js`):**
+  - Redesigned the Marks list in both the Extension and Phone Companion into an aligned tabular grid matching the structured announcement summary style (`Assessment`, `Score`, `%`, Actions), keeping `Waiting`/`Submitted` subtitles cleanly inside the row without badge overlap.
+  - Added hierarchical **Mark Groups** so professor-uploaded summary/rollup columns (`CourseWork_with_Bonus`, `CourseWork_without_Bonus`, `Out of 55`, `Quizzes Average`, `HW Average`, etc.) can wrap child assessments and nested sub-groups without double-counting toward GPA.
+  - Added **Smart Auto-Matching Quick-Add** (`suggestMembersForMarkGroup`, `buildAutoGroupsForDetectedRollups`) to automatically suggest/build nested groups while excluding Final Exams, other rollup rows, and Midterms unless the group cap accommodates them, plus inline prompts on courses with unorganized rollup marks.
+  - Added **Drag-and-Drop** organization in both Extension and Companion Marks tables (including top-level ungrouping dropzones) and persisted group collapse state across re-renders (`bbs_collapsed_mark_groups`).
+- **Automatic Unattainable Target GPA Reconciliation (`src/core/targetGpa.ts`, `src/popup/marksViewController.ts`, `src/mobile/app/10b-mark-groups-modal.js`):**
+  - Automatically checks saved Term SGPA and Cumulative CGPA targets whenever marks update or the Extension/Companion opens; when a target becomes unattainable, clamps it to the highest obtainable GPA and displays a notification modal explaining the previous and new target GPAs.
+
+### Fixed & Updated
+
+- **Unified Dynamic Modal Styling & Overflow Guards (`src/popup/styles/`, `src/mobile/styles/`, `src/popup/modules/debugStick.ts`):**
+  - Standardized Mark Groups, Target Adjusted, and Debug Stick overlays on `.modal-backdrop` / `.modal-dialog` / `.modal-card` / `.modal-footer` markup and enforced strict multi-line wrapping and overflow containment across deadline action bars and Marks columns.
+- **Bilingual Language Switch, Companion Alerts & Built-In Parser Confirmation (`src/popup/modules/language.ts`, `src/engine/hybridExtractor.ts`, `src/engine/aiExtractor.ts`):**
+  - Fixed English/Arabic toggle persistence and localized icon retention across views, refined Companion notification/alert handling, kept AI confirmation additive (`confirmDeadlinesWithAi`) on top of built-in offline parser details, and removed Cloudflare Clairic hooks so Blackboarder stays offline-first with optional BYO AI keys.
+
+---
+
 ## [1.8.50] - 2026-11-26
 
 ### Added

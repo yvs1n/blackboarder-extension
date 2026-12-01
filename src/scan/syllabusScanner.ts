@@ -413,14 +413,12 @@ export async function discoverAndExtractBlackboardSyllabi(options: DiscoverSylla
         if (!text || text.trim().length < 60) continue;
         matchedFiles++;
 
-        const aiInput = `${meta.code ? `Course Code: ${meta.code}\n` : ''}${meta.name ? `Course Name: ${meta.name}\n` : ''}\n${text}`;
+        const aiInput = `${meta.code ? `Course Code: ${meta.code}\n` : ''}${meta.name ? `Course Name: ${meta.name}\n` : ''}\n${text}`.trim();
         let extracted: CourseDraft[] = [];
         if (options.ai) {
           try {
             extracted = await aiExtract(aiInput, options.ai);
-          } catch {
-            if (options.allowLocalFallback) extracted = analyzeCourseDocument(aiInput).courses;
-          }
+          } catch {}
         }
         if (extracted.length === 0 && options.allowLocalFallback) {
           extracted = analyzeCourseDocument(aiInput).courses;

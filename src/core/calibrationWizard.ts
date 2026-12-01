@@ -298,7 +298,10 @@ export function renderCalibrationCourseCardHtml(course: UserCourseConfig, idx: n
 
 export function renderCalibrationAiSetupHtml(settings: Partial<UserSettings>, lang: UiLanguage = 'en'): string {
   const isAr = lang === 'ar';
-  const provider: AiProvider = settings.aiProvider === 'ifm' || settings.aiProvider === 'custom' ? settings.aiProvider : 'openrouter';
+  const provider: AiProvider =
+    settings.aiProvider === 'ifm' || settings.aiProvider === 'custom'
+      ? settings.aiProvider
+      : 'openrouter';
   const hasKey = Boolean(
     (provider === 'ifm' && settings.ifmApiKey?.trim())
     || (provider === 'custom' && settings.customAiApiKey?.trim() && settings.customAiBaseUrl?.trim())
@@ -315,18 +318,18 @@ export function renderCalibrationAiSetupHtml(settings: Partial<UserSettings>, la
   return `<div class="cal-ai-panel">
     <div class="cal-ai-header">
       <div>
-        <div class="cal-ai-title">${isAr ? '1. مفتاح الذكاء الاصطناعي (اختياري)' : '1. AI Extraction Key (Optional)'}</div>
-        <div class="cal-ai-sub">${isAr ? 'الإضافة تعمل بدون مفتاح، لكن المفتاح يحسّن قراءة خطط PDF والإعلانات العربية/المعقدة ويترجم الإعلانات بدقة أكبر.' : 'Works offline out of the box, or add a free/custom key for deeper PDF syllabus & bilingual Arabic accuracy.'}</div>
+        <div class="cal-ai-title">${isAr ? '1. الذكاء الاصطناعي لقراءة الخطط والمواعيد (اختياري)' : '1. AI Syllabus & Deadline Reader (Optional)'}</div>
+        <div class="cal-ai-sub">${isAr ? 'الإضافة تعمل محلياً بالكامل بدون مفتاح. يمكنك اختيارياً إضافة مفتاح لتأكيد الإعلانات والخطط المعقدة.' : 'Works offline out of the box with the built-in local engine. Optionally add an API key to double-check complex syllabi and posts.'}</div>
       </div>
     </div>
     <div class="cal-ai-mode-row">
       <label class="cal-ai-mode-pill ${!wantAi ? 'is-selected' : ''}">
         <input type="radio" name="cal-ai-mode" value="offline"${!wantAi ? ' checked' : ''}>
-        <span>${isAr ? 'بدون مفتاح (المحلل المحلي)' : 'Skip AI (Built-in Offline Parser)'}</span>
+        <span>${isAr ? 'المحلل المحلي فقط' : 'Built-in Offline Parser Only'}</span>
       </label>
       <label class="cal-ai-mode-pill ${wantAi ? 'is-selected' : ''}">
         <input type="radio" name="cal-ai-mode" value="ai"${wantAi ? ' checked' : ''}>
-        <span>${isAr ? 'إضافة مفتاح AI (موصى به)' : 'Use AI API Key (Recommended)'}</span>
+        <span>${isAr ? 'تفعيل الذكاء الاصطناعي بمفتاح' : 'Use Optional AI API Key'}</span>
       </label>
     </div>
 

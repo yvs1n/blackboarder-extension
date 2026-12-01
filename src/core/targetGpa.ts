@@ -689,3 +689,79 @@ export function calculateTrajectoryTargetPlan(
     taskTargetMap
   };
 }
+
+export interface TargetGpaAdjustmentResult {
+  adjusted: boolean;
+  mode: 'cgpa' | 'term';
+  previousTarget: number;
+  nextTarget: number;
+  updatedProfile: StudentProfile;
+}
+
+/**
+ * Checks whether the student's saved target Term SGPA or Cumulative CGPA has become unattainable
+ * after new marks are recorded, and if so clamps it down to the highest achievable GPA.
+ */
+export function reconcileUnattainableTargetGpa(params: {
+  profile: StudentProfile | null | undefined;
+  gpa: GpaSummary;
+  tasks: DeadlineTask[];
+  semesters?: ArchivedSemester[];
+  scale?: ReadonlyArray<GradeRow>;
+}): TargetGpaAdjustmentResult | null {
+  const { profile, gpa, tasks, semesters = [], scale = UOS_GRADE_SCALE } = params;
+  if (!profile || gpa.courses.length === 0) return null;
+  const hasAnyGraded = gpa.gradedCredits > 0 || gpa.courses.some(c => (c.gradedWeight || 0) > 0);
+  if (!hasAnyGraded) return null;
+
+  const activeScale = scale.length ? scale : UOS_GRADE_SCALE;
+  const topPoints = Math.max(...activeScale.map(g => g.points), 0) || 4;
+  const maxPlan = calculateTrajectoryTargetPlan(gpa, topPoints, tasks, activeScale);
+  const maxTermGpa = round2(maxPlan.maxPossibleGpa);
+  const mode: 'cgpa' | 'term' = profile.targetGpaMode === 'cgpa' || profile.targetGpaMode === 'term'
+    ? profile.targetGpaMode
+    : (typeof profile.targetCgpa === 'number' && profile.targetCgpa > 0 ? 'cgpa' : 'term');
+
+  const cumulative = calculateCgpa(gpa, semesters, profile);
+  const priorCredits = Math.max(0, (cumulative?.totalGradedCredits || 0) - (gpa.gradedCredits || 0));
+  const priorWeighted = (cumulative?.cgpa || 0) * (cumulative?.totalGradedCredits || 0);
+  const activeWeighted = (gpa.gpa || 0) * (gpa.gradedCredits || 0);
+  const priorPoints = Math.max(0, priorWeighted - activeWeighted);
+  const termCredits = gpa.totalCredits > 0 ? gpa.totalCredits : (gpa.courses.length * 3) || 3;
+
+  if (mode === 'cgpa' && typeof profile.targetCgpa === 'number' && profile.targetCgpa > 0) {
+    const maxCgpa = priorCredits > 0
+      ? round2((priorPoints + (maxTermGpa * termCredits)) / (priorCredits + termCredits))
+      : maxTermGpa;
+    const prev = round2(profile.targetCgpa);
+    if (prev > maxCgpa + 0.005) {
+      const updatedProfile: StudentProfile = {
+        ...profile,
+        targetCgpa: maxCgpa,
+        targetTermGpa: maxTermGpa,
+        targetGpaMode: 'cgpa',
+        updatedAt: new Date().toISOString()
+      };
+      return { adjusted: true, mode: 'cgpa', previousTarget: prev, nextTarget: maxCgpa, updatedProfile };
+    }
+    return null;
+  }
+
+  if (mode === 'term' && typeof profile.targetTermGpa === 'number' && profile.targetTermGpa > 0) {
+    const prev = round2(profile.targetTermGpa);
+    if (prev > maxTermGpa + 0.005) {
+      const nextCgpa = priorCredits > 0
+        ? round2((priorPoints + (maxTermGpa * termCredits)) / (priorCredits + termCredits))
+        : maxTermGpa;
+      const updatedProfile: StudentProfile = {
+        ...profile,
+        targetTermGpa: maxTermGpa,
+        ...(typeof profile.targetCgpa === 'number' && profile.targetCgpa > nextCgpa ? { targetCgpa: nextCgpa } : {}),
+        targetGpaMode: 'term',
+        updatedAt: new Date().toISOString()
+      };
+      return { adjusted: true, mode: 'term', previousTarget: prev, nextTarget: maxTermGpa, updatedProfile };
+    }
+  }
+  return null;
+}

@@ -94,10 +94,29 @@ export async function getSettings(): Promise<UserSettings> {
                 ? { ...DEFAULT_SETTINGS, ...stored }
                 : { ...DEFAULT_SETTINGS };
 
-              const resolveSyncKeyAndFinish = (keyToUse: string | null) => {
-                const normalizedKey = normalizeRestoredSyncKey(keyToUse || resolved.syncKey) || DEFAULT_SETTINGS.syncKey || '';
-                resolved.syncKey = normalizedKey || generateUniqueSyncKey();
-                persistResolvedSettings(resolved);
+              let needsRepair = false;
+              const finishWithSyncKey = (keyToUse: string | null) => {
+                const candidate = keyToUse || resolved.syncKey;
+                const normalizedKey = normalizeRestoredSyncKey(candidate) || DEFAULT_SETTINGS.syncKey || '';
+                const finalKey = normalizedKey || generateUniqueSyncKey();
+                if (!resolved.syncKey || resolved.syncKey !== finalKey) {
+                  resolved.syncKey = finalKey;
+                  needsRepair = true;
+                }
+                if (needsRepair) {
+                  // Only persist the repaired fields merged onto the latest local settings so concurrent
+                  // writes (such as language or theme toggles) are never clobbered by a stale read.
+                  const latestLocal = readLocalSettingsFallback();
+                  const safeMerged: UserSettings = {
+                    ...resolved,
+                    ...(latestLocal.language ? { language: latestLocal.language } : {}),
+                    ...(latestLocal.theme ? { theme: latestLocal.theme } : {}),
+                    syncKey: finalKey
+                  };
+                  persistResolvedSettings(safeMerged);
+                  resolve(safeMerged);
+                  return;
+                }
                 resolve(resolved);
               };
 
@@ -106,7 +125,7 @@ export async function getSettings(): Promise<UserSettings> {
               );
 
               if (localCandidate && (resolved.openRouterApiKey || resolved.ifmApiKey || resolved.customAiApiKey)) {
-                resolveSyncKeyAndFinish(localCandidate);
+                finishWithSyncKey(localCandidate);
                 return;
               }
 
@@ -117,26 +136,35 @@ export async function getSettings(): Promise<UserSettings> {
                   if (backup && typeof backup === 'object') {
                     if (!resolved.openRouterApiKey && backup.openRouterApiKey) {
                       resolved.openRouterApiKey = backup.openRouterApiKey;
+                      needsRepair = true;
                     }
-                    if (!resolved.ifmApiKey && backup.ifmApiKey) resolved.ifmApiKey = backup.ifmApiKey;
+                    if (!resolved.ifmApiKey && backup.ifmApiKey) {
+                      resolved.ifmApiKey = backup.ifmApiKey;
+                      needsRepair = true;
+                    }
                     // Same AI pass after a reinstall, so paired phones keep working
-                    if (!resolved.aiPass && backup.aiPass) resolved.aiPass = backup.aiPass;
+                    if (!resolved.aiPass && backup.aiPass) {
+                      resolved.aiPass = backup.aiPass;
+                      needsRepair = true;
+                    }
                     if (!resolved.customAiApiKey && backup.customAiApiKey) {
                       resolved.customAiApiKey = backup.customAiApiKey;
                       resolved.customAiBaseUrl = resolved.customAiBaseUrl || backup.customAiBaseUrl;
                       resolved.customAiModel = resolved.customAiModel || backup.customAiModel;
+                      needsRepair = true;
                     }
-                    if ((!resolved.aiProvider || resolved.aiProvider === 'openrouter') && backup.aiProvider) {
+                    if ((!resolved.aiProvider || resolved.aiProvider === 'openrouter') && backup.aiProvider && backup.aiProvider !== resolved.aiProvider) {
                       resolved.aiProvider = backup.aiProvider;
+                      needsRepair = true;
                     }
                   }
                   const syncKey = normalizeRestoredSyncKey(
                     localCandidate || syncData?.bbs_sync_key || backup?.syncKey
                   );
-                  resolveSyncKeyAndFinish(syncKey || null);
+                  finishWithSyncKey(syncKey || null);
                 });
               } else {
-                resolveSyncKeyAndFinish(localCandidate || null);
+                finishWithSyncKey(localCandidate || null);
               }
             } catch {
               resolve(readLocalSettingsFallback());
@@ -273,7 +301,18 @@ export async function applyCloudSharedPreferences(
   return { applied: changedFields.length > 0, changedFields, preferences: cloud };
 }
 
-export async function saveSettings(
+let settingsSaveQueue: Promise<UserSettings> = Promise.resolve({ ...DEFAULT_SETTINGS });
+
+export function saveSettings(
+  settings: Partial<UserSettings>,
+  options?: SaveSettingsOptions
+): Promise<UserSettings> {
+  const next = settingsSaveQueue.catch(() => ({ ...DEFAULT_SETTINGS })).then(() => writeSettingsSerialized(settings, options));
+  settingsSaveQueue = next;
+  return next;
+}
+
+async function writeSettingsSerialized(
   settings: Partial<UserSettings>,
   options?: SaveSettingsOptions
 ): Promise<UserSettings> {

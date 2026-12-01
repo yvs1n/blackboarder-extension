@@ -40,6 +40,20 @@ export interface CustomSyllabusComponent {
   keywords?: string[]; // e.g. ["quiz", "test", "كويز"]
 }
 
+export interface MarkGroupConfig {
+  id: string;
+  /** Group display name (e.g. "Coursework", "Quizzes Average", "HW Average") */
+  name: string;
+  /** Optional Blackboard summary/rollup mark ID (`task.id` or `gradeSourceId`) whose score represents this group's official total */
+  rollupMarkId?: string;
+  /** Optional parent group ID for nested hierarchy (e.g. "Quizzes Average" nested inside "Coursework") */
+  parentGroupId?: string;
+  /** Explicit course weight % this group contributes to the final grade (e.g. 55 for "Out of 55", 25 for "Coursework") */
+  weight?: number;
+  /** Direct member mark IDs (`task.id` or `gradeSourceId`) nested under this group */
+  memberMarkIds: string[];
+}
+
 export interface UserCourseConfig {
   id: string;
   courseCode: string;
@@ -50,6 +64,8 @@ export interface UserCourseConfig {
   aliases: string[];
   scheduleSlots: CustomScheduleSlot[];
   syllabus: CustomSyllabusComponent[];
+  markGroups?: MarkGroupConfig[];
+  markGroupsPromptDismissed?: boolean;
 }
 
 /**

@@ -1,5 +1,6 @@
 import type { DeadlineTask, QuickLink, UserCourseConfig, PaymentItem } from '../../types';
 import { sanitizePayments } from '../../core/payments';
+import { sanitizeMarkGroups } from '../../core/markGroups';
 
 /**
  * Cloud data is only protected by the sync key, so everything read back from it is untrusted.
@@ -283,7 +284,9 @@ export function sanitizeCloudCourses(courses: unknown): UserCourseConfig[] | und
           count: optNum(s.count),
           outOf: optNum(s.outOf),
           unitWeight: optNum(s.unitWeight)
-        }))
+        })),
+      ...(Array.isArray(c.markGroups) && c.markGroups.length > 0 ? { markGroups: sanitizeMarkGroups(c.markGroups) } : {}),
+      ...(c.markGroupsPromptDismissed === true ? { markGroupsPromptDismissed: true } : {})
     });
   }
   return out;

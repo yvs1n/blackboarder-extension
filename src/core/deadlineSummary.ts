@@ -43,6 +43,29 @@ function trimSentence(text: string, maxLen = 175): string {
   return `${compact.slice(0, maxLen - 3).replace(/[\s,;:-]+$/, '')}...`;
 }
 
+function mergeSummaryField(primary: string, extra: string | null, sep = ' · ', maxLen = 220): string | null {
+  const p = (primary || '').trim();
+  const e = (extra || '').trim();
+  if (!p && !e) return null;
+  if (!p) return e;
+  if (!e) return p;
+  const pLow = p.toLowerCase();
+  const eLow = e.toLowerCase();
+  if (pLow.includes(eLow)) return p;
+  if (eLow.includes(pLow)) return e;
+  // Combine non-overlapping bullet tokens (e.g. format rules extracted locally that AI omitted)
+  const pTokens = p.split(/\s*[·•;]\s*/).map(s => s.trim()).filter(Boolean);
+  const eTokens = e.split(/\s*[·•;]\s*/).map(s => s.trim()).filter(Boolean);
+  const merged = [...pTokens];
+  for (const tok of eTokens) {
+    const low = tok.toLowerCase();
+    if (!merged.some(m => m.toLowerCase().includes(low) || low.includes(m.toLowerCase()))) {
+      merged.push(tok);
+    }
+  }
+  return trimSentence(merged.join(sep), maxLen);
+}
+
 /**
  * Extracts covered chapters, lectures, units, or topics from professor note segments
  * from oldest to newest so explicit updates enrich or supersede earlier notes.
@@ -272,9 +295,13 @@ export function buildStructuredDeadlineSummary(
     text
   }));
 
-  const topicsExtracted = (loc.topics || '').trim() || extractTopicsFromSegments(cleanedSegments);
-  const formatExtracted = (loc.formatRules || '').trim() || extractFormatRulesFromSegments(cleanedSegments, task);
-  const briefExtracted = (loc.brief || '').trim() || extractBriefFromSegments(cleanedSegments);
+  const localTopics = extractTopicsFromSegments(cleanedSegments);
+  const localFormat = extractFormatRulesFromSegments(cleanedSegments, task);
+  const localBrief = extractBriefFromSegments(cleanedSegments);
+
+  const topicsExtracted = mergeSummaryField(loc.topics || '', localTopics, ' · ', 220);
+  const formatExtracted = mergeSummaryField(loc.formatRules || '', localFormat, ' · ', 240);
+  const briefExtracted = (loc.brief || '').trim() || localBrief;
 
   const rawNotes = noteSegments
     .map((seg, i) => (i === 0 ? seg.text : `[${tr.profUpdate(i)}]:\n${seg.text}`))

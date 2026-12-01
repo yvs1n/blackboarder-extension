@@ -14,6 +14,7 @@ import { renderAdminBanners } from './adminBanners';
 import { popupActions, popupState } from './state';
 
 let aiTranslationInFlight = false;
+let languageChangeGen = 0;
 
 export function applyLanguageUi(lang: UiLanguage): void {
   const clean = normalizeUiLanguage(lang);
@@ -31,9 +32,6 @@ export function applyLanguageUi(lang: UiLanguage): void {
   }
 
   popupActions.renderLegend?.();
-  if (popupState.currentActiveView === 'settings') {
-    void popupActions.loadSettingsForm?.();
-  }
 }
 
 async function upgradeMissingArabicMirrorsWithAi(): Promise<void> {
@@ -67,6 +65,7 @@ export async function setLanguageNow(
   newLang: UiLanguage,
   options: { save?: boolean; sync?: boolean; upgradeWithAi?: boolean } = { save: true, sync: true, upgradeWithAi: true }
 ): Promise<void> {
+  const gen = ++languageChangeGen;
   const clean = normalizeUiLanguage(newLang);
   applyLanguageUi(clean);
 
@@ -85,6 +84,8 @@ export async function setLanguageNow(
     } catch {}
   }
 
+  if (gen !== languageChangeGen) return;
+
   if (options.sync !== false) {
     popupActions.syncTasksToCloud(popupState.currentTasks, 'Language Preference Update');
   }
@@ -95,10 +96,12 @@ export async function setLanguageNow(
 }
 
 export async function initLanguageSync(): Promise<void> {
+  const startGen = languageChangeGen;
   const cached = getSavedUiLanguage();
   applyLanguageUi(cached);
   try {
     const settings = await getSettings();
+    if (languageChangeGen !== startGen) return;
     const saved = normalizeUiLanguage(settings.language || cached);
     if (saved !== popupState.currentLanguage) {
       applyLanguageUi(saved);

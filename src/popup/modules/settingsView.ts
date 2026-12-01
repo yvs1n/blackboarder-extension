@@ -90,9 +90,11 @@ async function ensureAiHostPermission(baseUrl: string): Promise<boolean> {
 
 export async function loadSettingsForm() {
   const settings = await getSettings();
+  const provider: AiProvider =
+    settings.aiProvider === 'ifm' || settings.aiProvider === 'custom' ? settings.aiProvider : 'openrouter';
   const aiProviderSelect = document.getElementById('setting-ai-provider') as HTMLSelectElement | null;
-  if (aiProviderSelect) aiProviderSelect.value = settings.aiProvider || 'openrouter';
-  showAiProviderFields(settings.aiProvider || 'openrouter', settings);
+  if (aiProviderSelect) aiProviderSelect.value = provider;
+  showAiProviderFields(provider, settings);
   getAiLockState().then(state => {
     const line = document.getElementById('ai-webapp-status');
     if (line) line.textContent = describeAiLock(state?.status);
@@ -209,7 +211,7 @@ export function setupSettingsEvents() {
     const enabled = settingUseAi.checked;
     await saveSettings({ useAiExtraction: enabled });
     if (enabled && !settingApiKey?.value.trim()) {
-      popupActions.showToast('AI Deep Extraction on - add an API key to use it');
+      popupActions.showToast('AI Deep Extraction on - add your API key above to use it');
     } else {
       popupActions.showToast(`AI Deep Extraction ${enabled ? 'Enabled' : 'Disabled'}`);
     }

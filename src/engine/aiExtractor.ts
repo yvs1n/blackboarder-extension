@@ -435,13 +435,14 @@ export async function confirmDeadlinesWithAi(
     room: t.room || null
   }));
 
-  const systemPrompt = `You verify and refine deadline extractions already produced by a deterministic university Blackboard parser (English and Arabic).
+  const systemPrompt = `You confirm, complete, and polish deadline extractions already produced by a deterministic university Blackboard parser (English and Arabic).
 Reference Date: ${baseDateStr}. Course: ${announcement.courseCode} - ${announcement.courseName}.
 Rules:
-1. Review the candidate deadlines against the announcement text. Fix any wrong date, rescheduled time, missing explicit clock time ("hasSpecificTime": true only if the text explicitly states a time), missing/wrong room/hall/lab ("room": exact room token or null if not stated in text), or title translation.
-2. Add any missed upcoming graded deadline if clearly present in the text; drop false positives (e.g. post-exam reviews or past score announcements).
-3. Also provide concise natural Arabic mirror fields ("titleAr", "descriptionAr", "summary": { "brief", "briefAr", "topics", "topicsAr", "formatRules", "formatRulesAr" }) for bilingual students.
-4. Keep concise English titles and ISO 8601 timestamps ("YYYY-MM-DDTHH:mm:00"). Return ONLY valid JSON: { "deadlines": [...] }.`;
+1. Treat the built-in parser's candidates as the primary baseline. Confirm or fix any wrong date, rescheduled time, missing explicit clock time ("hasSpecificTime": true only if the text explicitly states a time), missing/wrong room/hall/lab ("room": exact room token or null if not stated), or title normalization.
+2. NEVER discard valid information already extracted by the built-in parser (such as room, explicit time, or specific assessment numbers) unless the announcement body explicitly contradicts it.
+3. Complete and polish concise structured summary fields ("summary": { "brief", "briefAr", "topics", "topicsAr", "formatRules", "formatRulesAr" }) capturing covered chapters/pages, allowed calculators/book rules, ID/submission rules, and key professor instructions, plus natural Arabic mirror fields ("titleAr", "descriptionAr").
+4. Add any missed upcoming graded deadline if clearly present in the text; drop false positives (e.g. post-exam reviews or past score announcements).
+5. Keep concise English titles and ISO 8601 timestamps ("YYYY-MM-DDTHH:mm:00"). Return ONLY valid JSON: { "deadlines": [...] }.`;
 
   const hintBlock = buildHintBlock(hint);
   const userContent = `Announcement Title: ${announcement.title}
@@ -480,13 +481,29 @@ ${cleanBody}`;
     const confirmed = mapAiItemsToTasks(validItems, announcement, cleanBody, hint).map((task, idx) => {
       const localMatch = localTasks[idx] && localTasks[idx].type === task.type ? localTasks[idx] : localTasks.find(l => l.type === task.type);
       if (localMatch) {
+        // Non-destructive confirmation: keep local-extracted specifics (room, explicit clock time,
+        // weight, unabridged description) whenever AI omits them, while adopting AI's polished summary.
+        const keepLocalTime = localMatch.timeSource === 'explicit' && task.timeSource !== 'explicit';
+        const mergedSummary = {
+          ...(localMatch.summary || {}),
+          ...(task.summary || {}),
+          topics: task.summary?.topics || localMatch.summary?.topics,
+          formatRules: task.summary?.formatRules || localMatch.summary?.formatRules,
+          brief: task.summary?.brief || localMatch.summary?.brief
+        };
+        const hasMergedSummary = Boolean(mergedSummary.topics || mergedSummary.formatRules || mergedSummary.brief);
         return {
           ...task,
+          dueDate: keepLocalTime ? localMatch.dueDate : task.dueDate,
+          hasSpecificTime: keepLocalTime ? localMatch.hasSpecificTime : task.hasSpecificTime,
+          timeSource: keepLocalTime ? localMatch.timeSource : task.timeSource,
+          room: task.room || localMatch.room,
+          description: (localMatch.description || '').length > (task.description || '').length ? localMatch.description : task.description,
           extractedBy: localMatch.extractedBy,
           weight: localMatch.weight,
           weightDisplay: localMatch.weightDisplay,
           syllabusNote: localMatch.syllabusNote,
-          summary: task.summary || localMatch.summary
+          ...(hasMergedSummary ? { summary: mergedSummary } : {})
         };
       }
       return task;

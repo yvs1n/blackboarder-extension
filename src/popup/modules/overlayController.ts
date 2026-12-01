@@ -21,6 +21,12 @@ export type PopupOverlayId =
   | 'modal-course-editor'
   | 'modal-course-import'
   | 'modal-calibration'
+  | 'modal-mark-groups'
+  | 'modal-target-adjusted'
+  | 'modal-debug-xray'
+  | 'modal-add-bonus'
+  | 'modal-complete-score'
+  | 'modal-archive-semester'
   | 'modal-regen-key-confirm'
   | 'modal-payment'
   | 'modal-changelog'
@@ -32,6 +38,9 @@ interface StackEntry {
 }
 
 const MODAL_DISMISS_ORDER: PopupOverlayId[] = [
+  'modal-debug-xray',
+  'modal-target-adjusted',
+  'modal-mark-groups',
   'modal-room-picker',
   'modal-add-task',
   'modal-edit-task',
@@ -41,6 +50,9 @@ const MODAL_DISMISS_ORDER: PopupOverlayId[] = [
   'modal-course-editor',
   'modal-quick-links',
   'modal-ai-extract',
+  'modal-add-bonus',
+  'modal-complete-score',
+  'modal-archive-semester',
   'modal-regen-key-confirm',
   'modal-payment',
   'modal-changelog',

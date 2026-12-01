@@ -1,6 +1,7 @@
 import type { UserCourseConfig, CustomSyllabusComponent, Weekday } from '../types';
 import type { CourseScheduleEntry } from './courseSchedule';
 import type { CourseSyllabus, SyllabusComponent } from './syllabusWeights';
+import { sanitizeMarkGroups } from './markGroups';
 import { resolveCreditHours } from '../utils/marks/gpa';
 import { format12Hour } from '../utils/ui/uiCommon';
 
@@ -250,7 +251,8 @@ export function userCoursesToSyllabi(courses: UserCourseConfig[]): CourseSyllabu
       totalWeight,
       // Keep explicit 0 for non-credit courses; default unset courses to 3
       creditHours: resolveCreditHours(course.creditHours, 3),
-      components
+      components,
+      ...(Array.isArray(course.markGroups) && course.markGroups.length > 0 ? { markGroups: sanitizeMarkGroups(course.markGroups) } : {})
     };
   });
 }

@@ -1,4 +1,4 @@
-import { TaskType } from '../types';
+import { MarkGroupConfig, TaskType } from '../types';
 import { getActiveSyllabi, pickCourseMatch } from './userCourses';
 
 export interface SyllabusComponent {
@@ -21,6 +21,7 @@ export interface CourseSyllabus {
   totalWeight: number; // 100
   creditHours?: number;
   components: SyllabusComponent[];
+  markGroups?: MarkGroupConfig[];
 }
 
 export interface ResolvedWeight {

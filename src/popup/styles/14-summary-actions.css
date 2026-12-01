@@ -198,20 +198,24 @@
 .task-actions,
 .unified-task-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 5px;
   margin-top: 6px;
   padding-top: 8px;
   border-top: 1px solid var(--surface-border);
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .unified-task-actions .btn-task-act,
 .btn-card-action {
   height: 30px;
   min-height: 30px;
-  padding: 0 7px;
+  padding: 0 8px;
   background: var(--surface);
   border: 1px solid var(--surface-border);
   border-radius: 0 !important;
@@ -227,9 +231,11 @@
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
+  overflow: hidden;
   box-sizing: border-box;
-  flex: 1 1 0;
-  min-width: 0;
+  flex: 1 1 auto;
+  min-width: max-content;
+  max-width: 100%;
   box-shadow: none !important;
   transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
@@ -248,7 +254,7 @@
 }
 
 .unified-task-actions .btn-task-act-primary {
-  flex: 1.35 1 0;
+  flex: 1.4 1 auto;
   background: var(--primary);
   border-color: var(--primary);
   color: var(--on-accent);
@@ -273,6 +279,7 @@
 .unified-task-actions .btn-task-act-subtle,
 .unified-task-actions .btn-task-act-danger {
   flex: 0 0 30px;
+  min-width: 30px;
   width: 30px;
   padding: 0;
   color: var(--text-muted);

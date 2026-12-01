@@ -225,11 +225,15 @@ export interface PdfJsLike {
   getDocument(src: Record<string, unknown>): { promise: Promise<any> };
 }
 
-export async function pdfToText(bytes: Uint8Array, pdfjs: PdfJsLike): Promise<string> {
+export async function inspectPdfDocument(
+  bytes: Uint8Array,
+  pdfjs: PdfJsLike
+): Promise<{ text: string; numPages: number }> {
   const doc = await pdfjs.getDocument({ data: bytes, isEvalSupported: false, disableFontFace: true, useSystemFonts: false }).promise;
   const pages: string[] = [];
+  const numPages = Number(doc?.numPages) || 0;
   try {
-    for (let n = 1; n <= Math.min(doc.numPages, MAX_PDF_PAGES); n++) {
+    for (let n = 1; n <= Math.min(numPages, MAX_PDF_PAGES); n++) {
       const page = await doc.getPage(n);
       const content = await page.getTextContent();
       pages.push(pdfItemsToLines(content.items));
@@ -237,7 +241,11 @@ export async function pdfToText(bytes: Uint8Array, pdfjs: PdfJsLike): Promise<st
   } finally {
     doc.destroy?.();
   }
-  return tidyText(pages.join('\n'));
+  return { text: tidyText(pages.join('\n')), numPages };
+}
+
+export async function pdfToText(bytes: Uint8Array, pdfjs: PdfJsLike): Promise<string> {
+  return (await inspectPdfDocument(bytes, pdfjs)).text;
 }
 
 export function htmlToText(html: string): string {

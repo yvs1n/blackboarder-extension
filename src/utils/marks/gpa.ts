@@ -1,5 +1,6 @@
-import type { DeadlineTask, TaskType } from '../../types';
+import type { DeadlineTask, MarkGroupConfig, TaskType } from '../../types';
 import { GradeRow } from '../../core/universities';
+import { resolveGroupedGpaContribution } from '../../core/markGroups';
 import { sanitizeTaskListMarks, extractAssessmentNumber } from '../tasks/taskMerge';
 import { coreTitle } from '../tasks/streamParser';
 import { round1, round2 } from '../ui/uiCommon';
@@ -55,6 +56,7 @@ export interface GpaSyllabus {
   totalWeight?: number;
   creditHours?: number;
   components?: GpaComponent[];
+  markGroups?: MarkGroupConfig[];
 }
 
 export interface GradedItem {
@@ -179,9 +181,21 @@ export function buildGpaSummary(tasks: DeadlineTask[], syllabi: GpaSyllabus[], s
       if (!exists) uniqueMine.push(t);
     }
 
+    // Apply user-configured nested mark groups first: when a parent group has an active graded
+    // rollup mark (e.g. "Out of 55" or "CourseWork_with_Bonus"), its official score represents the
+    // entire subtree and its children are excluded from double-counting below.
+    const grouped = Array.isArray(syl.markGroups) && syl.markGroups.length > 0
+      ? resolveGroupedGpaContribution(uniqueMine, syl.markGroups, totalWeight)
+      : { gradedWeight: 0, earnedWeight: 0, consumedIds: new Set<string>() };
+    gradedWeight += grouped.gradedWeight;
+    earnedWeight += grouped.earnedWeight;
+
     let bonusWeight = 0;
     const componentBonus = new Map<GpaComponent, number>();
     for (const t of uniqueMine) {
+      if (grouped.consumedIds.has(t.id) || (t.gradeSourceId && grouped.consumedIds.has(t.gradeSourceId))) {
+        continue;
+      }
       if (t.isBonus) {
         const targetComp = matchBonusComponent(t, components);
         const bVal = bonusEarnedAmount(t, totalWeight, targetComp?.totalWeight);

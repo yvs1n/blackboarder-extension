@@ -7,16 +7,20 @@ import {
   calculateCgpa,
   autoPartitionPastSemesters
 } from '../core/semesters';
-import { calculateTrajectoryTargetPlan } from '../core/targetGpa';
+import { calculateTrajectoryTargetPlan, reconcileUnattainableTargetGpa, type TargetGpaAdjustmentResult } from '../core/targetGpa';
+import { moveMarkToGroup, nestMarkGroup } from '../core/markGroups';
 import { profileGradeScale, profileUniversity } from '../core/studentProfile';
 import { buildGpaSummary } from '../utils/marks/gpa';
 import { buildMarksSummary, deleteMarkFromTasks, toggleMarkIgnoredInTasks } from '../utils/marks/marks';
 import { recordLocalTombstone, removeLocalTombstone } from '../utils/storage/tombstones';
 import { gradesBadgeText, gradesHtml, archivedSemesterHtml } from '../utils/marks/grades';
+import { setMarkGroupCollapsed } from '../utils/marks/gradesTable';
 import { buildSyllabusProgress, syllabusProgressHtml } from '../utils/marks/syllabusProgress';
 import { compareTasksByTime } from '../utils/tasks/calendar';
 import { deduplicateTaskList } from '../utils/tasks/taskMerge';
 import { initMarksModals, openCompleteScoreModal } from './modules/marksModals';
+import { initMarkGroupsOrganizer } from './modules/markGroupsModal';
+import { closeModalEl, openModalEl, registerOverlayCloseHandler } from './modules/overlayController';
 
 export { openCompleteScoreModal };
 
@@ -136,6 +140,88 @@ export function snapTargetGpa(
 export const selectedTargetGrades = new Map<string, string>();
 let guideOpenState = false;
 let lastAdjustedTarget: { requested: number; snapped: number; mode: 'cgpa' | 'term' } | null = null;
+let isReconcilingTarget = false;
+let lastNotifiedTargetAdjustment = '';
+
+function showTargetAdjustedModal(adj: TargetGpaAdjustmentResult, lang: UiLanguage): void {
+  const isAr = lang === 'ar';
+  const modeLabel = adj.mode === 'cgpa'
+    ? (isAr ? 'المعدل التراكمي (CGPA)' : 'Cumulative CGPA')
+    : (isAr ? 'معدل الفصل (SGPA)' : 'Term SGPA');
+  const prevStr = adj.previousTarget.toFixed(2);
+  const nextStr = adj.nextTarget.toFixed(2);
+
+  let backdrop = document.getElementById('modal-target-adjusted');
+  if (!backdrop) {
+    backdrop = document.createElement('div');
+    backdrop.id = 'modal-target-adjusted';
+    backdrop.className = 'modal-backdrop hidden';
+    backdrop.style.display = 'none';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-labelledby', 'target-adj-modal-title');
+    backdrop.innerHTML = `
+      <div class="modal-dialog" style="max-width: 390px; width: 100%;">
+        <div class="modal-header">
+          <h3 id="target-adj-modal-title" class="modal-title"></h3>
+          <button type="button" class="modal-close-btn" id="btn-close-target-adj-modal" aria-label="Close">✕</button>
+        </div>
+        <div id="target-adj-modal-body" class="modal-body" style="padding: 8px 0 4px;"></div>
+        <div class="modal-footer" style="margin-top: 12px; display: flex; justify-content: flex-end;">
+          <button type="button" class="btn-primary" id="btn-ok-target-adj-modal"></button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+  }
+
+  const titleEl = document.getElementById('target-adj-modal-title');
+  const bodyEl = document.getElementById('target-adj-modal-body');
+  const okBtn = document.getElementById('btn-ok-target-adj-modal');
+  const closeBtn = document.getElementById('btn-close-target-adj-modal');
+  if (titleEl) titleEl.textContent = isAr ? 'تحديث المعدل المستهدف' : 'Target GPA Updated';
+  if (okBtn) okBtn.textContent = isAr ? 'حسناً' : 'Got It';
+  if (bodyEl) {
+    bodyEl.innerHTML = isAr
+      ? `<p style="font-size:12px;line-height:1.5;margin:0;color:var(--text-main);">بسبب الدرجات المحدثة، لم يعد ${escapeHtml(modeLabel)} المستهدف السابق (<strong>${prevStr}</strong>) قابلاً للتحقيق. تم تحديثه تلقائياً إلى أعلى معدل ممكن الآن: <strong>${nextStr}</strong>.</p>`
+      : `<p style="font-size:12px;line-height:1.5;margin:0;color:var(--text-main);">Your previous targeted ${escapeHtml(modeLabel)} of <strong>${prevStr}</strong> is unattainable due to updated grades. The next obtainable GPA is <strong>${nextStr}</strong> and has been updated for you.</p>`;
+  }
+
+  const close = () => closeModalEl('modal-target-adjusted', backdrop);
+  if (closeBtn) closeBtn.onclick = close;
+  if (okBtn) okBtn.onclick = close;
+  backdrop.onclick = (e) => { if (e.target === backdrop) close(); };
+  registerOverlayCloseHandler('modal-target-adjusted', close);
+  openModalEl('modal-target-adjusted', backdrop);
+}
+
+async function checkAndNotifyUnattainableTargetGpa(
+  gpa: ReturnType<typeof buildGpaSummary>,
+  tasks: DeadlineTask[],
+  profile: StudentProfile | null,
+  semesters: ArchivedSemester[],
+  scale: ReturnType<typeof profileGradeScale>,
+  hooks: MarksControllerHooks,
+  lang: UiLanguage
+): Promise<void> {
+  if (isReconcilingTarget || !profile) return;
+  const adj = reconcileUnattainableTargetGpa({ profile, gpa, tasks, semesters, scale });
+  if (!adj || !adj.adjusted) return;
+  const adjKey = `${adj.mode}:${adj.previousTarget.toFixed(2)}->${adj.nextTarget.toFixed(2)}`;
+  if (lastNotifiedTargetAdjustment === adjKey) return;
+  lastNotifiedTargetAdjustment = adjKey;
+  isReconcilingTarget = true;
+  try {
+    lastAdjustedTarget = { requested: adj.previousTarget, snapped: adj.nextTarget, mode: adj.mode };
+    await hooks.saveProfile(adj.updatedProfile);
+    hooks.syncCloud(tasks, 'Adjusted unattainable target GPA');
+    renderGradeTracker(tasks, hooks);
+    hooks.renderTasks();
+    showTargetAdjustedModal(adj, lang);
+  } finally {
+    isReconcilingTarget = false;
+  }
+}
 
 /**
  * Updates the semester dropdown in the Marks tab with active and archived terms.
@@ -251,6 +337,7 @@ export function renderGradeTracker(tasks: DeadlineTask[], hooks: MarksController
       adjustedFrom: lastAdjustedTarget,
       lang
     });
+    void checkAndNotifyUnattainableTargetGpa(gpa, tasks, profile, semesters, scale, hooks, lang);
   }
 
   // Syllabus Progress card
@@ -275,9 +362,111 @@ export function initMarksViewController(hooks: MarksControllerHooks): void {
     renderGradeTracker,
     updateSemesterSelector
   });
+  const { openMarkGroupsModal, dismissRollupPrompt, persistCourseGroups } = initMarkGroupsOrganizer({
+    hooks,
+    renderGradeTracker
+  });
 
   const gradesBody = document.getElementById('grades-tracker-breakdown');
+  gradesBody?.addEventListener('toggle', (e) => {
+    const details = e.target as HTMLDetailsElement | null;
+    if (details?.matches?.('details.marks-group-node')) {
+      const gid = details.getAttribute('data-group-id') || '';
+      if (gid) setMarkGroupCollapsed(gid, !details.open);
+    }
+  }, true);
+
+  let dragPayload: { kind: 'mark' | 'group'; course: string; markId: string; markTitle: string; groupId: string; nested: boolean } | null = null;
+  const clearMarkDragUi = () => {
+    gradesBody?.querySelectorAll('.is-dragging, .is-drop-target, .is-dragging-nested').forEach(el => {
+      el.classList.remove('is-dragging', 'is-drop-target', 'is-dragging-nested');
+    });
+  };
+  gradesBody?.addEventListener('dragstart', (e) => {
+    const target = e.target as HTMLElement | null;
+    if (!target || target.closest('button, input, select')) return;
+    const item = target.closest('[data-drag-kind]') as HTMLElement | null;
+    if (!item) return;
+    const kind = item.getAttribute('data-drag-kind') as 'mark' | 'group';
+    const course = item.getAttribute('data-course') || '';
+    const markId = item.getAttribute('data-mark-id') || '';
+    const groupId = item.getAttribute('data-group-id') || '';
+    const markTitle = item.querySelector('.marks-title > span:not(.marks-drag-handle)')?.textContent?.replace(/^★\s*/, '').trim() || '';
+    const nested = item.getAttribute('data-nested') === '1';
+    dragPayload = { kind, course, markId, markTitle, groupId, nested };
+    item.classList.add('is-dragging');
+    if (nested) item.closest('.marks-table')?.classList.add('is-dragging-nested');
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', markId || groupId || 'mark');
+    }
+  });
+  gradesBody?.addEventListener('dragover', (e) => {
+    if (!dragPayload) return;
+    const target = e.target as HTMLElement | null;
+    const dropTop = dragPayload.nested ? target?.closest('[data-drop-top]') as HTMLElement | null : null;
+    const groupRow = target?.closest('.marks-group-row[data-group-id]') as HTMLElement | null;
+    const dropEl = dropTop || groupRow;
+    if (!dropEl) return;
+    const targetCourse = (dropEl.getAttribute('data-course') || dropEl.getAttribute('data-drop-top') || '').toLowerCase();
+    if (targetCourse !== dragPayload.course.toLowerCase()) return;
+    const targetGroupId = groupRow?.getAttribute('data-group-id') || '';
+    if (dragPayload.kind === 'group' && targetGroupId && targetGroupId === dragPayload.groupId) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    gradesBody.querySelectorAll('.is-drop-target').forEach(el => { if (el !== dropEl) el.classList.remove('is-drop-target'); });
+    dropEl.classList.add('is-drop-target');
+  });
+  gradesBody?.addEventListener('drop', async (e) => {
+    if (!dragPayload) return;
+    const active = dragPayload;
+    const target = e.target as HTMLElement | null;
+    const dropTop = active.nested ? target?.closest('[data-drop-top]') as HTMLElement | null : null;
+    const groupRow = target?.closest('.marks-group-row[data-group-id]') as HTMLElement | null;
+    const dropEl = dropTop || groupRow;
+    clearMarkDragUi();
+    dragPayload = null;
+    if (!dropEl) return;
+    const targetCourse = (dropEl.getAttribute('data-course') || dropEl.getAttribute('data-drop-top') || '').toLowerCase();
+    if (targetCourse !== active.course.toLowerCase()) return;
+    const targetGroupId = dropTop ? '' : (groupRow?.getAttribute('data-group-id') || '');
+    if (active.kind === 'group' && targetGroupId && targetGroupId === active.groupId) return;
+    e.preventDefault();
+    const courseObj = hooks.getUserCourses().find(c => c.courseName.toLowerCase() === active.course.toLowerCase());
+    if (!courseObj) return;
+    const currentGroups = courseObj.markGroups || [];
+    const nextGroups = active.kind === 'mark'
+      ? moveMarkToGroup(currentGroups, active.markId, targetGroupId || undefined, active.markTitle ? [active.markTitle] : [])
+      : nestMarkGroup(currentGroups, active.groupId, targetGroupId || undefined);
+    await persistCourseGroups(courseObj.courseName, nextGroups);
+  });
+  gradesBody?.addEventListener('dragend', () => { clearMarkDragUi(); dragPayload = null; });
+
   gradesBody?.addEventListener('click', async (e) => {
+    const editGroupBtn = (e.target as HTMLElement).closest('.btn-edit-mark-group') as HTMLElement | null;
+    if (editGroupBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const courseName = editGroupBtn.getAttribute('data-course') || '';
+      const groupId = editGroupBtn.getAttribute('data-group-id') || undefined;
+      if (courseName) openMarkGroupsModal(courseName, groupId);
+      return;
+    }
+
+    const organizeGroupsBtn = (e.target as HTMLElement).closest('.btn-organize-mark-groups') as HTMLElement | null;
+    if (organizeGroupsBtn) {
+      const courseName = organizeGroupsBtn.getAttribute('data-course') || '';
+      if (courseName) openMarkGroupsModal(courseName);
+      return;
+    }
+
+    const dismissPromptBtn = (e.target as HTMLElement).closest('.btn-dismiss-groups-prompt') as HTMLElement | null;
+    if (dismissPromptBtn) {
+      const courseName = dismissPromptBtn.getAttribute('data-course') || '';
+      if (courseName) await dismissRollupPrompt(courseName);
+      return;
+    }
+
     const bonusCourseBtn = (e.target as HTMLElement).closest('.btn-add-course-bonus') as HTMLElement | null;
     if (bonusCourseBtn) {
       const courseName = bonusCourseBtn.getAttribute('data-course') || '';

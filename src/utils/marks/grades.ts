@@ -1,9 +1,10 @@
 import { describeGradeScale, GradeRow } from '../../core/universities';
 import { GpaSummary, UOS_GRADE_SCALE } from './gpa';
-import { MarksSummary, CourseMarks, formatScore } from './marks';
+import { MarksSummary } from './marks';
 import type { CumulativeGpaSummary, ArchivedSemester, DeadlineTask, UiLanguage } from '../../types';
 import { calculateCourseTargetAnalysis, calculateTrajectoryTargetPlan, TrajectoryTargetPlan } from '../../core/targetGpa';
 import { getGradesLabels } from './gradesI18n';
+import { renderMarksTableHtml } from './gradesTable';
 import { esc } from '../ui/uiCommon';
 
 /**
@@ -29,66 +30,6 @@ export function gradesBadgeText(
   if (marks.gradedCount) parts.push(isAr ? `${marks.gradedCount} درجة` : `${marks.gradedCount} mark${marks.gradedCount === 1 ? '' : 's'}`);
   if (marks.submittedCount) parts.push(isAr ? `${marks.submittedCount} بانتظار الرصد` : `${marks.submittedCount} awaiting`);
   return parts.length ? parts.join(' · ') : (isAr ? 'لا توجد درجات بعد' : 'No marks yet');
-}
-
-const EYE_ICON = '<svg class="ui-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
-const EYE_OFF_ICON = '<svg class="ui-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
-
-function markRowsHtml(course: CourseMarks | undefined, lang: UiLanguage = 'en'): string {
-  const t = getGradesLabels(lang);
-  if (!course || !course.marks.length) {
-    return `<div class="marks-empty" style="font-size: 11px; color: var(--text-muted); padding: 4px 0; font-style: italic;">${t.noIndividualMarks}</div>`;
-  }
-  return course.marks.map(m => {
-    const isIgnored = Boolean(m.ignoreMark);
-    const ignoreBtn = `<button type="button" class="btn-toggle-ignore-mark ${isIgnored ? 'is-ignored' : ''}" data-mark-id="${esc(m.id)}" data-mark-title="${esc(m.title)}" title="${isIgnored ? t.includeMarkTitle : t.ignoreMarkTitle}" aria-label="${esc(m.title)}">${isIgnored ? EYE_OFF_ICON : EYE_ICON}</button>`;
-    const ignoredPill = isIgnored ? `<span class="marks-ignored-pill">${t.ignored}</span>` : '';
-
-    // Every manual bonus mark row in Marks can be deleted cleanly (whether standalone or created earlier);
-    // normal Blackboard gradebook marks are exact and never show delete buttons.
-    const delBtn = m.isBonus
-      ? `<button type="button" class="btn-delete-mark" data-mark-id="${esc(m.id)}" data-mark-title="${esc(m.title)}" title="${t.deleteBonusTitle}" aria-label="${t.deleteBonusTitle} ${esc(m.title)}"><svg class="ui-icon" style="width: 11px; height: 11px;"><use href="#icon-trash"></use></svg></button>`
-      : '';
-    if (m.isBonus) {
-      const bonusScore = m.earned ?? m.score ?? m.weight ?? 0;
-      const isPct = m.bonusUnit === 'percent';
-      const rawVal = m.weight ?? bonusScore;
-      const targetSuffix = m.bonusTargetLabel
-        ? ` · ${t.onTarget} ${esc(m.bonusTargetLabel)}`
-        : (m.bonusTarget && m.bonusTarget !== 'total' ? ` · ${t.onTarget} ${esc(m.bonusTarget.replace(/^(?:comp:|compname:|type:)/, ''))}` : '');
-      const bonusPill = `<span class="marks-bonus-pill">${t.bonus}</span>`;
-      const actionsHtml = `<span class="marks-actions">${delBtn}${ignoreBtn}</span>`;
-      if (m.status === 'waiting') {
-        const waitVal = m.weight ?? m.maxScore ?? m.score ?? 0;
-        const waitDesc = waitVal
-          ? (t.isAr ? `بونص بقيمة +${waitVal}${isPct ? '%' : ` ${t.pts}`}${targetSuffix}` : `worth +${waitVal}${isPct ? '%' : ' pts'} bonus${targetSuffix}`)
-          : `${t.bonusMark}${targetSuffix}`;
-        return `<div class="marks-row marks-row-bonus ${isIgnored ? 'marks-row--ignored' : ''}"><span class="marks-title">★ ${esc(m.title)} ${bonusPill}${ignoredPill}</span><span class="marks-weight">${waitDesc}</span><span class="marks-right"><span class="marks-awaiting waiting">${t.waiting}</span><button type="button" class="btn-enter-mark-score" data-mark-id="${esc(m.id)}" title="${t.enterScoreTitle}" aria-label="${esc(m.title)}">${t.enterScoreBtn}</button>${actionsHtml}</span></div>`;
-      }
-      const scoreToken = `+${bonusScore}${isPct ? '%' : ` ${t.pts}`}`;
-      const subRight = (typeof m.score === 'number' && typeof m.maxScore === 'number' && m.score !== m.maxScore)
-        ? `<span class="marks-pct">(${esc(formatScore(m.score, m.maxScore))})</span>`
-        : `<span class="marks-pct marks-pct-empty" aria-hidden="true"></span>`;
-      const rightLabel = `<span class="marks-score marks-bonus-score">${scoreToken}</span>${subRight}`;
-      const weightDesc = isPct
-        ? `+${rawVal}%${rawVal !== bonusScore ? ` (= +${bonusScore} ${t.pts})` : ` ${t.extraCredit}`}${targetSuffix}`
-        : `+${bonusScore} ${t.pts} ${t.extraCredit}${targetSuffix}`;
-      return `<div class="marks-row marks-row-bonus ${isIgnored ? 'marks-row--ignored' : ''}"><span class="marks-title">★ ${esc(m.title)} ${bonusPill}${ignoredPill}</span><span class="marks-weight">${weightDesc}</span><span class="marks-right">${rightLabel}${actionsHtml}</span></div>`;
-    }
-    const scoreActionBtn = m.status === 'waiting'
-      ? `<button type="button" class="btn-enter-mark-score" data-mark-id="${esc(m.id)}" title="${t.enterScoreTitle}" aria-label="${esc(m.title)}">${t.enterScoreBtn}</button>`
-      : '';
-    const right = m.status === 'graded'
-      ? `<span class="marks-score">${esc(formatScore(m.score, m.maxScore))}</span><span class="marks-pct">${m.percent}%</span>`
-      : (m.status === 'waiting'
-          ? `<span class="marks-awaiting waiting">${t.waiting}</span>${scoreActionBtn}`
-          : `<span class="marks-awaiting">${t.submitted}</span>`);
-    const sub = m.weight
-      ? `<span class="marks-weight">${m.earned !== undefined ? t.ofWeight(m.earned, m.weight) : `${t.worth} ${m.weight}%`}</span>`
-      : '';
-    const actionsHtml = `<span class="marks-actions">${delBtn}${ignoreBtn}</span>`;
-    return `<div class="marks-row ${isIgnored ? 'marks-row--ignored' : ''}"><span class="marks-title">${esc(m.title)}${ignoredPill}</span>${sub}<span class="marks-right">${right}${actionsHtml}</span></div>`;
-  }).join('');
 }
 
 export function gradesHtml(
@@ -459,12 +400,13 @@ export function gradesHtml(
         </div>
         ${drops}
         <div class="marks-course-items-list" style="display: flex; flex-direction: column;">
-          ${markRowsHtml(courseMarks, lang)}
+          ${renderMarksTableHtml(courseMarks, userCourse, lang)}
         </div>
-        <div class="marks-course-footer" style="display: flex; align-items: center; justify-content: space-between; padding-top: 5px; border-top: 1px dashed var(--surface-border); font-size: 10px; color: var(--text-muted); margin-top: 2px;">
+        <div class="marks-course-footer" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding-top: 5px; border-top: 1px dashed var(--surface-border); font-size: 10px; color: var(--text-muted); margin-top: 2px;">
           <span>${lbl.marksRecorded(markCount)}</span>
-          <div style="display: flex; align-items: center; gap: 6px;">
-            <button type="button" class="btn-outline-action btn-add-course-bonus" data-course="${esc(c.courseName)}" style="font-size: 10px; padding: 1px 7px; height: 20px; min-height: 20px; width: auto; line-height: 18px;" title="${lbl.addBonusMarkBtn}">${lbl.addBonusBtn}</button>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 5px;">
+            ${userCourse && markCount >= 2 ? `<button type="button" class="btn-outline-action btn-organize-mark-groups" data-course="${esc(c.courseName)}" style="font-size: 10px; padding: 2px 7px; height: auto; min-height: 22px; width: auto; line-height: 1.3; white-space: nowrap;" title="${lbl.groupsBtnTitle}">${lbl.groupsBtn}</button>` : ''}
+            <button type="button" class="btn-outline-action btn-add-course-bonus" data-course="${esc(c.courseName)}" style="font-size: 10px; padding: 2px 7px; height: auto; min-height: 22px; width: auto; line-height: 1.3; white-space: nowrap;" title="${lbl.addBonusMarkBtn}">${lbl.addBonusBtn}</button>
             ${statusBadge}
           </div>
         </div>
@@ -494,7 +436,7 @@ export function gradesHtml(
           ${total}
         </div>
         <div class="marks-course-items-list" style="display: flex; flex-direction: column;">
-          ${markRowsHtml(c, lang)}
+          ${renderMarksTableHtml(c, undefined, lang)}
         </div>
         <div class="marks-course-footer" style="display: flex; align-items: center; justify-content: space-between; padding-top: 5px; border-top: 1px dashed var(--surface-border); font-size: 10px; color: var(--text-muted); margin-top: 2px;">
           <span>${lbl.marksRecorded(c.marks.length)}</span>

@@ -77,7 +77,9 @@ function wireAiPanelHandlers(aiContainer: HTMLElement, initialSettings: UserSett
 
   const readEndpointFromInputs = () => {
     const providerSel = document.getElementById('cal-ai-provider') as HTMLSelectElement | null;
-    const provider: AiProvider = providerSel?.value === 'ifm' || providerSel?.value === 'custom' ? providerSel.value : 'openrouter';
+    const val = providerSel?.value;
+    const provider: AiProvider =
+      val === 'ifm' || val === 'custom' ? val : 'openrouter';
     const keyVal = (document.getElementById('cal-ai-key-input') as HTMLInputElement | null)?.value.trim() || '';
     const baseUrlVal = normalizeAiBaseUrl((document.getElementById('cal-ai-base-url') as HTMLInputElement | null)?.value);
     const customModelVal = (document.getElementById('cal-ai-custom-model') as HTMLInputElement | null)?.value.trim() || '';
@@ -114,7 +116,8 @@ function wireAiPanelHandlers(aiContainer: HTMLElement, initialSettings: UserSett
 
     const providerSel = document.getElementById('cal-ai-provider') as HTMLSelectElement | null;
     providerSel?.addEventListener('change', async () => {
-      const p: AiProvider = providerSel.value === 'ifm' || providerSel.value === 'custom' ? providerSel.value : 'openrouter';
+      const val = providerSel.value;
+      const p: AiProvider = val === 'ifm' || val === 'custom' ? val : 'openrouter';
       workingSettings = { ...workingSettings, aiProvider: p, useAiExtraction: true };
       await saveSettings({ aiProvider: p, useAiExtraction: true });
       rerenderAi();
@@ -144,7 +147,7 @@ function wireAiPanelHandlers(aiContainer: HTMLElement, initialSettings: UserSett
           }
         } catch {}
       }
-      show(lang === 'ar' ? 'جارٍ اختبار الاتصال...' : 'Testing API key...');
+      show(lang === 'ar' ? 'جارٍ اختبار الاتصال...' : 'Testing AI connection...');
       const res = await testAiEndpoint(endpoint);
       if (res.ok) {
         const patch: Partial<UserSettings> = {

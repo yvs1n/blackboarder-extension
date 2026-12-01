@@ -76,7 +76,10 @@ export async function openCourseImporter() {
   setImportStatus('');
 
   const aiRow = document.getElementById('import-ai-row');
-  if (aiRow) aiRow.hidden = !resolveAiEndpoint(await getSettings());
+  if (aiRow) {
+    await getSettings();
+    aiRow.hidden = false;
+  }
 
   switchImporterTab('banner');
   registerOverlayCloseHandler('modal-course-import', closeCourseImporter);
@@ -286,15 +289,6 @@ export async function runBlackboardSyllabusScan(options: {
   const settings = await getSettings();
   const ai = resolveAiEndpoint(settings);
 
-  if (!ai) {
-    if (!auto) {
-      popupActions.switchView('settings');
-      popupActions.showSettingsPage('scanning');
-      popupActions.showToast('Add an AI API key in Settings > Scanning to scan Blackboard syllabi.');
-    }
-    return;
-  }
-
   syllabusScanInFlight = true;
   if (scanBtn) {
     scanBtn.disabled = true;
@@ -321,6 +315,7 @@ export async function runBlackboardSyllabusScan(options: {
       origin,
       fetchFn,
       ai,
+      allowLocalFallback: true,
       existingCourses: existing,
       loadPdfJs,
       onProgress: p => {
