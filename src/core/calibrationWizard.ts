@@ -441,11 +441,15 @@ export function readCalibrationCourses(
       id: courseId,
       courseCode,
       courseName,
+      ...(existing?.crn ? { crn: existing.crn } : {}),
       creditHours,
       colorHex: card.dataset.courseColor || existing?.colorHex || '#2563eb',
       aliases: existing?.aliases || [],
       scheduleSlots,
       syllabus,
+      ...(existing?.markGroups && existing.markGroups.length > 0 ? { markGroups: existing.markGroups } : {}),
+      ...(existing?.markGroupsPromptDismissed === true ? { markGroupsPromptDismissed: true } : {}),
+      ...(existing?.markGroupsUpdatedAt ? { markGroupsUpdatedAt: existing.markGroupsUpdatedAt } : {}),
     });
   });
 

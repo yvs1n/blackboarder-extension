@@ -477,6 +477,9 @@ export async function handleSaveCourse(e: Event) {
   });
 
   const courseId = popupState.editingCourseId || `course_${Date.now()}`;
+  const existing = popupState.editingCourseId
+    ? popupState.currentUserCourses.find(c => c.id === popupState.editingCourseId)
+    : undefined;
   const courseConfig: UserCourseConfig = {
     id: courseId,
     courseCode: code,
@@ -487,6 +490,9 @@ export async function handleSaveCourse(e: Event) {
     aliases,
     scheduleSlots: slots,
     syllabus,
+    ...(existing?.markGroups && existing.markGroups.length > 0 ? { markGroups: existing.markGroups } : {}),
+    ...(existing?.markGroupsPromptDismissed === true ? { markGroupsPromptDismissed: true } : {}),
+    ...(existing?.markGroupsUpdatedAt ? { markGroupsUpdatedAt: existing.markGroupsUpdatedAt } : {}),
   };
 
   const nextCourses = popupState.editingCourseId

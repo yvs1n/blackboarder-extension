@@ -66,6 +66,7 @@ export interface UserCourseConfig {
   syllabus: CustomSyllabusComponent[];
   markGroups?: MarkGroupConfig[];
   markGroupsPromptDismissed?: boolean;
+  markGroupsUpdatedAt?: string;
 }
 
 /**

@@ -2,7 +2,7 @@
 
 Blackboarder works with **Google Chrome**, **Microsoft Edge**, **Brave**, **Opera**, **Vivaldi**, and **Mozilla Firefox**.
 
-- **Fastest (Automatic Updates):** Install from the **[Chrome Web Store](https://blackboarder.pages.dev/chrome-extension)** (live and current; also installs cleanly in Brave, desktop Edge, Opera, and Vivaldi). Microsoft Edge Add-ons currently hosts older `v1.8.34` while store review catches up, and Firefox Add-ons publishing is pending (use `blackboarder-android-firefox.zip` below).
+- **Fastest (Automatic Updates):** Install from the **[Chrome Web Store](https://blackboarder.pages.dev/chrome-extension)** (live and current; also installs cleanly in Brave, desktop Edge, Opera, and Vivaldi) or **[Firefox Add-ons](https://blackboarder.pages.dev/firefox-extension)** (live at `v1.8.54+` for desktop Firefox and Firefox for Android). Microsoft Edge Add-ons currently hosts older `v1.8.34` while store review catches up, and manual GitHub Release ZIPs (`blackboarder-extension.zip` / `blackboarder-android-firefox.zip`) remain available below.
 - **Manual / Developer ZIP:** Follow the steps below if installing an unpacked GitHub Release ZIP. You do not need to install Node.js, code editors, or developer tools.
 
 ---
@@ -86,7 +86,7 @@ Your deadlines, courses, custom syllabus weights, and Personal Sync Key are **pe
 
 ### Android (Firefox for Android, Edge, Quetta)
 Google Chrome for Android does not allow extensions, so open Blackboard in **Firefox for Android**, **Microsoft Edge**, or **Quetta**:
-1. Download `blackboarder-android-firefox.zip` (Firefox for Android) or `blackboarder-extension.zip` (Chromium browsers like Quetta/Lemur) and load it in your browser's Add-ons/Extensions manager.
+1. Install from **[Firefox Add-ons](https://blackboarder.pages.dev/firefox-extension)** inside Firefox for Android (`v1.8.54+`), or download `blackboarder-android-firefox.zip` (Firefox for Android) / `blackboarder-extension.zip` (Chromium browsers like Quetta/Lemur) from GitHub Releases.
 2. Sign into Blackboard in that browser and tap **Scan Blackboard** in the Blackboarder popup or floating lightning button.
 3. Open **Companion App** (`/companion`) and paste your **Sync Key** to check deadlines, push alerts, calendar feeds, and Android widgets anywhere.
 

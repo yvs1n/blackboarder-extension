@@ -1,4 +1,5 @@
 import type { UserCourseConfig, CustomScheduleSlot, CustomSyllabusComponent, Weekday, TaskType } from '../types';
+import { sanitizeMarkGroups } from './markGroups';
 
 const FALLBACK_PALETTE = [
   '#2563eb', // Blue
@@ -215,6 +216,8 @@ export function parseCoursesFromJson(jsonStr: string): UserCourseConfig[] {
       });
     }
 
+    const sanitizedGroups = Array.isArray(item.markGroups) ? sanitizeMarkGroups(item.markGroups) : [];
+    const markGroupsUpdatedAt = sanitizeString(item.markGroupsUpdatedAt) || undefined;
     sanitized.push({
       id,
       courseCode,
@@ -223,7 +226,10 @@ export function parseCoursesFromJson(jsonStr: string): UserCourseConfig[] {
       colorHex,
       aliases,
       scheduleSlots,
-      syllabus
+      syllabus,
+      ...(sanitizedGroups.length > 0 ? { markGroups: sanitizedGroups } : {}),
+      ...(item.markGroupsPromptDismissed === true ? { markGroupsPromptDismissed: true } : {}),
+      ...(markGroupsUpdatedAt ? { markGroupsUpdatedAt } : {})
     });
   });
 

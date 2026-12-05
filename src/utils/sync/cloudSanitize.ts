@@ -286,7 +286,8 @@ export function sanitizeCloudCourses(courses: unknown): UserCourseConfig[] | und
           unitWeight: optNum(s.unitWeight)
         })),
       ...(Array.isArray(c.markGroups) && c.markGroups.length > 0 ? { markGroups: sanitizeMarkGroups(c.markGroups) } : {}),
-      ...(c.markGroupsPromptDismissed === true ? { markGroupsPromptDismissed: true } : {})
+      ...(c.markGroupsPromptDismissed === true ? { markGroupsPromptDismissed: true } : {}),
+      ...(typeof c.markGroupsUpdatedAt === 'string' && c.markGroupsUpdatedAt ? { markGroupsUpdatedAt: c.markGroupsUpdatedAt } : {})
     });
   }
   return out;

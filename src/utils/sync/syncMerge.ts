@@ -87,6 +87,69 @@ export function pickNewerList<T>(
   return preferLocalOnTie ? localOut : cloudOut;
 }
 
+const normCourseKey = (s?: string | null) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+function findMatchingCourseConfig(course: UserCourseConfig, candidates: UserCourseConfig[]): UserCourseConfig | undefined {
+  if (course.id) {
+    const byId = candidates.find(c => c.id === course.id);
+    if (byId) return byId;
+  }
+  const code = normCourseKey(course.courseCode);
+  if (code) {
+    const byCode = candidates.find(c => normCourseKey(c.courseCode) === code);
+    if (byCode) return byCode;
+  }
+  const name = normCourseKey(course.courseName);
+  if (name) {
+    const byName = candidates.find(c => normCourseKey(c.courseName) === name);
+    if (byName) return byName;
+  }
+  return undefined;
+}
+
+/**
+ * Preserves per-course `markGroups` across course-list updates so editing/re-scanning a course on one
+ * device never accidentally wipes mark groups organized on another, while still respecting explicit
+ * deletions stamped via `markGroupsUpdatedAt`.
+ */
+export function mergeCoursesMarkGroups(
+  winning?: UserCourseConfig[],
+  other?: UserCourseConfig[]
+): UserCourseConfig[] | undefined {
+  if (!Array.isArray(winning)) return winning;
+  if (!Array.isArray(other) || other.length === 0) return winning;
+  return winning.map(course => {
+    const peer = findMatchingCourseConfig(course, other);
+    if (!peer) return course;
+    const wt = time(course.markGroupsUpdatedAt);
+    const ot = time(peer.markGroupsUpdatedAt);
+    const takePeer =
+      ot > wt ||
+      (wt === ot && wt === 0 && !(course.markGroups && course.markGroups.length > 0) && Boolean(peer.markGroups && peer.markGroups.length > 0));
+    if (!takePeer) {
+      if (course.markGroupsPromptDismissed !== true && peer.markGroupsPromptDismissed === true && !(wt > ot && !(course.markGroups && course.markGroups.length > 0))) {
+        return { ...course, markGroupsPromptDismissed: true };
+      }
+      return course;
+    }
+    const next: UserCourseConfig = { ...course };
+    if (Array.isArray(peer.markGroups) && peer.markGroups.length > 0) {
+      next.markGroups = peer.markGroups;
+    } else {
+      delete next.markGroups;
+    }
+    if (peer.markGroupsPromptDismissed === true) {
+      next.markGroupsPromptDismissed = true;
+    } else if (peer.markGroupsUpdatedAt) {
+      delete next.markGroupsPromptDismissed;
+    }
+    if (peer.markGroupsUpdatedAt) {
+      next.markGroupsUpdatedAt = peer.markGroupsUpdatedAt;
+    }
+    return next;
+  });
+}
+
 const scanFinished = (r: CloudScanRequest) => r.state === 'done' || r.state === 'error';
 
 /**
@@ -145,8 +208,9 @@ export function mergeForCloudWrite(local: SyncSide, cloud: SyncSide | null | und
       tombstones[pid] = nowIso;
     }
   }
-  // Courses: on a tie the cloud copy is kept (it is what the other devices already have)
+  // Courses: on a tie the cloud copy is kept, while per-course markGroups merge safely without getting wiped
   const courses = pickNewerList({ items: local.courses, updatedAt: local.coursesUpdatedAt }, { items: c.courses, updatedAt: c.coursesUpdatedAt }, false);
+  const mergedCourses = mergeCoursesMarkGroups(courses.items, courses.fromCloud ? local.courses : c.courses);
   // Quick links: before they had a stamp, the device writing kept its own list
   const links = pickNewerList({ items: local.quickLinks, updatedAt: local.quickLinksUpdatedAt }, { items: c.quickLinks, updatedAt: c.quickLinksUpdatedAt }, true);
   // Semesters: union merge so terms archived across different devices are preserved
@@ -161,7 +225,7 @@ export function mergeForCloudWrite(local: SyncSide, cloud: SyncSide | null | und
   return {
     tasks,
     tombstones,
-    courses: courses.items,
+    courses: mergedCourses,
     coursesUpdatedAt: courses.updatedAt,
     quickLinks: links.items,
     quickLinksUpdatedAt: links.updatedAt,

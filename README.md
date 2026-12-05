@@ -10,13 +10,13 @@
 
 <p align="center">
   <a href="https://blackboarder.pages.dev/"><img src="https://img.shields.io/badge/Website-blackboarder.pages.dev-18181b?style=flat" alt="Website" /></a>
-  <a href="https://github.com/yvs1n/blackboarder-extension/releases/latest"><img src="https://img.shields.io/badge/Version-v1.8.55-blue?logo=github&logoColor=white" alt="Version v1.8.55" /></a>
+  <a href="https://github.com/yvs1n/blackboarder-extension/releases/latest"><img src="https://img.shields.io/badge/Version-v1.8.56-blue?logo=github&logoColor=white" alt="Version v1.8.56" /></a>
   <a href="https://blackboarder.pages.dev/chrome-extension"><img src="https://img.shields.io/badge/Chrome-Web_Store_Live-blue?logo=googlechrome&logoColor=white" alt="Chrome Web Store Live" /></a>
   <a href="https://blackboarder.pages.dev/edge-extension"><img src="https://img.shields.io/badge/Edge-Add--ons_v1.8.34-0078D7?logo=microsoftedge&logoColor=white" alt="Microsoft Edge Add-ons v1.8.34" /></a>
-  <a href="https://github.com/yvs1n/blackboarder-extension/releases/latest/download/blackboarder-android-firefox.zip"><img src="https://img.shields.io/badge/Firefox-ZIP_Release-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox ZIP Release" /></a>
+  <a href="https://blackboarder.pages.dev/firefox-extension"><img src="https://img.shields.io/badge/Firefox-Add--ons_Live-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox Add-ons Live" /></a>
   <a href="https://github.com/yvs1n/blackboarder-extension/releases/latest"><img src="https://img.shields.io/badge/Release-Download_ZIP-black?logo=github&logoColor=white" alt="Download Release" /></a>
   <a href="#-phone-app-and-calendar"><img src="https://img.shields.io/badge/PWA-Mobile_Ready-brightgreen?logo=pwa&logoColor=white" alt="PWA" /></a>
-  <a href="#-development"><img src="https://img.shields.io/badge/Tests-752_Passing-success?logo=vitest&logoColor=white" alt="Vitest 752 Passing" /></a>
+  <a href="#-development"><img src="https://img.shields.io/badge/Tests-753_Passing-success?logo=vitest&logoColor=white" alt="Vitest 753 Passing" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-purple" alt="License" /></a>
 </p>
 
@@ -89,7 +89,7 @@ Works in **Chrome, Firefox, Edge, Brave, Opera and Vivaldi**.
 - **Browser Stores & Packages:**
   - **Chrome Web Store (Live & Latest - Recommended):** [Chrome Web Store](https://blackboarder.pages.dev/chrome-extension) (works on Chrome, Brave, desktop Edge, Opera, and Vivaldi with automatic updates)
   - **Microsoft Edge Add-ons:** [Edge Add-ons](https://blackboarder.pages.dev/edge-extension) (currently hosts older `v1.8.34` while store review catches up; desktop Edge users can install from Chrome Web Store above)
-  - **Firefox (Desktop & Android):** Download **[`blackboarder-android-firefox.zip`](https://github.com/yvs1n/blackboarder-extension/releases/latest/download/blackboarder-android-firefox.zip)** from GitHub Releases (Firefox Add-ons publishing pending)
+  - **Firefox Add-ons (Live - Desktop & Android):** [Add from Firefox Add-ons](https://blackboarder.pages.dev/firefox-extension) (currently approved `v1.8.54+`; GitHub Releases also provides [`blackboarder-android-firefox.zip`](https://github.com/yvs1n/blackboarder-extension/releases/latest/download/blackboarder-android-firefox.zip) for newest builds before store review finishes)
 - **iPhone / iPad Safari:** Install the free **Userscripts** Safari extension and add [`blackboarder.user.js`](https://blackboarder.pages.dev/blackboarder.user.js) (see [blackboarder.pages.dev/#install](https://blackboarder.pages.dev/#install)).
 - **GitHub Release (Unpacked / Auto-Updater):** Download **[`blackboarder-extension.zip`](https://github.com/yvs1n/blackboarder-extension/releases/latest)** from the latest release and unzip it somewhere permanent (for example `Documents\blackboarder`). Do not delete the folder afterwards; the browser loads the extension from it.
 - **With git:** `git clone https://github.com/yvs1n/blackboarder-extension.git` (loads from `dist/`).

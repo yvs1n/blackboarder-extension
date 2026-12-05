@@ -11,6 +11,9 @@ import {
   nestMarkGroup
 } from '../../src/core/markGroups';
 import { reconcileUnattainableTargetGpa } from '../../src/core/targetGpa';
+import { mergeCoursesMarkGroups, mergeForCloudWrite } from '../../src/utils/sync/syncMerge';
+import { sanitizeCloudCourses } from '../../src/utils/sync/cloudSanitize';
+import { parseCoursesFromJson } from '../../src/core/courseImporter';
 import { buildGpaSummary, UOS_GRADE_SCALE } from '../../src/utils/marks/gpa';
 import { buildMarksSummary } from '../../src/utils/marks/marks';
 import { renderMarksTableHtml } from '../../src/utils/marks/gradesTable';
@@ -375,5 +378,62 @@ describe('Nested Mark Groups, Rollup GPA Math & Tabular Marks', () => {
     expect(cgpaAdj?.previousTarget).toBe(3.5);
     expect(cgpaAdj?.nextTarget).toBe(2.5);
     expect(cgpaAdj?.updatedProfile.targetCgpa).toBe(2.5);
+  });
+
+  it('preserves markGroups across course-list sync merges and honors explicit markGroupsUpdatedAt deletions', () => {
+    const groups: MarkGroupConfig[] = [
+      { id: 'g_cw', name: 'CourseWork', rollupMarkId: 'cw', weight: 25, memberMarkIds: ['q1', 'hw1'] }
+    ];
+    const courseWithGroups: UserCourseConfig = {
+      id: 'cs201',
+      courseCode: 'CS201',
+      courseName: 'Data Structures',
+      creditHours: 3,
+      colorHex: '#18181b',
+      aliases: [],
+      scheduleSlots: [],
+      syllabus: [],
+      markGroups: groups,
+      markGroupsPromptDismissed: true,
+      markGroupsUpdatedAt: '2026-12-01T10:00:00Z'
+    };
+    const newerCourseEditWithoutGroups: UserCourseConfig = {
+      id: 'cs201',
+      courseCode: 'CS201',
+      courseName: 'Data Structures',
+      creditHours: 4,
+      colorHex: '#2563eb',
+      aliases: [],
+      scheduleSlots: [],
+      syllabus: []
+    };
+
+    const merged = mergeForCloudWrite(
+      { tasks: [], courses: [courseWithGroups], coursesUpdatedAt: '2026-12-01T10:00:00Z' },
+      { tasks: [], courses: [newerCourseEditWithoutGroups], coursesUpdatedAt: '2026-12-02T09:00:00Z' }
+    );
+    expect(merged.courses?.[0].creditHours).toBe(4);
+    expect(merged.courses?.[0].markGroups).toEqual(groups);
+    expect(merged.courses?.[0].markGroupsPromptDismissed).toBe(true);
+    expect(merged.courses?.[0].markGroupsUpdatedAt).toBe('2026-12-01T10:00:00Z');
+
+    // Explicit deletion stamped later must win over older markGroups
+    const explicitlyCleared: UserCourseConfig = {
+      ...courseWithGroups,
+      markGroups: undefined,
+      markGroupsUpdatedAt: '2026-12-03T12:00:00Z'
+    };
+    const afterDelete = mergeCoursesMarkGroups([courseWithGroups], [explicitlyCleared]);
+    expect(afterDelete?.[0].markGroups).toBeUndefined();
+    expect(afterDelete?.[0].markGroupsUpdatedAt).toBe('2026-12-03T12:00:00Z');
+
+    // Sanitizers preserve markGroups and markGroupsUpdatedAt
+    const cloudClean = sanitizeCloudCourses([courseWithGroups]);
+    expect(cloudClean?.[0].markGroups).toEqual(groups);
+    expect(cloudClean?.[0].markGroupsUpdatedAt).toBe('2026-12-01T10:00:00Z');
+
+    const importedClean = parseCoursesFromJson(JSON.stringify([courseWithGroups]));
+    expect(importedClean[0].markGroups).toEqual(groups);
+    expect(importedClean[0].markGroupsUpdatedAt).toBe('2026-12-01T10:00:00Z');
   });
 });

@@ -63,12 +63,13 @@ export function initMarkGroupsOrganizer(deps: MarkGroupsModalDeps) {
     const idx = courses.findIndex(c => c.courseName.toLowerCase() === courseName.toLowerCase());
     if (idx === -1) return;
     const clean = sanitizeMarkGroups(nextGroups);
+    const nowIso = new Date().toISOString();
     courses[idx] = {
       ...courses[idx],
       markGroups: clean.length > 0 ? clean : undefined,
-      ...(dismissed !== undefined ? { markGroupsPromptDismissed: dismissed } : {})
+      ...(dismissed !== undefined ? { markGroupsPromptDismissed: dismissed } : {}),
+      markGroupsUpdatedAt: nowIso
     };
-    const nowIso = new Date().toISOString();
     setActiveUserCourses(courses);
     await hooks.saveUserCourses(courses, nowIso);
     renderGradeTracker(hooks.getTasks(), hooks);

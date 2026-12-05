@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.8.56] - 2026-12-05
+
+### Fixed & Updated
+
+- **Mark Groups Persistence & Cross-Device Sync (`src/types.ts`, `src/utils/sync/syncMerge.ts`, `src/utils/sync/cloudSanitize.ts`, `src/popup/modules/coursesView.ts`, `src/mobile/app/11-courses-editor.js`, `src/mobile/app/10b-mark-groups-modal.js`, `src/core/calibrationWizard.ts`, `src/core/courseImporter.ts`):**
+  - Preserved `markGroups`, `markGroupsPromptDismissed`, and `markGroupsUpdatedAt` when saving course edits in the Extension and Companion editors, Calibration Wizard, and course importers.
+  - Fixed Companion Mark Groups persistence in `src/mobile/app/10b-mark-groups-modal.js` so changes write through `applyCoursesFromPhone` (`bbs_mobile_courses*`) and re-render `renderGradeTracker()` instead of legacy unused storage keys.
+  - Added per-course `markGroupsUpdatedAt` conflict resolution (`mergeCoursesMarkGroups`) across `mergeForCloudWrite`, `05-sync-fetch.js`, and `syncController.ts` so unrelated course updates on one device never wipe Mark Groups organized on another while still honoring explicit deletions.
+- **Phone Push & Notification Deduplication (`src/mobile/app/04-notifications-push.js`, `src/worker/04-web-push.js`, `src/worker/05-router.js`, `mobile-web/companion/sw.js`):**
+  - Added persistent `deviceId` tracking (`bbs_push_device_id`) and server-side subscription deduplication in `/api/push/subscribe` and `runPushTick` so re-subscribed endpoints on the same device merge prior `sent` records instead of sending multiple duplicate notifications.
+  - Serialized `runPushTick`, `subscribeServerPush`, `checkUpcomingDeadlines`, `saveStoredTasksForNotifications`, and Service Worker deadline checks (`notifiedMap` pre-stamping, `localStorage` sync-back from SW cache, and `getNotifications({ tag })` quiet suppression) to prevent duplicate bursts during overlapping timers or crons.
+- **Firefox Add-ons (AMO) Live Store Links (`mobile-web/index.html`, `mobile-web/landing-motion.js`, `scripts/seoPages.mjs`, `README.md`, `export/extension/README.md`, `mobile-web/llms.txt`, `docs/INSTALL_EXTENSION.md`):**
+  - Updated desktop & Android Firefox install instructions, Schema.org metadata, SEO university pages, and documentation badges to link directly to the approved Mozilla Firefox Add-ons listing (`https://addons.mozilla.org/en-US/firefox/addon/blackboarder/`, `v1.8.54+`), keeping GitHub Release ZIPs as a fallback option.
+
+---
+
 ## [1.8.55] - 2026-12-02
 
 ### Added

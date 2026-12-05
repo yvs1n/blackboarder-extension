@@ -32,7 +32,7 @@ import {
   SCAN_STATUS_KEY,
   type ScanStatus,
 } from '../../utils/storage/index';
-import { pickNewerList } from '../../utils/sync/syncMerge';
+import { pickNewerList, mergeCoursesMarkGroups } from '../../utils/sync/syncMerge';
 import {
   findLegacyNamelessTaskIds,
   isValidTask,
@@ -300,8 +300,12 @@ export async function pullTasksFromFirebaseIfNewer(expectedGen: number = syncGen
         { items: res.courses, updatedAt: res.coursesUpdatedAt },
         true
       );
-      if (coursesPick.fromCloud && coursesPick.items && JSON.stringify(coursesPick.items) !== JSON.stringify(popupState.currentUserCourses)) {
-        popupState.currentUserCourses = coursesPick.items;
+      const mergedCourses = mergeCoursesMarkGroups(
+        coursesPick.items,
+        coursesPick.fromCloud ? popupState.currentUserCourses : res.courses
+      );
+      if (mergedCourses && JSON.stringify(mergedCourses) !== JSON.stringify(popupState.currentUserCourses)) {
+        popupState.currentUserCourses = mergedCourses;
         await saveUserCourses(popupState.currentUserCourses, coursesPick.updatedAt);
         popupState.currentTasks = await recalculateTasksWithActiveCourses();
         popupActions.renderUserCoursesManager();
