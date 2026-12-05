@@ -42,17 +42,19 @@ function isDeleted(task: DeadlineTask, tombstones: TombstoneMap): boolean {
 // Optional fields: when the cloud copy is newer and omits one of these, the
 // omission is deliberate (the user cleared it or a bogus mark was dropped) and must propagate.
 const OPTIONAL_FIELDS = [
-  'room', 'notes', 'weight', 'weightDisplay', 'syllabusNote',
+  'room', 'notes', 'summary', 'weight', 'weightDisplay', 'syllabusNote',
   'visibility', 'hiddenReason', 'hiddenReasonLabel', 'visibilityLocked',
-  'isBonus', 'bonusUnit', 'bonusTarget', 'bonusTargetLabel', 'dismissedGradeSources', 'ignoreMark',
-  'submissionStatus', 'score', 'maxScore', 'scoreDisplay', 'gradedAt', 'gradeSourceId', 'markProvisional',
-  'submittedAt', 'submissionReceipt', 'ar'
+  'isBonus', 'bonusUnit', 'bonusTarget', 'bonusTargetLabel', 'dismissedGradeSources', 'gradeSourcesBefore', 'ignoreMark',
+  'submissionStatus', 'score', 'maxScore', 'scoreDisplay', 'gradeFeedback', 'gradedAt', 'completedAt',
+  'gradeSourceId', 'markProvisional', 'submittedAt', 'submissionReceipt', 'timeSource', 'ar'
 ] as const;
 
 // Fields that fill a gap on a locally-newer task without overriding local edits.
 const GAP_FILL_FIELDS = [
-  'courseName', 'courseCode', 'notes', 'room', 'description', 'sourceSnippet', 'columnDueDate', 'columnCreated', 'columnPosition',
-  'weight', 'weightDisplay', 'syllabusNote', 'bonusUnit', 'bonusTarget', 'bonusTargetLabel'
+  'courseName', 'courseCode', 'notes', 'room', 'description', 'sourceSnippet', 'summary',
+  'columnDueDate', 'columnCreated', 'columnPosition', 'announcementPostedAt', 'timeSource',
+  'weight', 'weightDisplay', 'syllabusNote', 'gradeFeedback', 'completedAt',
+  'bonusUnit', 'bonusTarget', 'bonusTargetLabel'
 ] as const;
 
 function adoptCloud(local: DeadlineTask, cloud: DeadlineTask): DeadlineTask {

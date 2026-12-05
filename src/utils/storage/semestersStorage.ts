@@ -68,20 +68,22 @@ export async function saveStoredSemesters(
 }
 
 /**
- * Merges cloud semesters into local storage when cloud has newer changes or additional semesters.
- * Returns true if local storage was updated.
+ * Merges cloud semesters into local storage when cloud has newer changes, additional semesters,
+ * or deletions stamped via tombstones (`sem_<id>`). Returns true if local storage was updated.
  */
 export async function mergeCloudSemesters(
   cloudSemesters?: ArchivedSemester[] | null,
-  cloudUpdatedAt?: string
+  cloudUpdatedAt?: string,
+  tombstones: Record<string, string> = {}
 ): Promise<boolean> {
   const cleanCloud = sanitizeSemesters(cloudSemesters);
-  if (!cleanCloud.length) return false;
+  const hasSemTombstones = Object.keys(tombstones).some(k => k.startsWith('sem_'));
+  if (!cleanCloud.length && !hasSemTombstones) return false;
 
   const currentLocal = await getStoredSemesters();
   const currentStamp = await getStoredSemestersUpdatedAt();
 
-  const merged = mergeArchivedSemesters(currentLocal, cleanCloud);
+  const merged = mergeArchivedSemesters(currentLocal, cleanCloud, tombstones);
   const timeLocal = currentStamp ? Date.parse(currentStamp) || 0 : 0;
   const timeCloud = cloudUpdatedAt ? Date.parse(cloudUpdatedAt) || 0 : 0;
 

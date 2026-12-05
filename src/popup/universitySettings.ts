@@ -9,6 +9,7 @@ import { profileUniversity, profileGradeScale, profileLowestPass } from '../core
 import { isGenericPlaceholderName } from '../scan/blackboardApi';
 import { getProfile, saveProfile, PROFILE_KEY } from '../utils/storage/profile';
 import { getStoredSemesters, saveStoredSemesters } from '../utils/storage/semestersStorage';
+import { recordLocalTombstone } from '../utils/storage/tombstones';
 import { getExtraSites, saveExtraSites, normalizeBlackboardOrigin, isBuiltInBlackboardHost, originPattern } from '../utils/extension/blackboardSites';
 import { getSavedUiLanguage } from '../core/i18n';
 import { SESSION_STATUS_KEY } from '../utils/extension/sessionStatus';
@@ -395,6 +396,7 @@ export async function initUniversitySettings(hooks: UniversitySettingsHooks): Pr
     if (!btn || !btn.dataset.semId) return;
     const semId = btn.dataset.semId;
     if (!confirm('Are you sure you want to delete this archived semester record?')) return;
+    await recordLocalTombstone(`sem_${semId}`);
     const current = await getStoredSemesters();
     const next = current.filter(s => s.id !== semId);
     await saveStoredSemesters(next);

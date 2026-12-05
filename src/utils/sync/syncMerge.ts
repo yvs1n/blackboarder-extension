@@ -213,8 +213,8 @@ export function mergeForCloudWrite(local: SyncSide, cloud: SyncSide | null | und
   const mergedCourses = mergeCoursesMarkGroups(courses.items, courses.fromCloud ? local.courses : c.courses);
   // Quick links: before they had a stamp, the device writing kept its own list
   const links = pickNewerList({ items: local.quickLinks, updatedAt: local.quickLinksUpdatedAt }, { items: c.quickLinks, updatedAt: c.quickLinksUpdatedAt }, true);
-  // Semesters: union merge so terms archived across different devices are preserved
-  const mergedSemesters = mergeArchivedSemesters(local.semesters, c.semesters);
+  // Semesters: union merge so terms archived across different devices are preserved (while honoring deletion tombstones)
+  const mergedSemesters = mergeArchivedSemesters(local.semesters, c.semesters, tombstones);
   const semPick = pickNewerList({ items: local.semesters, updatedAt: local.semestersUpdatedAt }, { items: c.semesters, updatedAt: c.semestersUpdatedAt }, false);
   const semestersUpdatedAt = semPick.updatedAt || (mergedSemesters.length > 0 ? (local.semestersUpdatedAt || c.semestersUpdatedAt || new Date().toISOString()) : undefined);
   const mergedPayments = mergeCloudPayments(local.payments || [], c.payments || [], tombstones);

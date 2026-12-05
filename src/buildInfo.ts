@@ -13,19 +13,16 @@ export interface BuildInfo {
 }
 
 export const BUILD_INFO: BuildInfo = {
-  "version": "1.8.56",
-  "build": "36e6f036a291",
-  "commit": "01db725bb9ee8a08ec3dc5d8276a9fb8cf88f5f1",
-  "shortCommit": "01db725",
-  "timestamp": "2026-12-05T07:48:25.561Z",
-  "message": "build: update generated files for v1.8.55",
+  "version": "1.8.57",
+  "build": "eebc389ee8cc",
+  "commit": "b8bb4475a9a177644b6cbc001d8f464d5c6b08a3",
+  "shortCommit": "b8bb447",
+  "timestamp": "2026-12-05T13:04:19.391Z",
+  "message": "Merge origin/main (build commit 1ae110a)",
   "changelog": [
-    "Preserved markGroups, markGroupsPromptDismissed, and markGroupsUpdatedAt when saving course edits in the Extension and Companion editors, Calibration Wizard, and course importers.",
-    "Fixed Companion Mark Groups persistence in src/mobile/app/10b-mark-groups-modal.js so changes write through applyCoursesFromPhone (bbs_mobile_courses*) and re-render renderGradeTracker() instead of legacy unused storage keys.",
-    "Added per-course markGroupsUpdatedAt conflict resolution (mergeCoursesMarkGroups) across mergeForCloudWrite, 05-sync-fetch.js, and syncController.ts so unrelated course updates on one device never wipe Mark Groups organized on another while still honoring explicit deletions.",
-    "Added persistent deviceId tracking (bbs_push_device_id) and server-side subscription deduplication in /api/push/subscribe and runPushTick so re-subscribed endpoints on the same device merge prior sent records instead of sending multiple duplicate notifications.",
-    "Serialized runPushTick, subscribeServerPush, checkUpcomingDeadlines, saveStoredTasksForNotifications, and Service Worker deadline checks (notifiedMap pre-stamping, localStorage sync-back from SW cache, and getNotifications({ tag }) quiet suppression) to prevent duplicate bursts during overlapping timers or crons.",
-    "Updated desktop & Android Firefox install instructions, Schema.org metadata, SEO university pages, and documentation badges to link directly to the approved Mozilla Firefox Add-ons listing (https://addons.mozilla.org/en-US/firefox/addon/blackboarder/, v1.8.54+), keeping GitHub Release ZIPs as a fallback option."
+    "Updated Companion pushStateToCloud() and fetchTasksFromServer() to use BB.mergeCloudTasks(), reconcile tasks, tombstones, courses (including per-course markGroups), profile, and semesters locally on every push/pull cycle without losing task metadata (summary, gradeFeedback, completedAt, gradeSourcesBefore, timeSource).",
+    "Added sem_<id> deletion tombstones in mergeArchivedSemesters(), Extension, and Companion so deleting archived semesters propagates cleanly without resurrecting across devices.",
+    "Preserved profile, semesters, semestersUpdatedAt, paymentsUpdatedAt, preferences, and backupEpoch across Extension pushTasksToFirebase(), background overwriteCloudVault() / pullTasksFromFirebaseToLocal(), iOS Safari syncUserscriptVault(), and Cloudflare Worker /api/tasks, /api/sync, and newerProfileJs."
   ],
   "repo": "yvs1n/blackboarder-extension",
   "branch": "main"

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.8.57] - 2026-12-05
+
+### Fixed
+
+- **Complete Cross-Device Encrypted Firebase Vault Sync (`src/mobile/app/05-sync-fetch.js`, `src/mobile/app/16-pairing-cloud-sync.js`, `src/mobile/core.ts`, `src/utils/sync/firebaseSync.ts`, `src/background/serviceWorker.ts`, `src/popup/modules/syncController.ts`, `src/utils/tasks/taskMerge.ts`, `src/core/semesters.ts`, `src/userscript/storageBridge.ts`, `src/worker/`):**
+  - Updated Companion `pushStateToCloud()` and `fetchTasksFromServer()` to use `BB.mergeCloudTasks()`, reconcile `tasks`, `tombstones`, `courses` (including per-course `markGroups`), `profile`, and `semesters` locally on every push/pull cycle without losing task metadata (`summary`, `gradeFeedback`, `completedAt`, `gradeSourcesBefore`, `timeSource`).
+  - Added `sem_<id>` deletion tombstones in `mergeArchivedSemesters()`, Extension, and Companion so deleting archived semesters propagates cleanly without resurrecting across devices.
+  - Preserved `profile`, `semesters`, `semestersUpdatedAt`, `paymentsUpdatedAt`, `preferences`, and `backupEpoch` across Extension `pushTasksToFirebase()`, background `overwriteCloudVault()` / `pullTasksFromFirebaseToLocal()`, iOS Safari `syncUserscriptVault()`, and Cloudflare Worker `/api/tasks`, `/api/sync`, and `newerProfileJs`.
+
+---
+
 ## [1.8.56] - 2026-12-05
 
 ### Fixed & Updated

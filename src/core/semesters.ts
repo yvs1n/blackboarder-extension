@@ -78,13 +78,21 @@ export function sanitizeSemesters(raw: unknown): ArchivedSemester[] {
   return out.sort((a, b) => (Date.parse(b.archivedAt) || 0) - (Date.parse(a.archivedAt) || 0));
 }
 
-/** Merges local and cloud archived semesters without data loss; newer archivedAt wins on id collision. */
+/** Merges local and cloud archived semesters without data loss; respects `sem_<id>` deletion tombstones and keeps newer archivedAt on collision. */
 export function mergeArchivedSemesters(
   local?: ArchivedSemester[] | null,
-  cloud?: ArchivedSemester[] | null
+  cloud?: ArchivedSemester[] | null,
+  tombstones: Record<string, string> = {}
 ): ArchivedSemester[] {
-  const l = sanitizeSemesters(local);
-  const c = sanitizeSemesters(cloud);
+  const isDeleted = (s: ArchivedSemester): boolean => {
+    const tomb = tombstones[`sem_${s.id}`];
+    if (!tomb) return false;
+    const tombMs = Date.parse(tomb);
+    const archMs = Date.parse(s.archivedAt) || 0;
+    return !isNaN(tombMs) && tombMs >= archMs;
+  };
+  const l = sanitizeSemesters(local).filter(s => !isDeleted(s));
+  const c = sanitizeSemesters(cloud).filter(s => !isDeleted(s));
   if (!l.length) return c;
   if (!c.length) return l;
 

@@ -12,6 +12,7 @@ import { applyCloudSnapshotAuthoritatively, getLocalBackupEpoch, isCloudBackupEp
 import { purgeSyntheticGradebookTasks } from '../../utils/marks/gradebook';
 import { compareTasksByTime } from '../../utils/tasks/calendar';
 import { SEMESTERS_STORAGE_KEY } from '../../utils/storage/semestersStorage';
+import { getProfile } from '../../utils/storage/profile';
 import {
   generateUniqueSyncKey,
   getCachedCoursesSync,
@@ -20,6 +21,10 @@ import {
   getQuickLinksUpdatedAt,
   getSettings,
   getStoredPayments,
+  getStoredPaymentsUpdatedAt,
+  getStoredSemesters,
+  getStoredSemestersUpdatedAt,
+  getLocalSharedPreferences,
   getTasks,
   getUserCourses,
   PAYMENTS_STORAGE_KEY,
@@ -266,14 +271,19 @@ export async function pullTasksFromFirebaseIfNewer(expectedGen: number = syncGen
         return popupState.currentTasks;
       }
       if (isLocalBackupEpochNewer(localEpoch, res.backupEpoch) && settings.syncKey) {
-        const [tasks, courses, quickLinks, tombstones, coursesUpdatedAt, quickLinksUpdatedAt, payments] = await Promise.all([
+        const [tasks, courses, quickLinks, tombstones, coursesUpdatedAt, quickLinksUpdatedAt, payments, paymentsUpdatedAt, semesters, semestersUpdatedAt, profile, preferences] = await Promise.all([
           getTasks(),
           getUserCourses(),
           getQuickLinks(),
           getLocalTombstones(),
           getCoursesUpdatedAt(),
           getQuickLinksUpdatedAt(),
-          getStoredPayments().catch(() => [])
+          getStoredPayments().catch(() => []),
+          getStoredPaymentsUpdatedAt().catch(() => null),
+          getStoredSemesters().catch(() => []),
+          getStoredSemestersUpdatedAt().catch(() => null),
+          getProfile().catch(() => null),
+          getLocalSharedPreferences().catch(() => undefined)
         ]);
         await overwriteCloudVault({
           tasks,
@@ -282,7 +292,12 @@ export async function pullTasksFromFirebaseIfNewer(expectedGen: number = syncGen
           quickLinks,
           quickLinksUpdatedAt: quickLinksUpdatedAt || localEpoch,
           tombstones,
+          profile,
+          semesters,
+          semestersUpdatedAt: semestersUpdatedAt || localEpoch,
           payments,
+          paymentsUpdatedAt: paymentsUpdatedAt || localEpoch,
+          preferences,
           backupEpoch: localEpoch
         }, 'Chrome Extension (Backup Sync)', settings.syncKey).catch(() => {});
         return popupState.currentTasks;

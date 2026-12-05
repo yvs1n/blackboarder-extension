@@ -6,6 +6,8 @@ import { getProfile, mergeCloudProfile } from '../storage/profile';
 import { getStoredSemesters, getStoredSemestersUpdatedAt, mergeCloudSemesters, saveStoredSemesters } from '../storage/semestersStorage';
 import { getStoredPayments, getStoredPaymentsUpdatedAt, mergeCloudPaymentsStorage, saveStoredPayments } from '../storage/paymentsStorage';
 import { applyCloudSharedPreferences, getLocalSharedPreferences } from '../storage/settingsStorage';
+import { saveQuickLinks, saveUserCourses } from '../storage/index';
+import { isExtensionContextValid, safeGetLocalStorage } from '../storage/env';
 import { mergeForCloudWrite, readCloudSide } from './syncMerge';
 import { wrapCloudVault, unwrapCloudVault } from './vaultCrypto';
 
@@ -113,6 +115,19 @@ export { sanitizeCloudTasks };
  * write made by another device in between is refused (412) instead of overwritten; then the copy is
  * read, merged and written again, up to ETAG_RETRIES times.
  */
+async function readBackupEpochDirect(): Promise<string | undefined> {
+  if (isExtensionContextValid()) {
+    try {
+      const res = await chrome.storage.local.get(['bbs_backup_epoch']);
+      if (typeof res?.bbs_backup_epoch === 'string' && res.bbs_backup_epoch) {
+        return res.bbs_backup_epoch;
+      }
+    } catch {}
+  }
+  const raw = safeGetLocalStorage('bbs_backup_epoch');
+  return raw || undefined;
+}
+
 export async function pushTasksToFirebase(
   tasks: DeadlineTask[],
   device: string = 'Chrome Extension',
@@ -133,6 +148,7 @@ export async function pushTasksToFirebase(
     const payments = await getStoredPayments();
     const paymentsUpdatedAt = await getStoredPaymentsUpdatedAt();
     const localPreferences = await getLocalSharedPreferences().catch(() => undefined);
+    const localBackupEpoch = await readBackupEpochDirect().catch(() => undefined);
     for (let attempt = 0; ; attempt++) {
       const cloudRes = await fetch(targetUrl, { cache: 'no-store', headers: { 'X-Firebase-ETag': 'true' } });
       if (!cloudRes || !cloudRes.ok) {
@@ -154,9 +170,19 @@ export async function pushTasksToFirebase(
         semestersUpdatedAt,
         payments,
         paymentsUpdatedAt: paymentsUpdatedAt || undefined,
-        preferences: localPreferences
+        preferences: localPreferences,
+        backupEpoch: localBackupEpoch
       }, cloud);
 
+      if (merged.profile && merged.profile.updatedAt !== profile?.updatedAt) {
+        await mergeCloudProfile(merged.profile).catch(() => false);
+      }
+      if (merged.courses && JSON.stringify(merged.courses) !== JSON.stringify(courses)) {
+        await saveUserCourses(merged.courses, merged.coursesUpdatedAt).catch(() => {});
+      }
+      if (merged.quickLinksFromCloud && merged.quickLinks) {
+        await saveQuickLinks(merged.quickLinks, merged.quickLinksUpdatedAt).catch(() => {});
+      }
       if (merged.semestersFromCloud && merged.semesters) {
         await saveStoredSemesters(merged.semesters, merged.semestersUpdatedAt);
       }
@@ -371,7 +397,7 @@ export async function fetchTasksFromFirebase(
     const cloudPrefs = sanitizeSharedPreferences(data?.preferences);
     if (!options?.skipLocalMerge) {
       await mergeCloudProfile(data?.profile).catch(() => false);
-      await mergeCloudSemesters(data?.semesters, data?.semestersUpdatedAt).catch(() => false);
+      await mergeCloudSemesters(data?.semesters, data?.semestersUpdatedAt, decodedTombstones).catch(() => false);
       await mergeCloudPaymentsStorage(data?.payments, data?.paymentsUpdatedAt, decodedTombstones).catch(() => false);
       if (cloudPrefs) {
         await applyCloudSharedPreferences(cloudPrefs).catch(() => {});

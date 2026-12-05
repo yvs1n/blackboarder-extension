@@ -3,9 +3,9 @@ import { pushTasksToFirebase, fetchTasksFromFirebase, markCloudScanRequestComple
 import { applyCloudSnapshotAuthoritatively, getLocalBackupEpoch, isCloudBackupEpochNewer, isLocalBackupEpochNewer } from '../utils/storage/backupRestore';
 import { deduplicateTaskList, mergeCloudTasks, mergeTombstones } from '../utils/tasks/taskMerge';
 import { pruneSupersededTombstones } from '../utils/storage/tombstones';
-import { pickNewerList } from '../utils/sync/syncMerge';
+import { pickNewerList, mergeCoursesMarkGroups } from '../utils/sync/syncMerge';
 import { OPENROUTER_CHAT_URL, aiRequestHeaders, isAllowedAiChatUrl, ifmOriginRule, IFM_ORIGIN_RULE_ID } from '../engine/aiProviders';
-import { getTasks, getUserCourses, getCoursesUpdatedAt, saveUserCourses, getQuickLinks, getQuickLinksUpdatedAt, saveQuickLinks, getStoredPayments, mergeCloudPaymentsStorage } from '../utils/storage/index';
+import { getTasks, getUserCourses, getCoursesUpdatedAt, saveUserCourses, getQuickLinks, getQuickLinksUpdatedAt, saveQuickLinks, getStoredPayments, mergeCloudPaymentsStorage, getStoredSemesters, getStoredSemestersUpdatedAt, getStoredPaymentsUpdatedAt, getLocalSharedPreferences } from '../utils/storage/index';
 import { paymentsAsDeadlineTasks } from '../core/payments';
 import { initAutoUpdate } from './autoUpdate';
 import { IS_STORE_BUILD } from '../utils/extension/storeBuild';
@@ -155,13 +155,18 @@ async function pullTasksFromFirebaseToLocal(): Promise<boolean> {
       return true;
     }
     if (isLocalBackupEpochNewer(localEpoch, res.backupEpoch) && syncKey) {
-      const [tasks, courses, quickLinks, coursesUpdatedAt, quickLinksUpdatedAt, payments] = await Promise.all([
+      const [tasks, courses, quickLinks, coursesUpdatedAt, quickLinksUpdatedAt, payments, paymentsUpdatedAt, semesters, semestersUpdatedAt, profile, preferences] = await Promise.all([
         getTasks(),
         getUserCourses(),
         getQuickLinks(),
         getCoursesUpdatedAt(),
         getQuickLinksUpdatedAt(),
-        getStoredPayments().catch(() => [])
+        getStoredPayments().catch(() => []),
+        getStoredPaymentsUpdatedAt().catch(() => null),
+        getStoredSemesters().catch(() => []),
+        getStoredSemestersUpdatedAt().catch(() => null),
+        getProfile().catch(() => null),
+        getLocalSharedPreferences().catch(() => undefined)
       ]);
       await overwriteCloudVault({
         tasks,
@@ -170,20 +175,31 @@ async function pullTasksFromFirebaseToLocal(): Promise<boolean> {
         quickLinks,
         quickLinksUpdatedAt: quickLinksUpdatedAt || localEpoch,
         tombstones: settingsData.bbs_tombstones || {},
+        profile,
+        semesters,
+        semestersUpdatedAt: semestersUpdatedAt || localEpoch,
         payments,
+        paymentsUpdatedAt: paymentsUpdatedAt || localEpoch,
+        preferences,
         backupEpoch: localEpoch
       }, 'Background Backup Push', syncKey).catch(() => {});
       return false;
     }
 
     if (Array.isArray(res.courses)) {
+      const localCourses = await getUserCourses().catch(() => []);
       const localUpdatedAt = await getCoursesUpdatedAt();
-      const cloudTime = res.coursesUpdatedAt ? new Date(res.coursesUpdatedAt).getTime() : 0;
-      const localTime = localUpdatedAt ? new Date(localUpdatedAt).getTime() : 0;
-
-      // Only overwrite local courses if cloud timestamp is newer, or if local has no timestamp yet
-      if (!localUpdatedAt || cloudTime > localTime) {
-        await saveUserCourses(res.courses, res.coursesUpdatedAt);
+      const coursesPick = pickNewerList(
+        { items: localCourses, updatedAt: localUpdatedAt },
+        { items: res.courses, updatedAt: res.coursesUpdatedAt },
+        true
+      );
+      const mergedCourses = mergeCoursesMarkGroups(
+        coursesPick.items,
+        coursesPick.fromCloud ? localCourses : res.courses
+      );
+      if (mergedCourses && JSON.stringify(mergedCourses) !== JSON.stringify(localCourses)) {
+        await saveUserCourses(mergedCourses, coursesPick.updatedAt || res.coursesUpdatedAt);
       }
     }
 
