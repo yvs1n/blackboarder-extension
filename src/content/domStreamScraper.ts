@@ -90,6 +90,74 @@ export function scrapeStreamSubmissionsAndGrades(): TaskSubmissionUpdate[] {
 }
 
 /**
+ * DOM fallback scraper for Blackboard Ultra's Grades page (`/ultra/grades` and `/ultra/courses/.../grades`)
+ * when an instructor releases a numeric mark in the Gradebook without emitting an Activity Stream post
+ * or when a portal limits the REST endpoint.
+ */
+export function scrapeUltraGradesPage(
+  doc: Document = document,
+  courseFallback?: { courseName?: string; courseCode?: string }
+): TaskSubmissionUpdate[] {
+  const path = typeof window !== 'undefined' ? (window.location?.pathname || '') : '';
+  if (!/\/(?:ultra\/)?grades\b/i.test(path) && !doc.querySelector('[class*="gradebook"], .student-grades-list, bb-student-grades')) {
+    return [];
+  }
+  const updates: TaskSubmissionUpdate[] = [];
+  const seen = new Set<string>();
+
+  const rows = doc.querySelectorAll(
+    'tr[class*="grade"], .grade-row, .gradebook-row, [class*="gradebook-item"], [class*="grade-item"], [data-gradebook-item], bb-gradebook-item'
+  );
+  const pageTitleText = doc.querySelector('h1, .course-title, [class*="course-name"]')?.textContent?.trim() || '';
+  const pageParsed = pageTitleText ? parseCourseDetails(pageTitleText) : { name: '', code: '' };
+
+  rows.forEach((row) => {
+    const rowText = (row.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!rowText || rowText.length < 3 || rowText.length > 500) return;
+    if (/\b(?:total|weighted\s*total|overall|attendance|gpa)\b/i.test(rowText)) return;
+
+    const titleEl = row.querySelector('a, [class*="name"], [class*="title"], td:first-child, th:first-child');
+    const rawTitle = (titleEl?.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!rawTitle || rawTitle.length > 140 || /orientation|توجيه/i.test(rawTitle)) return;
+
+    const gradeEl = row.querySelector('bb-display-grade-pill, [class*="grade-pill"], [class*="score"], td:nth-last-child(2), td:last-child');
+    const gradeText = (gradeEl?.textContent || rowText).replace(/\s+/g, ' ').trim();
+
+    const fracMatch = gradeText.match(/\b(\d+(?:\.\d+)?)\s*(?:\/|out\s+of)\s*(\d+(?:\.\d+)?)\b/i);
+    const numOnlyMatch = !fracMatch ? gradeText.match(/^(?:grade\s*[:\-]?\s*)?(\d+(?:\.\d+)?)\s*$/i) : null;
+    if (!fracMatch && !numOnlyMatch) return;
+
+    const score = Number((fracMatch ? fracMatch[1] : numOnlyMatch![1]));
+    const maxScore = fracMatch ? Number(fracMatch[2]) : undefined;
+    if (!Number.isFinite(score) || (maxScore !== undefined && (!Number.isFinite(maxScore) || maxScore <= 0))) return;
+
+    const sectionHeading = row.closest('[class*="course"], section, .course-grades-container')?.querySelector('h2, h3, [class*="course-title"]')?.textContent?.trim() || '';
+    const secParsed = sectionHeading ? parseCourseDetails(sectionHeading) : { name: '', code: '' };
+    const courseName = secParsed.name || courseFallback?.courseName || pageParsed.name || undefined;
+    const courseCode = secParsed.code || courseFallback?.courseCode || pageParsed.code || undefined;
+    if (!courseName && !courseCode) return;
+
+    const colIdAttr = row.getAttribute('data-column-id') || row.getAttribute('data-gradebook-item') || '';
+    const key = `${courseCode || courseName}_${rawTitle.toLowerCase()}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+
+    updates.push({
+      courseName: courseName && courseName !== 'General Course' ? courseName : undefined,
+      courseCode: courseCode && courseCode !== 'UOS' ? courseCode : undefined,
+      title: rawTitle,
+      sourceId: colIdAttr ? `gb:${colIdAttr}` : undefined,
+      submissionStatus: 'graded',
+      score,
+      ...(maxScore ? { maxScore } : {}),
+      scoreDisplay: maxScore ? `${score} / ${maxScore} (${Math.round((score / maxScore) * 100)}%)` : `${score} pts`
+    });
+  });
+
+  return updates;
+}
+
+/**
  * Auto-discovers enrolled courses from page links, course navigation, and DOM cards.
  */
 export function scrapeEnrolledCourses(): { courseName: string; courseCode?: string }[] {

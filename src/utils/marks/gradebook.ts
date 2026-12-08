@@ -8,7 +8,9 @@ export interface GradebookColumn {
   id: string;
   columnName?: string;
   effectiveColumnName?: string;
+  name?: string;
   possible?: number;
+  score?: { possible?: number };
   calculationType?: string;
   scoreProviderHandle?: string;
   visible?: boolean;
@@ -29,8 +31,12 @@ export interface GradebookGrade {
   status?: string;
   pointsPossible?: number;
   effectiveScore?: number;
+  score?: number;
+  manualScore?: number;
+  overriddenScore?: number;
   displayGrade?: { score?: number; text?: string } | null;
   isExempt?: boolean;
+  exempt?: boolean;
   gradedDate?: string;
   lastGradedDate?: string;
   modifiedDate?: string;
@@ -38,6 +44,46 @@ export interface GradebookGrade {
   modified?: string;
   attemptDate?: string;
   created?: string;
+}
+
+/**
+ * Extracts a numeric grade from Blackboard's numeric fields or numeric display text
+ * ("18", "18.5 / 20", "85%"), while ignoring pure letter grades like "A" or "B+".
+ */
+export function extractNumericGradeValue(g: GradebookGrade): { score?: number; inferredMax?: number } {
+  const candidates = [
+    g.displayGrade?.score,
+    g.effectiveScore,
+    g.overriddenScore,
+    g.manualScore,
+    g.score
+  ];
+  for (const c of candidates) {
+    if (typeof c === 'number' && Number.isFinite(c)) {
+      return { score: c };
+    }
+  }
+  const text = typeof g.displayGrade?.text === 'string' ? g.displayGrade.text.trim() : '';
+  if (!text) return {};
+  const fracMatch = text.match(/^(-?\d+(?:\.\d+)?)\s*(?:\/|out\s+of)\s*(\d+(?:\.\d+)?)(?:\s*\([^)]*\))?$/i);
+  if (fracMatch) {
+    const score = Number(fracMatch[1]);
+    const max = Number(fracMatch[2]);
+    if (Number.isFinite(score)) {
+      return { score, inferredMax: Number.isFinite(max) && max > 0 ? max : undefined };
+    }
+  }
+  const pctMatch = text.match(/^(-?\d+(?:\.\d+)?)\s*%$/);
+  if (pctMatch) {
+    const score = Number(pctMatch[1]);
+    if (Number.isFinite(score)) return { score, inferredMax: 100 };
+  }
+  const plainNum = text.match(/^(-?\d+(?:\.\d+)?)$/);
+  if (plainNum) {
+    const score = Number(plainNum[1]);
+    if (Number.isFinite(score)) return { score };
+  }
+  return {};
 }
 
 const round = (n: number) => Math.round(n * 100) / 100;
@@ -60,20 +106,20 @@ export function gradebookReport(columns: GradebookColumn[], grades: GradebookGra
   const byId = new Map(columns.map(c => [c.id, c]));
   return grades.map(g => {
     const col = byId.get(g.columnId);
-    const score = typeof g.displayGrade?.score === 'number' ? g.displayGrade.score : g.effectiveScore;
+    const num = extractNumericGradeValue(g);
     const notes = [
       !col ? `column ${g.columnId} not listed` : '',
       col?.visible === false ? 'hidden' : '',
       col?.gradesReleased === false ? 'not released' : '',
       col?.calculationType && col.calculationType !== 'NON_CALCULATED' ? col.calculationType.toLowerCase() : '',
-      g.isExempt ? 'exempt' : ''
+      (g.isExempt || g.exempt) ? 'exempt' : ''
     ].filter(Boolean);
     return {
       course,
-      column: decodeEntities(col?.effectiveColumnName || col?.columnName || ''),
+      column: decodeEntities(col?.effectiveColumnName || col?.columnName || col?.name || ''),
       status: g.status,
-      score: typeof score === 'number' ? round(score) : undefined,
-      possible: g.pointsPossible || col?.possible,
+      score: typeof num.score === 'number' ? round(num.score) : undefined,
+      possible: g.pointsPossible || col?.possible || col?.score?.possible || num.inferredMax,
       gradedAt: g.gradedDate || g.lastGradedDate || g.modifiedDate || g.lastModified || g.modified || g.attemptDate || g.created,
       ...(notes.length ? { note: notes.join(', ') } : {})
     };
@@ -108,15 +154,18 @@ export function gradebookToUpdates(
 
   for (const g of grades) {
     const col = byId.get(g.columnId);
-    const hasGrade = g.status === 'GRADED' || typeof g.displayGrade?.score === 'number' || typeof g.effectiveScore === 'number';
-    const title = decodeEntities(col?.effectiveColumnName || col?.columnName || '').trim();
+    const num = extractNumericGradeValue(g);
+    const hasNumeric = typeof num.score === 'number' && !isNaN(num.score);
+    const hasGrade = g.status === 'GRADED' || hasNumeric;
+    const title = decodeEntities(col?.effectiveColumnName || col?.columnName || col?.name || '').trim();
     const skip = (reason: string) => { if (hasGrade && title && skipped) skipped.push(`${title} (${reason})`); };
     if (!col) { if (hasGrade && skipped) skipped.push(`a grade whose column Blackboard did not list (${g.columnId})`); continue; }
+    if (col.deleted) continue;
     if (col.visible === false) { skip('hidden in the gradebook'); continue; }
     if (col.gradesReleased === false) { skip('grades not released yet'); continue; }
     if (col.calculationType && col.calculationType !== 'NON_CALCULATED') { skip('a calculated column'); continue; }
     if ((col.scoreProviderHandle || '').includes('attendance')) continue;
-    if (g.isExempt) { skip('exempt'); continue; }
+    if (g.isExempt || g.exempt) { skip('exempt'); continue; }
     if (!title || /orientation|توجيه|تهيئة/i.test(title)) continue;
 
     const gradedAt = g.gradedDate || g.lastGradedDate || g.attemptDate || g.created || g.modifiedDate || g.lastModified || g.modified;
@@ -134,10 +183,9 @@ export function gradebookToUpdates(
       ...(colPosition !== undefined ? { columnPosition: colPosition } : {})
     };
 
-    const raw = typeof g.displayGrade?.score === 'number' ? g.displayGrade.score : g.effectiveScore;
-    if ((g.status === 'GRADED' || typeof g.displayGrade?.score === 'number') && typeof raw === 'number' && !isNaN(raw)) {
-      const score = round(raw);
-      const max = g.pointsPossible || col.possible;
+    if (hasNumeric && (g.status === 'GRADED' || typeof g.displayGrade?.score === 'number' || typeof num.inferredMax === 'number' || g.status !== 'NEEDS_GRADING')) {
+      const score = round(num.score!);
+      const max = g.pointsPossible || col.possible || col.score?.possible || num.inferredMax || extractExplicitPoints(title);
       const maxScore = typeof max === 'number' && max > 0 ? round(max) : undefined;
       updates.push({
         ...base,

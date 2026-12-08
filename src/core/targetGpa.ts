@@ -127,13 +127,14 @@ export function calculateCourseTargetAnalysis(
   tasks: DeadlineTask[] = [],
   scale: ReadonlyArray<GradeRow> = UOS_GRADE_SCALE
 ): CourseTargetAnalysis {
-  const gradedWeight = Math.min(100, Math.max(0, courseGrade.gradedWeight || 0));
-  const earnedWeight = Math.max(0, courseGrade.earnedWeight || 0);
-  const remainingWeight = Math.max(0, 100 - gradedWeight);
-  const maxPossiblePercent = round1(Math.min(100, earnedWeight + remainingWeight));
+  const officialLocked = Boolean(courseGrade.officialGrade && typeof courseGrade.points === 'number');
+  const gradedWeight = officialLocked ? 100 : Math.min(100, Math.max(0, courseGrade.gradedWeight || 0));
+  const earnedWeight = officialLocked ? (courseGrade.percent ?? 0) : Math.max(0, courseGrade.earnedWeight || 0);
+  const remainingWeight = officialLocked ? 0 : Math.max(0, 100 - gradedWeight);
+  const maxPossiblePercent = officialLocked ? (courseGrade.percent ?? 100) : round1(Math.min(100, earnedWeight + remainingWeight));
 
   // Find upcoming pending graded tasks for this course (skip completed, dismissed, or due-date-only unallocated reminders)
-  const pendingTasks = tasks.filter(t => {
+  const pendingTasks = officialLocked ? [] : tasks.filter(t => {
     if (!t || t.status === 'completed' || t.status === 'dismissed' || t.ignoreMark || t.visibility === 'hidden') return false;
     return doesTaskBelongToCourse(t, courseGrade.courseName);
   });
@@ -143,6 +144,20 @@ export function calculateCourseTargetAnalysis(
 
   for (const row of activeScale) {
     const minPercent = row.min;
+
+    if (officialLocked) {
+      const isExact = row.letter.toUpperCase() === courseGrade.officialGrade!.toUpperCase();
+      targets.push({
+        letter: row.letter,
+        minPercent,
+        points: row.points,
+        requiredPercent: isExact ? 0 : 101,
+        guaranteed: isExact,
+        unattainable: !isExact,
+        statusLabel: isExact ? `Official (${courseGrade.officialGrade})` : 'Finalized'
+      });
+      continue;
+    }
 
     if (remainingWeight === 0) {
       const isAchieved = earnedWeight >= minPercent;
@@ -456,23 +471,36 @@ export function calculateTrajectoryTargetPlan(
 
   const courseAnalyses: CourseAnalysisInternal[] = gpaSummary.courses.map(c => {
     const credits = resolveCreditHours(c.creditHours, 3);
-    const gradedWeight = Math.min(100, Math.max(0, c.gradedWeight || 0));
-    const earnedWeight = Math.max(0, c.earnedWeight || 0);
-    const remainingWeight = Math.max(0, 100 - gradedWeight);
+    const officialLocked = Boolean(c.officialGrade && typeof c.points === 'number');
+    const gradedWeight = officialLocked ? 100 : Math.min(100, Math.max(0, c.gradedWeight || 0));
+    const earnedWeight = officialLocked ? (c.percent ?? 0) : Math.max(0, c.earnedWeight || 0);
+    const remainingWeight = officialLocked ? 0 : Math.max(0, 100 - gradedWeight);
     const historicalPercent = gradedWeight > 0
-      ? round1((earnedWeight / gradedWeight) * 100)
+      ? (officialLocked && c.percent !== undefined ? c.percent : round1((earnedWeight / gradedWeight) * 100))
       : (c.percent !== undefined ? c.percent : 85);
-    const maxPossiblePercent = round1(Math.min(100, earnedWeight + remainingWeight));
+    const maxPossiblePercent = officialLocked ? (c.percent ?? 100) : round1(Math.min(100, earnedWeight + remainingWeight));
 
-    const bestRow = sortedScale.find(r => maxPossiblePercent >= r.min) || sortedScale[sortedScale.length - 1];
-    const maxPossiblePoints = bestRow ? bestRow.points : 0;
+    const bestRow = officialLocked
+      ? (sortedScale.find(r => r.letter.toUpperCase() === c.officialGrade!.toUpperCase()) || sortedScale[sortedScale.length - 1])
+      : (sortedScale.find(r => maxPossiblePercent >= r.min) || sortedScale[sortedScale.length - 1]);
+    const maxPossiblePoints = officialLocked ? c.points! : (bestRow ? bestRow.points : 0);
 
-    const pendingTasks = tasks.filter(t => {
+    const pendingTasks = officialLocked ? [] : tasks.filter(t => {
       if (!t || t.status === 'completed' || t.status === 'dismissed' || t.ignoreMark || t.visibility === 'hidden') return false;
       return doesTaskBelongToCourse(t, c.courseName);
     });
 
     const options = sortedScale.map(row => {
+      if (officialLocked) {
+        const isExact = row.letter.toUpperCase() === c.officialGrade!.toUpperCase();
+        return {
+          row,
+          reqPercent: isExact ? 0 : 101,
+          attainable: isExact,
+          guaranteed: isExact,
+          stretch: 0
+        };
+      }
       if (remainingWeight === 0) {
         const isAchieved = earnedWeight >= row.min;
         return {
@@ -499,7 +527,9 @@ export function calculateTrajectoryTargetPlan(
     });
 
     const projectedPercent = round1(earnedWeight + (remainingWeight * (historicalPercent / 100)));
-    let baselineIndex = options.findIndex(o => o.attainable && projectedPercent >= o.row.min);
+    let baselineIndex = officialLocked
+      ? options.findIndex(o => o.guaranteed)
+      : options.findIndex(o => o.attainable && projectedPercent >= o.row.min);
     if (baselineIndex === -1) {
       baselineIndex = options.findIndex(o => o.attainable);
       if (baselineIndex === -1) baselineIndex = options.length - 1;

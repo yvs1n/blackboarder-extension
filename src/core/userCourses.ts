@@ -252,7 +252,8 @@ export function userCoursesToSyllabi(courses: UserCourseConfig[]): CourseSyllabu
       // Keep explicit 0 for non-credit courses; default unset courses to 3
       creditHours: resolveCreditHours(course.creditHours, 3),
       components,
-      ...(Array.isArray(course.markGroups) && course.markGroups.length > 0 ? { markGroups: sanitizeMarkGroups(course.markGroups) } : {})
+      ...(Array.isArray(course.markGroups) && course.markGroups.length > 0 ? { markGroups: sanitizeMarkGroups(course.markGroups) } : {}),
+      ...(course.officialGrade ? { officialGrade: course.officialGrade } : {})
     };
   });
 }

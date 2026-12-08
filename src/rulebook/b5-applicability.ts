@@ -63,6 +63,15 @@ export function evaluateTaskVisibility(
     };
   }
 
+  // B5.0.2: Released numeric gradebook marks stay active so Marks & GPA never hide posted grades
+  if (task.submissionStatus === 'graded' && typeof task.score === 'number') {
+    return {
+      visibility: 'active',
+      ruleId: 'B5.0.2',
+      explanation: 'Graded item stays active for Marks and GPA'
+    };
+  }
+
   // B5.1.1: Makeup exam/quiz whose original assessment is already completed or graded
   if (isMakeupSupersededByCompletedOriginal(task, allTasks)) {
     const target = resolveMakeupTarget(task);

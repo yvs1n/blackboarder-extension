@@ -20,6 +20,7 @@ export type PopupOverlayId =
   | 'modal-quick-links'
   | 'modal-course-editor'
   | 'modal-course-import'
+  | 'modal-transcript-import'
   | 'modal-calibration'
   | 'modal-mark-groups'
   | 'modal-target-adjusted'

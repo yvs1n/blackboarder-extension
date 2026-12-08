@@ -167,9 +167,15 @@ export function buildMarksSummary(tasks: DeadlineTask[], syllabi: MarksSyllabus[
       continue;
     }
     const isBonus = Boolean(t.isBonus);
-    const hasScorePair = typeof t.score === 'number' && !!t.maxScore && t.maxScore > 0;
+    const hasScorePair = typeof t.score === 'number' && !isNaN(t.score) && !!t.maxScore && t.maxScore > 0;
+    const isGradebookTask = Boolean(
+      (t.id && (t.id.startsWith('gbcol_') || t.id.startsWith('gb_'))) ||
+      t.sourceSnippet === 'gradebook' ||
+      (t.extractedBy as string) === 'gradebook'
+    );
+    const hasRawGradebookScore = !isBonus && t.submissionStatus === 'graded' && typeof t.score === 'number' && !isNaN(t.score) && isGradebookTask;
     const hasGradedBonus = isBonus && t.submissionStatus === 'graded' && (hasScorePair || (typeof (t.score ?? t.weight) === 'number' && Number(t.score ?? t.weight) > 0));
-    const graded = (t.submissionStatus === 'graded' && hasScorePair) || hasGradedBonus;
+    const graded = (t.submissionStatus === 'graded' && (hasScorePair || hasRawGradebookScore)) || hasGradedBonus;
     const submitted = !graded && (t.submissionStatus === 'submitted' || t.submissionStatus === 'graded');
     const waiting = !graded && !submitted && t.status === 'completed' && isAssessmentTask(t);
     if (!graded && !submitted && !waiting) continue;
@@ -224,10 +230,12 @@ export function buildMarksSummary(tasks: DeadlineTask[], syllabi: MarksSyllabus[
         row.earned = round1(bonusEarned);
       } else {
         row.score = t.score;
-        row.maxScore = t.maxScore;
-        row.percent = round1((t.score! / t.maxScore!) * 100);
-        if (weight) {
-          row.earned = round1((t.score! / t.maxScore!) * weight);
+        row.maxScore = hasScorePair ? t.maxScore : undefined;
+        if (hasScorePair) {
+          row.percent = round1((t.score! / t.maxScore!) * 100);
+          if (weight) {
+            row.earned = round1((t.score! / t.maxScore!) * weight);
+          }
         }
       }
     }
@@ -437,9 +445,10 @@ export function buildMarksSummary(tasks: DeadlineTask[], syllabi: MarksSyllabus[
   return { courses, gradedCount, submittedCount };
 }
 
-/** "4.5 / 5" with trailing zeros dropped. */
+/** "4.5 / 5" (or "18 pts" if max is unknown) with trailing zeros dropped. */
 export function formatScore(score?: number, max?: number): string {
   const f = (n?: number) => (n === undefined ? '-' : String(round1(n)));
+  if (score !== undefined && (max === undefined || max <= 0)) return `${f(score)} pts`;
   return `${f(score)} / ${f(max)}`;
 }
 

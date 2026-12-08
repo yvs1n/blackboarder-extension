@@ -22,6 +22,7 @@ export interface CourseSyllabus {
   creditHours?: number;
   components: SyllabusComponent[];
   markGroups?: MarkGroupConfig[];
+  officialGrade?: string;
 }
 
 export interface ResolvedWeight {

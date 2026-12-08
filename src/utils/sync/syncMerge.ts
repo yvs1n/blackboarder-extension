@@ -126,25 +126,35 @@ export function mergeCoursesMarkGroups(
     const takePeer =
       ot > wt ||
       (wt === ot && wt === 0 && !(course.markGroups && course.markGroups.length > 0) && Boolean(peer.markGroups && peer.markGroups.length > 0));
-    if (!takePeer) {
-      if (course.markGroupsPromptDismissed !== true && peer.markGroupsPromptDismissed === true && !(wt > ot && !(course.markGroups && course.markGroups.length > 0))) {
-        return { ...course, markGroupsPromptDismissed: true };
-      }
-      return course;
-    }
     const next: UserCourseConfig = { ...course };
-    if (Array.isArray(peer.markGroups) && peer.markGroups.length > 0) {
-      next.markGroups = peer.markGroups;
-    } else {
-      delete next.markGroups;
-    }
-    if (peer.markGroupsPromptDismissed === true) {
+    if (takePeer) {
+      if (Array.isArray(peer.markGroups) && peer.markGroups.length > 0) {
+        next.markGroups = peer.markGroups;
+      } else {
+        delete next.markGroups;
+      }
+      if (peer.markGroupsPromptDismissed === true) {
+        next.markGroupsPromptDismissed = true;
+      } else if (peer.markGroupsUpdatedAt) {
+        delete next.markGroupsPromptDismissed;
+      }
+      if (peer.markGroupsUpdatedAt) {
+        next.markGroupsUpdatedAt = peer.markGroupsUpdatedAt;
+      }
+    } else if (next.markGroupsPromptDismissed !== true && peer.markGroupsPromptDismissed === true && !(wt > ot && !(next.markGroups && next.markGroups.length > 0))) {
       next.markGroupsPromptDismissed = true;
-    } else if (peer.markGroupsUpdatedAt) {
-      delete next.markGroupsPromptDismissed;
     }
-    if (peer.markGroupsUpdatedAt) {
-      next.markGroupsUpdatedAt = peer.markGroupsUpdatedAt;
+
+    // Merge officialGrade by officialGradeUpdatedAt so transcript/grade locks survive course-list edits on another device
+    const owt = time(course.officialGradeUpdatedAt);
+    const oot = time(peer.officialGradeUpdatedAt);
+    const takePeerGrade =
+      oot > owt ||
+      (owt === oot && owt === 0 && !course.officialGrade && Boolean(peer.officialGrade));
+    if (takePeerGrade) {
+      if (peer.officialGrade) next.officialGrade = peer.officialGrade;
+      else delete next.officialGrade;
+      if (peer.officialGradeUpdatedAt) next.officialGradeUpdatedAt = peer.officialGradeUpdatedAt;
     }
     return next;
   });

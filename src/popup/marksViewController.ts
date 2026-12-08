@@ -7,7 +7,7 @@ import {
   calculateCgpa,
   autoPartitionPastSemesters
 } from '../core/semesters';
-import { calculateTrajectoryTargetPlan, reconcileUnattainableTargetGpa, type TargetGpaAdjustmentResult } from '../core/targetGpa';
+import { reconcileUnattainableTargetGpa, type TargetGpaAdjustmentResult } from '../core/targetGpa';
 import { moveMarkToGroup, nestMarkGroup } from '../core/markGroups';
 import { profileGradeScale, profileUniversity } from '../core/studentProfile';
 import { buildGpaSummary } from '../utils/marks/gpa';
@@ -18,11 +18,12 @@ import { setMarkGroupCollapsed } from '../utils/marks/gradesTable';
 import { buildSyllabusProgress, syllabusProgressHtml } from '../utils/marks/syllabusProgress';
 import { compareTasksByTime } from '../utils/tasks/calendar';
 import { deduplicateTaskList } from '../utils/tasks/taskMerge';
-import { initMarksModals, openCompleteScoreModal } from './modules/marksModals';
+import { initMarksModals, openCompleteScoreModal, snapTargetGpa } from './modules/marksModals';
 import { initMarkGroupsOrganizer } from './modules/markGroupsModal';
+import { initTranscriptModal } from './modules/transcriptModal';
 import { closeModalEl, openModalEl, registerOverlayCloseHandler } from './modules/overlayController';
 
-export { openCompleteScoreModal };
+export { openCompleteScoreModal, snapTargetGpa };
 
 export interface MarksControllerHooks {
   getTasks: () => DeadlineTask[];
@@ -43,98 +44,6 @@ export interface MarksControllerHooks {
   getSelectedSemesterId: () => string;
   setSelectedSemesterId: (id: string) => void;
   getLanguage?: () => UiLanguage;
-}
-
-/**
- * Calculates the nearest attainable GPA combination for the active semester
- * based on discrete scale points and course credit hours.
- */
-export function snapTargetGpa(
-  val: number,
-  mode: 'term' | 'cgpa',
-  hooks: MarksControllerHooks
-): { snappedVal: number; adjusted: boolean; reason: string; plannedTermGpa?: number; projCgpaVal?: number } {
-  const profile = hooks.getProfile();
-  const scale = profileGradeScale(profile);
-  const syllabi = hooks.getAllSyllabi();
-  const tasks = hooks.getTasks();
-  const gpa = buildGpaSummary(tasks, syllabi, scale);
-  const semesters = hooks.getSemesters();
-  const cumulative = calculateCgpa(gpa, semesters, profile);
-
-  const topPoints = scale.length > 0 ? Math.max(...scale.map(s => s.points)) : 4.0;
-  const termCredits = gpa.totalCredits || (gpa.courses.length * 3) || 3;
-  const priorCredits = Math.max(0, (cumulative?.totalGradedCredits || 0) - (gpa.gradedCredits || 0));
-  const priorWeighted = ((cumulative?.cgpa || 0) * (cumulative?.totalGradedCredits || 0));
-  const activeWeighted = (gpa.gpa || 0) * (gpa.gradedCredits || 0);
-  const priorPoints = Math.max(0, priorWeighted - activeWeighted);
-  const totalCredsAfterTerm = priorCredits + termCredits;
-
-  if (mode === 'term') {
-    const plan = calculateTrajectoryTargetPlan(gpa, val, tasks, scale);
-    if (!plan.possible || val > plan.maxPossibleGpa) {
-      const snappedVal = Math.round(plan.maxPossibleGpa * 100) / 100;
-      const projCgpaVal = Math.round(((priorPoints + (snappedVal * termCredits)) / totalCredsAfterTerm) * 100) / 100;
-      return {
-        snappedVal,
-        adjusted: Math.abs(snappedVal - val) >= 0.005,
-        reason: `Target ${val.toFixed(2)} exceeds highest achievable SGPA (${snappedVal.toFixed(2)}). Adjusted to maximum achievable.`,
-        plannedTermGpa: snappedVal,
-        projCgpaVal
-      };
-    }
-    const snappedVal = Math.round(plan.plannedGpa * 100) / 100;
-    const adjusted = Math.abs(snappedVal - val) >= 0.005;
-    const projCgpaVal = Math.round(((priorPoints + (snappedVal * termCredits)) / totalCredsAfterTerm) * 100) / 100;
-    return {
-      snappedVal,
-      adjusted,
-      reason: `Nearest attainable GPA to your target (${val.toFixed(2)}) is ${snappedVal.toFixed(2)}, so we adjusted it for you.`,
-      plannedTermGpa: snappedVal,
-      projCgpaVal
-    };
-  } else {
-    // Cumulative CGPA mode
-    const requiredTermSgpaRaw = priorCredits > 0
-      ? ((val * totalCredsAfterTerm) - priorPoints) / termCredits
-      : val;
-
-    if (requiredTermSgpaRaw > topPoints) {
-      const maxAchievableCgpa = Math.round(((priorPoints + (topPoints * termCredits)) / totalCredsAfterTerm) * 100) / 100;
-      return {
-        snappedVal: maxAchievableCgpa,
-        adjusted: Math.abs(maxAchievableCgpa - val) >= 0.005,
-        reason: `Target ${val.toFixed(2)} CGPA is unattainable this semester. Highest achievable Cumulative CGPA is ${maxAchievableCgpa.toFixed(2)}, so we adjusted it for you.`,
-        plannedTermGpa: topPoints,
-        projCgpaVal: maxAchievableCgpa
-      };
-    }
-
-    if (requiredTermSgpaRaw <= 0) {
-      const minCgpa = Math.round((priorPoints / totalCredsAfterTerm) * 100) / 100;
-      return {
-        snappedVal: minCgpa,
-        adjusted: Math.abs(minCgpa - val) >= 0.005,
-        reason: `Adjusted to nearest attainable Cumulative CGPA (${minCgpa.toFixed(2)}).`,
-        plannedTermGpa: 0,
-        projCgpaVal: minCgpa
-      };
-    }
-
-    const clampedTargetSgpa = Math.min(topPoints, Math.max(0, requiredTermSgpaRaw));
-    const plan = calculateTrajectoryTargetPlan(gpa, clampedTargetSgpa, tasks, scale);
-    const plannedTermGpa = plan.plannedGpa;
-    const projCgpaVal = Math.round(((priorPoints + (plannedTermGpa * termCredits)) / totalCredsAfterTerm) * 100) / 100;
-
-    const adjusted = Math.abs(projCgpaVal - val) >= 0.005;
-    return {
-      snappedVal: projCgpaVal,
-      adjusted,
-      reason: `Nearest attainable Cumulative CGPA to your target (${val.toFixed(2)}) is ${projCgpaVal.toFixed(2)}, so we adjusted it for you.`,
-      plannedTermGpa,
-      projCgpaVal
-    };
-  }
 }
 
 export const selectedTargetGrades = new Map<string, string>();
@@ -224,11 +133,12 @@ async function checkAndNotifyUnattainableTargetGpa(
 }
 
 /**
- * Updates the semester dropdown in the Marks tab with active and archived terms.
+ * Updates the semester dropdowns in both Marks and Courses tabs with active and archived terms.
  */
 export async function updateSemesterSelector(hooks: MarksControllerHooks): Promise<void> {
   const select = document.getElementById('select-semester-view') as HTMLSelectElement | null;
-  if (!select) return;
+  const coursesSelect = document.getElementById('select-courses-semester-view') as HTMLSelectElement | null;
+  if (!select && !coursesSelect) return;
 
   const semesters = hooks.getSemesters();
   const userCourses = hooks.getUserCourses();
@@ -248,8 +158,8 @@ export async function updateSemesterSelector(hooks: MarksControllerHooks): Promi
     }
   }
 
-  const currentVal = select.value || hooks.getSelectedSemesterId() || 'active';
-  let html = `<option value="active">${isAr ? 'الفصل الحالي (النشط)' : 'Active Semester'}</option>`;
+  const currentVal = hooks.getSelectedSemesterId() || select?.value || coursesSelect?.value || 'active';
+  let html = `<option value="active">${isAr ? 'الفصل الحالي (النشط)' : 'Current Term (Active)'}</option>`;
   if (semesters.length > 0) {
     html += `<optgroup label="${isAr ? 'الفصول المؤرشفة' : 'Archived Terms'}">`;
     for (const sem of semesters) {
@@ -258,13 +168,12 @@ export async function updateSemesterSelector(hooks: MarksControllerHooks): Promi
     }
     html += `</optgroup>`;
   }
-  select.innerHTML = html;
-  if (semesters.some(s => s.id === currentVal) || currentVal === 'active') {
-    select.value = currentVal;
-    hooks.setSelectedSemesterId(currentVal);
-  } else {
-    select.value = 'active';
-    hooks.setSelectedSemesterId('active');
+  const resolvedVal = (semesters.some(s => s.id === currentVal) || currentVal === 'active') ? currentVal : 'active';
+  hooks.setSelectedSemesterId(resolvedVal);
+  for (const el of [select, coursesSelect]) {
+    if (!el) continue;
+    el.innerHTML = html;
+    el.value = resolvedVal;
   }
 }
 
@@ -365,6 +274,21 @@ export function initMarksViewController(hooks: MarksControllerHooks): void {
   const { openMarkGroupsModal, dismissRollupPrompt, persistCourseGroups } = initMarkGroupsOrganizer({
     hooks,
     renderGradeTracker
+  });
+  const { openTranscriptModal } = initTranscriptModal({
+    getUserCourses: hooks.getUserCourses,
+    saveUserCourses: hooks.saveUserCourses,
+    getSemesters: hooks.getSemesters,
+    saveSemesters: hooks.saveSemesters,
+    getProfile: hooks.getProfile,
+    refreshAfterSave: async () => {
+      await updateSemesterSelector(hooks);
+      renderGradeTracker(hooks.getTasks(), hooks);
+      hooks.refreshAllViews();
+      hooks.syncCloud(hooks.getTasks(), 'Transcript Grades Confirmed');
+    },
+    showToast: msg => hooks.showToast(msg),
+    getLanguage: hooks.getLanguage
   });
 
   const gradesBody = document.getElementById('grades-tracker-breakdown');
@@ -471,6 +395,12 @@ export function initMarksViewController(hooks: MarksControllerHooks): void {
     if (bonusCourseBtn) {
       const courseName = bonusCourseBtn.getAttribute('data-course') || '';
       openBonusModal(courseName);
+      return;
+    }
+
+    const transcriptBtn = (e.target as HTMLElement).closest('.btn-import-transcript-trigger') as HTMLElement | null;
+    if (transcriptBtn) {
+      void openTranscriptModal();
       return;
     }
 
@@ -675,6 +605,27 @@ export function initMarksViewController(hooks: MarksControllerHooks): void {
 
   gradesBody?.addEventListener('change', async (e) => {
     const target = e.target as HTMLInputElement;
+    if (target && target.classList.contains('select-official-grade')) {
+      const courseId = target.dataset.courseId || '';
+      const courseName = target.dataset.course || '';
+      const gradeVal = target.value.trim().toUpperCase();
+      const nowIso = new Date().toISOString();
+      const nextCourses = hooks.getUserCourses().map(c => {
+        if ((courseId && c.id === courseId) || (!courseId && c.courseName.toLowerCase() === courseName.toLowerCase())) {
+          const updated: UserCourseConfig = { ...c, officialGradeUpdatedAt: nowIso };
+          if (gradeVal) updated.officialGrade = gradeVal;
+          else delete updated.officialGrade;
+          return updated;
+        }
+        return c;
+      });
+      await hooks.saveUserCourses(nextCourses, nowIso);
+      renderGradeTracker(hooks.getTasks(), hooks);
+      hooks.refreshAllViews();
+      hooks.syncCloud(hooks.getTasks(), gradeVal ? `Set official grade ${gradeVal}` : 'Cleared official grade');
+      hooks.showToast(gradeVal ? `Locked ${courseName || 'course'} grade to ${gradeVal}` : `Cleared official grade for ${courseName || 'course'}`);
+      return;
+    }
     if (target && (target.id === 'input-target-gpa-val' || target.id === 'input-target-term-gpa')) {
       const val = parseFloat(target.value);
       const mode = (target.dataset.mode || 'term') as 'term' | 'cgpa';
@@ -715,12 +666,17 @@ export function initMarksViewController(hooks: MarksControllerHooks): void {
   });
 
   const select = document.getElementById('select-semester-view') as HTMLSelectElement | null;
-  if (select) {
-    select.addEventListener('change', () => {
-      hooks.setSelectedSemesterId(select.value);
-      renderGradeTracker(hooks.getTasks(), hooks);
-    });
-  }
+  const coursesSelect = document.getElementById('select-courses-semester-view') as HTMLSelectElement | null;
+  const onSemesterSelectChange = (sourceEl: HTMLSelectElement) => {
+    const val = sourceEl.value || 'active';
+    hooks.setSelectedSemesterId(val);
+    if (select && select !== sourceEl) select.value = val;
+    if (coursesSelect && coursesSelect !== sourceEl) coursesSelect.value = val;
+    renderGradeTracker(hooks.getTasks(), hooks);
+    hooks.refreshAllViews();
+  };
+  select?.addEventListener('change', () => onSemesterSelectChange(select));
+  coursesSelect?.addEventListener('change', () => onSemesterSelectChange(coursesSelect));
 
   const autoPartitionBtn = document.getElementById('btn-auto-partition-semesters');
   autoPartitionBtn?.addEventListener('click', async () => {

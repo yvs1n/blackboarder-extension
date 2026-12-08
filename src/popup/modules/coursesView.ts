@@ -51,6 +51,108 @@ export function renderUserCoursesManager() {
   });
 
   const isAr = popupState.currentLanguage === 'ar';
+
+  // Viewing an archived semester in Courses tab (synced with Marks semester selector)
+  const selectedSemId = popupState.selectedSemesterViewId || 'active';
+  if (selectedSemId !== 'active') {
+    const archivedSem = popupState.cachedSemesters.find(s => s.id === selectedSemId);
+    if (archivedSem) {
+      if (countPill) {
+        countPill.textContent = isAr
+          ? `${archivedSem.courses.length} مؤرشف`
+          : `${archivedSem.courses.length} Archived`;
+      }
+      const DAY_SHORT_AR: Record<string, string> = { sun: 'أحد', mon: 'إثن', tue: 'ثلا', wed: 'أرب', thu: 'خمي', fri: 'جمع', sat: 'سبت' };
+      const returnBtnHtml = `
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; margin-bottom: 8px; background: var(--surface-hover); border: 1px solid var(--surface-border);">
+          <div style="font-size: 11px; color: var(--text-muted); line-height: 1.35;">
+            <strong style="color: var(--text-main);">${escapeHtml(archivedSem.name)}</strong> · ${isAr ? 'فصل مؤرشف (للعرض فقط)' : 'Archived Term (Read-only)'}
+          </div>
+          <button type="button" class="btn-secondary" id="btn-courses-back-active" style="font-size: 10.5px; padding: 3px 8px; min-height: 26px; flex-shrink: 0;">
+            ${isAr ? 'العودة للفصل النشط' : 'Back to Current Term'}
+          </button>
+        </div>
+      `;
+      container.innerHTML = returnBtnHtml;
+      container.querySelector('#btn-courses-back-active')?.addEventListener('click', () => {
+        popupState.selectedSemesterViewId = 'active';
+        const mSel = document.getElementById('select-semester-view') as HTMLSelectElement | null;
+        const cSel = document.getElementById('select-courses-semester-view') as HTMLSelectElement | null;
+        if (mSel) mSel.value = 'active';
+        if (cSel) cSel.value = 'active';
+        renderUserCoursesManager();
+        popupActions.refreshAllViews();
+      });
+
+      if (!archivedSem.courses.length) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'text-align: center; padding: 18px 10px; color: var(--text-muted); border: 1px dashed var(--surface-border); font-size: 11.5px;';
+        empty.textContent = isAr ? 'لا توجد مساقات مسجلة في هذا الفصل المؤرشف.' : 'No courses saved in this archived semester.';
+        container.appendChild(empty);
+        return;
+      }
+
+      archivedSem.courses.forEach((ac, idx) => {
+        const fullMatch = (archivedSem.fullCourses || []).find(fc =>
+          (ac.code && fc.courseCode && fc.courseCode.toLowerCase() === ac.code.toLowerCase()) ||
+          fc.courseName.toLowerCase() === ac.name.toLowerCase()
+        );
+        const card = document.createElement('div');
+        card.className = 'user-course-card';
+        card.style.borderInlineStart = `3px solid ${ac.colorHex || fullMatch?.colorHex || 'var(--text-muted)'}`;
+        const slotsHtml = fullMatch?.scheduleSlots?.length
+          ? fullMatch.scheduleSlots.map(slot => {
+            const daysDisplay = escapeHtml(slot.days.map(d => {
+              const k = String(d).slice(0, 3).toLowerCase();
+              return isAr ? (DAY_SHORT_AR[k] || k) : k.toUpperCase();
+            }).join('/'));
+            return `<span class="ucc-slot-badge">${daysDisplay} ${escapeHtml(slot.startTime)}–${escapeHtml(slot.endTime)}${slot.room ? ` | ${escapeHtml(slot.room)}` : ''}</span>`;
+          }).join('')
+          : '';
+        const sylHtml = fullMatch?.syllabus?.length
+          ? fullMatch.syllabus.map(c => `<span class="ucc-syl-pill">${escapeHtml(c.name)} <b>${Number(c.totalWeight) || 0}%</b></span>`).join('')
+          : '';
+        const meta = [
+          ac.code ? `<span class="ucc-code">${escapeHtml(ac.code)}</span>` : '',
+          `<span>${ac.creditHours} ${isAr ? 'ساعة' : 'cr'}</span>`,
+          typeof ac.points === 'number' ? `<span>${ac.points.toFixed(1)} GPA pts</span>` : ''
+        ].filter(Boolean).join('<span aria-hidden="true">·</span>');
+        card.innerHTML = `
+          <div class="ucc-header">
+            <div class="ucc-title-group">
+              <span class="ucc-color-dot" style="background-color: ${escapeHtml(ac.colorHex || fullMatch?.colorHex || 'var(--text-muted)')};"></span>
+              <div class="ucc-title-text">
+                <span class="ucc-name">${escapeHtml(ac.name)}</span>
+                ${meta ? `<span class="ucc-meta">${meta}</span>` : ''}
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+              ${ac.grade ? `<span class="settings-pill pill-blue" style="font-size: 10.5px; font-weight: 800;">${escapeHtml(ac.grade)}</span>` : ''}
+              ${fullMatch ? `<button type="button" class="btn-outline-action btn-copy-archived-course" data-idx="${idx}" style="font-size: 10px; padding: 2px 7px; height: auto; min-height: 22px; width: auto;">${isAr ? 'نسخ للنشط' : '+ Copy'}</button>` : ''}
+            </div>
+          </div>
+          ${slotsHtml ? `<div class="ucc-schedule-list">${slotsHtml}</div>` : ''}
+          ${sylHtml ? `<div class="ucc-syllabus-section"><div class="ucc-syllabus-pills">${sylHtml}</div></div>` : ''}
+        `;
+        card.querySelector('.btn-copy-archived-course')?.addEventListener('click', async () => {
+          if (!fullMatch) return;
+          const copy: UserCourseConfig = {
+            ...JSON.parse(JSON.stringify(fullMatch)),
+            id: `course_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`
+          };
+          delete copy.officialGrade;
+          delete copy.officialGradeUpdatedAt;
+          const next = [...popupState.currentUserCourses, copy];
+          popupState.selectedSemesterViewId = 'active';
+          await handleCoursesUpdated(next);
+          popupActions.showToast(`Copied "${copy.courseName}" to Current Term`);
+        });
+        container.appendChild(card);
+      });
+      return;
+    }
+  }
+
   if (countPill) {
     countPill.textContent = isAr
       ? `${popupState.currentUserCourses.length} نشط`
@@ -140,6 +242,7 @@ export function renderUserCoursesManager() {
       course.courseCode ? `<span class="ucc-code">${escapeHtml(course.courseCode)}</span>` : '',
       course.crn ? `<span title="CRN">CRN ${escapeHtml(course.crn)}</span>` : '',
       creditLabel ? `<span>${creditLabel}</span>` : '',
+      course.officialGrade ? `<span class="settings-pill pill-blue" style="font-size: 9px; padding: 1px 5px;">${isAr ? 'رسمي' : 'Official'}: ${escapeHtml(course.officialGrade)}</span>` : '',
     ].filter(Boolean).join('<span aria-hidden="true">·</span>');
 
     card.innerHTML = `
@@ -493,6 +596,8 @@ export async function handleSaveCourse(e: Event) {
     ...(existing?.markGroups && existing.markGroups.length > 0 ? { markGroups: existing.markGroups } : {}),
     ...(existing?.markGroupsPromptDismissed === true ? { markGroupsPromptDismissed: true } : {}),
     ...(existing?.markGroupsUpdatedAt ? { markGroupsUpdatedAt: existing.markGroupsUpdatedAt } : {}),
+    ...(existing?.officialGrade ? { officialGrade: existing.officialGrade } : {}),
+    ...(existing?.officialGradeUpdatedAt ? { officialGradeUpdatedAt: existing.officialGradeUpdatedAt } : {}),
   };
 
   const nextCourses = popupState.editingCourseId

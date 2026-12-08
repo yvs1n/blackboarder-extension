@@ -36,6 +36,16 @@ export function gradeForPercent(percent: number, scale: ReadonlyArray<GradeRow> 
   return { letter: row.letter, points: row.points };
 }
 
+/** Resolves an official letter grade (e.g. "A", "B+") to canonical letter & GPA points on the active scale. */
+export function gradeForLetter(letter: string | undefined, scale: ReadonlyArray<GradeRow> = UOS_GRADE_SCALE): { letter: string; points: number } | null {
+  const clean = (letter || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!clean) return null;
+  const rows = scale.length ? scale : UOS_GRADE_SCALE;
+  const exact = rows.find(r => r.letter.trim().toUpperCase() === clean);
+  if (exact) return { letter: exact.letter, points: exact.points };
+  return null;
+}
+
 /** The fields this needs from a syllabus component (the extension and phone shapes both have them). */
 export interface GpaComponent {
   id?: string;
@@ -57,6 +67,8 @@ export interface GpaSyllabus {
   creditHours?: number;
   components?: GpaComponent[];
   markGroups?: MarkGroupConfig[];
+  /** Official final letter grade from transcript/registrar (overrides calculated points & letter) */
+  officialGrade?: string;
 }
 
 export interface GradedItem {
@@ -87,6 +99,8 @@ export interface CourseGrade {
   percent?: number;
   letter?: string;
   points?: number;
+  /** Set when an official registrar/transcript final grade overrides coursework marks */
+  officialGrade?: string;
   components: ComponentGrade[];
 }
 
@@ -281,6 +295,12 @@ export function buildGpaSummary(tasks: DeadlineTask[], syllabi: GpaSyllabus[], s
     if (gradedWeight > 0) {
       course.percent = Math.min(100, round1((earnedWeight / gradedWeight) * 100));
       Object.assign(course, gradeForPercent(course.percent, scale));
+    }
+    const officialMatch = syl.officialGrade ? gradeForLetter(syl.officialGrade, scale) : null;
+    if (officialMatch) {
+      course.officialGrade = officialMatch.letter;
+      course.letter = officialMatch.letter;
+      course.points = officialMatch.points;
     }
     courses.push(course);
   }

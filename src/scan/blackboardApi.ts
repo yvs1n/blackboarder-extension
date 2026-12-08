@@ -1,7 +1,7 @@
 import { Announcement, DeadlineTask, TaskSubmissionUpdate } from '../types';
 import { parseCourseDetails, sanitizeDoctorAnnouncementText } from '../core/courseHelper';
 import { parseUltraStreamEntries } from '../utils/tasks/streamParser';
-import { gradebookToUpdates, gradebookReport, GradebookReportRow } from '../utils/marks/gradebook';
+import { gradebookToUpdates, gradebookReport, GradebookColumn, GradebookGrade, GradebookReportRow } from '../utils/marks/gradebook';
 import { isSessionExpiredResponse } from '../utils/extension/sessionStatus';
 
 /**
@@ -375,6 +375,48 @@ export async function fetchUltraStream(
   return { ok: true, users, ...parseUltraStreamEntries(res.data, addStreamCourses(res.data, courses), origin) };
 }
 
+async function fetchCourseGradebookV2Fallback(
+  fetchFn: BbFetch,
+  cid: string,
+  userId: string
+): Promise<{ cols: GradebookColumn[]; grades: GradebookGrade[] } | null> {
+  const colsRes = await fetchAllPages(fetchFn, `/learn/api/public/v2/courses/${cid}/gradebook/columns?limit=200`);
+  if (!colsRes.ok || !colsRes.results.length) return null;
+  const cols: GradebookColumn[] = colsRes.results.map((c: any) => ({
+    id: String(c.id || ''),
+    columnName: c.name || c.columnName || c.effectiveColumnName || '',
+    possible: typeof c.score?.possible === 'number' ? c.score.possible : c.possible,
+    calculationType: c.grading?.type === 'CALCULATED' ? 'TOTAL' : c.calculationType,
+    scoreProviderHandle: c.contentId ? 'resource/x-bb-assessment' : c.scoreProviderHandle,
+    visible: c.availability?.available !== 'No' && c.visible !== false,
+    gradesReleased: c.grading?.gradesReleased !== false && c.gradesReleased !== false,
+    dueDate: c.grading?.due || c.dueDate,
+    created: c.created,
+    position: typeof c.position === 'number' ? c.position : undefined,
+    externalGrade: c.externalGrade
+  }));
+  const nonCalc = cols.filter(c => c.id && c.visible !== false && (!c.calculationType || c.calculationType === 'NON_CALCULATED') && !(c.scoreProviderHandle || '').includes('attendance'));
+  const uid = encodeURIComponent(userId);
+  const grades: GradebookGrade[] = [];
+  for (let i = 0; i < nonCalc.length && i < 40; i++) {
+    const col = nonCalc[i];
+    const gRes = await readJson(fetchFn, `/learn/api/public/v2/courses/${cid}/gradebook/columns/${encodeURIComponent(col.id)}/users/${uid}`);
+    if (gRes.ok && gRes.data && typeof gRes.data === 'object') {
+      const g = gRes.data as any;
+      grades.push({
+        columnId: col.id,
+        status: g.status,
+        pointsPossible: col.possible,
+        effectiveScore: typeof g.score === 'number' ? g.score : g.effectiveScore,
+        displayGrade: g.displayGrade || (typeof g.text === 'string' || typeof g.score === 'number' ? { score: g.score, text: g.text } : null),
+        isExempt: Boolean(g.exempt || g.isExempt),
+        gradedDate: g.modified || g.gradedDate || g.created
+      });
+    }
+  }
+  return { cols, grades };
+}
+
 /**
  * Reads the student's marks from one course gradebook, the same requests Ultra's Grades page
  * makes: columns (names, max points) and the student's grades.
@@ -390,20 +432,45 @@ export async function fetchCourseGradebook(
     return { ok: true, updates: [], report: [] };
   }
   const cid = encodeURIComponent(courseId);
-  const [cols, grades] = await Promise.all([
+  const [cols, gradesRes] = await Promise.all([
     fetchAllPages(fetchFn, `/learn/api/v1/courses/${cid}/gradebook/columns?includeInvisible=false&limit=200`),
     fetchAllPages(fetchFn, `/learn/api/v1/courses/${cid}/gradebook/grades?limit=200&userId=${encodeURIComponent(userId)}`)
   ]);
   const label = meta?.name || courseId;
-  if (!cols.ok || !grades.ok) {
-    const bad = !cols.ok ? cols : (grades as ApiFailure);
+  let colResults: GradebookColumn[] = cols.ok ? cols.results : [];
+  let gradeResults: GradebookGrade[] = gradesRes.ok ? gradesRes.results : [];
+
+  // Fallback 1: if v1 grades returned empty/failed while columns exist, try v1 grades without userId query
+  if ((!gradesRes.ok || gradeResults.length === 0) && (!cols.ok || colResults.length > 0)) {
+    const noUserGrades = await fetchAllPages(fetchFn, `/learn/api/v1/courses/${cid}/gradebook/grades?limit=200`);
+    if (noUserGrades.ok && noUserGrades.results.length > gradeResults.length) {
+      gradeResults = noUserGrades.results;
+    }
+  }
+
+  // Fallback 2: if v1 columns or grades failed or returned empty, try Blackboard public REST v2 gradebook endpoints
+  if (!cols.ok || (!gradesRes.ok && gradeResults.length === 0) || (colResults.length === 0 && gradeResults.length === 0)) {
+    const v2 = await fetchCourseGradebookV2Fallback(fetchFn, cid, userId);
+    if (v2 && v2.cols.length > 0 && (v2.grades.length > 0 || colResults.length === 0)) {
+      if (colResults.length === 0) colResults = v2.cols;
+      if (gradeResults.length === 0) gradeResults = v2.grades;
+    }
+  }
+
+  if (!cols.ok && colResults.length === 0) {
+    const bad = !cols.ok ? cols : (gradesRes as ApiFailure);
     return { ...bad, error: `gradebook not readable (${bad.error})` };
   }
-  const updates = gradebookToUpdates(cols.results, grades.results, {
+  if (!gradesRes.ok && gradeResults.length === 0) {
+    const bad = gradesRes as ApiFailure;
+    return { ...bad, error: `gradebook not readable (${bad.error})` };
+  }
+
+  const updates = gradebookToUpdates(colResults, gradeResults, {
     courseName: meta?.name && meta.name !== 'General Course' ? meta.name : undefined,
     courseCode: meta?.code || ''
   }, skippedGrades);
-  return { ok: true, updates, report: gradebookReport(cols.results, grades.results, label) };
+  return { ok: true, updates, report: gradebookReport(colResults, gradeResults, label) };
 }
 
 /**

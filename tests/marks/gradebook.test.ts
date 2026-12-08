@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { gradebookToUpdates, applySubmissionUpdates, purgeSyntheticGradebookTasks, isSyntheticGradebookTask, GradebookColumn, GradebookGrade } from '../../src/utils/marks/gradebook';
+import { buildMarksSummary, formatScore } from '../../src/utils/marks/marks';
+import { evaluateTaskVisibility } from '../../src/rulebook';
 import { parseUltraStreamEntries, coreTitle } from '../../src/utils/tasks/streamParser';
 import type { DeadlineTask } from '../../src/types';
 
@@ -467,5 +469,62 @@ describe('purgeSyntheticGradebookTasks: purge fake deadlines and deduplicate mar
     expect(tasks[0].maxScore).toBe(20);
     expect(tasks[0].submissionStatus).toBe('graded');
     expect(tasks[0].status).toBe('completed');
+  });
+
+  it('extracts numeric displayGrade.text ("18", "18.5 / 20", "85%") and preserves raw scores when maxScore is omitted', () => {
+    const cols: GradebookColumn[] = [
+      { id: '_c1', columnName: 'Participation Score', possible: 0, calculationType: 'NON_CALCULATED', visible: true, gradesReleased: true },
+      { id: '_c2', columnName: 'Homework 1', calculationType: 'NON_CALCULATED', visible: true, gradesReleased: true },
+      { id: '_c3', name: 'Project Milestone', score: { possible: 25 }, calculationType: 'NON_CALCULATED', visible: true, gradesReleased: true }
+    ];
+    const gs: GradebookGrade[] = [
+      { columnId: '_c1', status: 'GRADED', displayGrade: { text: '18' } },
+      { columnId: '_c2', status: 'GRADED', displayGrade: { text: '18.5 / 20' } },
+      { columnId: '_c3', manualScore: 22 }
+    ];
+    const ups = gradebookToUpdates(cols, gs, english);
+    expect(ups).toHaveLength(3);
+    expect(ups.find(u => u.title === 'Participation Score')).toMatchObject({ submissionStatus: 'graded', score: 18, maxScore: undefined, scoreDisplay: '18 pts' });
+    expect(ups.find(u => u.title === 'Homework 1')).toMatchObject({ submissionStatus: 'graded', score: 18.5, maxScore: 20 });
+    expect(ups.find(u => u.title === 'Project Milestone')).toMatchObject({ submissionStatus: 'graded', score: 22, maxScore: 25 });
+
+    const gbOnlyTask = {
+      id: 'gbcol_0202112__c1',
+      title: 'Participation Score',
+      courseName: 'English for Academic Purposes',
+      courseCode: '0202 112',
+      dueDate: '',
+      hasSpecificTime: false,
+      type: 'other',
+      priority: 'medium',
+      status: 'completed',
+      submissionStatus: 'graded',
+      score: 18,
+      gradeSourceId: 'gb:_c1',
+      sourceSnippet: 'gradebook',
+      confidence: 1,
+      extractedBy: 'local',
+      createdAt: '2026-10-20T10:00:00.000Z',
+      updatedAt: '2026-10-20T10:00:00.000Z'
+    } as DeadlineTask;
+    const marks = buildMarksSummary([gbOnlyTask], []);
+    expect(marks.gradedCount).toBe(1);
+    expect(marks.courses[0].marks[0].score).toBe(18);
+    expect(formatScore(18, undefined)).toBe('18 pts');
+  });
+
+  it('never hides an already-graded item behind Rulebook quota/makeup suppression', () => {
+    const q1 = task('q1', 'Quiz 1', 'Physics 1');
+    q1.status = 'completed';
+    const q2 = {
+      ...task('q2', 'Makeup Quiz 1', 'Physics 1'),
+      status: 'completed' as const,
+      submissionStatus: 'graded' as const,
+      score: 9,
+      maxScore: 10
+    };
+    const dec = evaluateTaskVisibility(q2, [q1, q2]);
+    expect(dec.visibility).toBe('active');
+    expect(dec.ruleId).toBe('B5.0.2');
   });
 });

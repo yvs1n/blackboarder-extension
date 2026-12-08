@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.8.58] - 2026-12-08
+
+### Added & Fixed
+
+- **Reliable Direct Gradebook Numeric Extraction (`src/utils/marks/gradebook.ts`, `src/scan/blackboardApi.ts`, `src/scan/scanPipeline.ts`, `src/content/domStreamScraper.ts`, `src/content/scraper.ts`, `src/utils/marks/marks.ts`, `src/rulebook/b5-applicability.ts`):**
+  - Expanded `gradebookToUpdates` and `fetchCourseGradebook` to parse numeric `displayGrade.text` strings (`"18"`, `"18.5 / 20"`, `"85%"`), `manualScore`/`overriddenScore` fields, fallback `v1` grades without `userId`, and public `v2` gradebook endpoints when `v1` omits or fails on a column.
+  - Added `/ultra/grades` DOM fallback scraping in `scrapeUltraGradesPage()`, preserved raw points-only numeric columns when `maxScore` is omitted (`formatScore` as `18 pts`), and exempted already-graded items from Rulebook B5 quota/makeup suppression (`B5.0.2`).
+- **Official Final Grade Overrides & Banner SSB Academic Transcript Importer (`src/core/transcriptParser.ts`, `src/popup/modules/transcriptModal.ts`, `src/mobile/app/10c-transcript-modal.js`, `src/utils/marks/gpa.ts`, `src/core/targetGpa.ts`, `src/utils/marks/grades.ts`, `src/utils/sync/`):**
+  - Added per-course `officialGrade` + `officialGradeUpdatedAt` on `UserCourseConfig` (synced and timestamp-merged across Firebase Vault devices in `sanitizeCloudCourses` and `mergeCoursesMarkGroups`), letting students lock registrar letter grades (`A`, `B+`, etc.) directly inside Marks or Transcript Import while retaining coursework marks below.
+  - Added **Import Transcript** (`#modal-transcript-import`) in both the Extension and Companion PWA to parse open Banner SSB Academic Transcript tabs (or pasted/uploaded transcript HTML/text) and prompt for explicit checkbox + grade confirmation before saving active course final grades or historical archived terms.
+- **Linked Term Switcher on Courses Tab (`src/popup/index.html`, `mobile-web/companion/index.html`, `src/popup/modules/coursesView.ts`, `src/popup/marksViewController.ts`, `src/mobile/app/09-profile-semesters.js`, `src/mobile/app/11-courses-editor.js`):**
+  - Added synchronized Term selector (`#select-courses-semester-view`) on the Courses tab in both Extension and Companion so switching terms updates Marks and Courses together, displaying archived term courses and schedules with `+ Copy` back to Current Term.
+
+---
+
 ## [1.8.57] - 2026-12-05
 
 ### Fixed

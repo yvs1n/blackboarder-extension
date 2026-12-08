@@ -97,7 +97,7 @@ function renderSingleMarkRow(
         ? `<span class="marks-cell marks-score">${scoreActionBtn}</span>`
         : `<span class="marks-cell marks-score"><span class="marks-awaiting">${t.submitted}</span></span>`);
   const pctCell = m.status === 'graded'
-    ? `<span class="marks-cell marks-pct">${m.percent}%</span>`
+    ? (typeof m.percent === 'number' ? `<span class="marks-cell marks-pct">${m.percent}%</span>` : `<span class="marks-cell marks-pct marks-pct-empty" aria-hidden="true">-</span>`)
     : `<span class="marks-cell marks-pct marks-pct-empty" aria-hidden="true">-</span>`;
   const baseSub = m.weight
     ? (m.earned !== undefined ? t.ofWeight(m.earned, m.weight) : `${t.worth} ${m.weight}%`)

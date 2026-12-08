@@ -287,7 +287,9 @@ export function sanitizeCloudCourses(courses: unknown): UserCourseConfig[] | und
         })),
       ...(Array.isArray(c.markGroups) && c.markGroups.length > 0 ? { markGroups: sanitizeMarkGroups(c.markGroups) } : {}),
       ...(c.markGroupsPromptDismissed === true ? { markGroupsPromptDismissed: true } : {}),
-      ...(typeof c.markGroupsUpdatedAt === 'string' && c.markGroupsUpdatedAt ? { markGroupsUpdatedAt: c.markGroupsUpdatedAt } : {})
+      ...(typeof c.markGroupsUpdatedAt === 'string' && c.markGroupsUpdatedAt ? { markGroupsUpdatedAt: c.markGroupsUpdatedAt } : {}),
+      ...(typeof c.officialGrade === 'string' && c.officialGrade.trim() ? { officialGrade: c.officialGrade.trim().toUpperCase().slice(0, 6) } : {}),
+      ...(typeof c.officialGradeUpdatedAt === 'string' && c.officialGradeUpdatedAt ? { officialGradeUpdatedAt: c.officialGradeUpdatedAt } : {})
     });
   }
   return out;

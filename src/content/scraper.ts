@@ -15,6 +15,7 @@ import { ScanGate, ScanRun } from './scanGate';
 import { detectUniversityFromHost } from '../utils/storage/profile';
 import { isExamSchedulePage, scrapeExamScheduleFromDoc, mergeExamScheduleTasks, extractStudentFromExamDoc } from '../core/examSchedule';
 import { isFinancePortalPage, parseFinancePageFromDoc } from '../core/financePageParser';
+import { isTranscriptPage, parseTranscriptFromDoc } from '../core/transcriptParser';
 import { mergeCloudPayments } from '../core/payments';
 import { getLocalTombstones, setStorageTombstones } from '../utils/storage/tombstones';
 import { ExamRefreshResult, examRefreshNote } from '../utils/tasks/examRefreshNote';
@@ -37,6 +38,7 @@ import {
   scrapeAnnouncements,
   scrapeEnrolledCourses,
   scrapeStreamSubmissionsAndGrades,
+  scrapeUltraGradesPage,
   scrapeUltraStreamDueItems
 } from './domStreamScraper';
 import {
@@ -378,12 +380,18 @@ async function runBlackboardScan(run: ScanRun) {
 
     await autoRegisterDiscoveredCourses(await discoveredCoursesWithColors(getBlackboardJson)).catch(() => {});
 
+    const pageCourseFallback = Array.from(page.courses.values())[0];
+    const domGradesUpdates = scrapeUltraGradesPage(
+      document,
+      pageCourseFallback ? { courseName: pageCourseFallback.name, courseCode: pageCourseFallback.code } : undefined
+    );
+
     if (run.signal?.aborted) return;
     const result = await runScanPipeline({
       streamAnnouncements: api.stream.announcements,
       courseAnnouncements: tabAnnouncements,
       directTasks: [...domDirectTasks, ...api.stream.directTasks],
-      submissionUpdates: [...domSubmissionUpdates, ...api.stream.submissionUpdates, ...api.gradebookUpdates],
+      submissionUpdates: [...domSubmissionUpdates, ...domGradesUpdates, ...api.stream.submissionUpdates, ...api.gradebookUpdates],
       discoveredCourses: scrapeEnrolledCourses(),
       gradebook: {
         expired: lastGradebookRead.expired,
@@ -447,6 +455,7 @@ async function runBlackboardScan(run: ScanRun) {
 function isBlackboardSite(): boolean {
   if (isExamSchedulePage(window.location, document)) return true;
   if (isFinancePortalPage(window.location, document)) return true;
+  if (isTranscriptPage(window.location, document)) return true;
   const host = window.location.hostname.toLowerCase();
   if ((!host.includes('blackboarder') && host.includes('blackboard')) || host.startsWith('learn.') || host.startsWith('ilearn.') || host.startsWith('elearning.') || host.startsWith('bb.')) {
     return true;
@@ -489,6 +498,27 @@ function init() {
     if (isFinancePortalPage(window.location, document)) {
       showSidekickToast('Payments', 'Scanning financial deadlines on this page...', 0, true, () => scanGate.abort());
       runFinancePageScan({ interactive: true, fullRescan: false, reported: false }).catch(() => {});
+      return;
+    }
+    if (isTranscriptPage(window.location, document)) {
+      const entries = parseTranscriptFromDoc(document);
+      if (entries.length === 0) {
+        showSidekickToast('Transcript Scan', 'No letter grades found on this page yet. Wait for the transcript table to finish loading.');
+        return;
+      }
+      chrome.storage.local.set({
+        bbs_pending_transcript_preview: {
+          entries,
+          capturedAt: new Date().toISOString(),
+          sourceUrl: window.location.href
+        }
+      }, () => {
+        showSidekickToast(
+          'Transcript Ready for Confirmation',
+          `Found <strong>${entries.length}</strong> grade${entries.length === 1 ? '' : 's'}. Open Blackboarder -> Marks -> Import Transcript to review & confirm before saving.`,
+          entries.length
+        );
+      });
       return;
     }
     const scanStartedAt = Date.now();
@@ -595,6 +625,11 @@ function init() {
             .then(res => sendResponse(res))
             .catch(() => sendResponse({ found: 0 }));
           return true;
+        } else if (message.type === 'READ_SSB_TRANSCRIPT') {
+          const isTr = isTranscriptPage(window.location, document);
+          const entries = isTr ? parseTranscriptFromDoc(document) : [];
+          sendResponse({ isTranscript: isTr, entries, url: window.location.href });
+          return false;
         } else if (message.type === 'PING_SCANNER') {
           sendResponse({ ok: true, scanning: scanGate.running, loginPage: isSignInPage() });
           return false;
@@ -638,7 +673,7 @@ function isSignInPage(): boolean {
 }
 
 function scheduleAutoScan(): void {
-  if (isFinancePortalPage(window.location, document)) return;
+  if (isFinancePortalPage(window.location, document) || isTranscriptPage(window.location, document)) return;
   getSettings()
     .then(async settings => {
       if (!settings.autoScanOnPageLoad || !isExtensionContextValid() || isSignInPage()) return;

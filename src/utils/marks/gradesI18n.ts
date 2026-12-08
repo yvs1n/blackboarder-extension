@@ -95,5 +95,13 @@ export function getGradesLabels(lang: UiLanguage = 'en') {
       isAr
         ? `${g} مرصودة · ${s > 0 ? `${s} بانتظار الرصد · ` : ''}${c} مساقات`
         : `${g} Graded · ${s > 0 ? `${s} Awaiting · ` : ''}${c} Course${c === 1 ? '' : 's'}`,
+    officialGradeBadge: isAr ? 'رسمي' : 'Official',
+    officialGradeLabel: isAr ? 'التقدير النهائي:' : 'Final grade:',
+    officialGradeAuto: isAr ? 'تلقائي (من الدرجات)' : 'Auto (Marks)',
+    officialGradeTitle: isAr ? 'تحديد التقدير النهائي الرسمي من السجل الأكاديمي (مثلاً A أو B+)' : 'Set official final letter grade from transcript (e.g. A, B+)',
+    officialGradeDetail: (letter: string, pts: number, top: number) =>
+      isAr ? `تقدير رسمي معتمد · ${letter} = ${pts.toFixed(1)} من ${top.toFixed(1)} نقطة` : `Official final grade · ${letter} = ${pts.toFixed(1)} of ${top.toFixed(1)} GPA points`,
+    importTranscriptBtn: isAr ? 'استيراد السجل الأكاديمي' : 'Import Transcript',
+    importTranscriptTitle: isAr ? 'استيراد التقديرات النهائية من السجل الأكاديمي Banner SSB بنقرة واحدة مع تأكيد قبل الحفظ' : 'One-click import final letter grades from Banner SSB Academic Transcript with confirmation before saving',
   };
 }

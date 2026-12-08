@@ -351,26 +351,40 @@ export function gradesHtml(
     const markCount = courseMarks ? courseMarks.marks.length : 0;
     const courseColor = colorFor(c.courseName);
 
-    const right = c.percent === undefined
+    const isOfficial = Boolean(c.officialGrade);
+    const hasLetter = Boolean(c.letter);
+    const right = !hasLetter && c.percent === undefined
       ? `<span class="settings-pill pill-gray" style="font-size: 10px;">${courseMarks ? lbl.notGradedYet : lbl.noMarksYet}</span>`
       : `<div class="marks-grade-badge-wrap" style="display: flex; align-items: center; gap: 4px; flex-shrink: 0;">
-           <span class="marks-course-pct" style="font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-main); background: var(--surface-hover); border: 1px solid var(--surface-border); padding: 2px 6px;">${c.percent}%</span>
+           ${isOfficial ? `<span class="settings-pill pill-blue marks-official-pill" style="font-size: 9px; padding: 1px 5px; text-transform: uppercase;">${lbl.officialGradeBadge}</span>` : ''}
+           ${c.percent !== undefined ? `<span class="marks-course-pct" style="font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-main); background: var(--surface-hover); border: 1px solid var(--surface-border); padding: 2px 6px;">${c.percent}%</span>` : ''}
            <span class="marks-course-letter" style="font-size: 11px; font-weight: 800; color: var(--bg); background: var(--text-main); padding: 2px 7px; min-width: 18px; text-align: center;">${esc(c.letter)}</span>
          </div>`;
 
-    const detail = c.percent === undefined ? '' : (lbl.isAr
+    const calcDetail = c.percent === undefined ? '' : (lbl.isAr
       ? `${c.earnedWeight} من ${c.gradedWeight} حتى الآن · ${esc(c.letter)} = ${c.points!.toFixed(1)} من ${topPoints.toFixed(1)} نقطة`
       : `${c.earnedWeight} of ${c.gradedWeight} marks so far · ${esc(c.letter)} = ${c.points!.toFixed(1)} of ${topPoints.toFixed(1)} GPA points`);
+    const detail = isOfficial && c.letter && typeof c.points === 'number'
+      ? (calcDetail ? `${lbl.officialGradeDetail(c.letter, c.points, topPoints)} · ${calcDetail}` : lbl.officialGradeDetail(c.letter, c.points, topPoints))
+      : calcDetail;
 
     const drops = c.components.filter(k => k.dropped.length).map(k =>
       `<div class="marks-drop-notice" style="font-size: 10px; color: var(--warning, #e6a23c); background: var(--surface-hover); padding: 3px 6px; border-inline-start: 2px solid var(--warning, #e6a23c); margin-top: 4px;">${esc(k.name)}${k.rule ? ` (${esc(k.rule)})` : ''}: ${lbl.isAr ? 'مستبعد' : 'not counted'} ${k.dropped.map(d => `${esc(d.title)} ${d.percent}%`).join(', ')}</div>`
     ).join('');
 
-    const statusBadge = c.gradedWeight >= 100
-      ? `<span class="settings-pill pill-green" style="font-size: 10px;">${lbl.graded100}</span>`
-      : `<span class="settings-pill pill-blue" style="font-size: 10px;">${lbl.gradedRem(c.gradedWeight)}</span>`;
+    const statusBadge = isOfficial
+      ? `<span class="settings-pill pill-green" style="font-size: 10px;">${lbl.officialGradeBadge}: ${esc(c.officialGrade)}</span>`
+      : c.gradedWeight >= 100
+        ? `<span class="settings-pill pill-green" style="font-size: 10px;">${lbl.graded100}</span>`
+        : `<span class="settings-pill pill-blue" style="font-size: 10px;">${lbl.gradedRem(c.gradedWeight)}</span>`;
 
     const userCourse = (options?.userCourses || []).find(uc => uc.courseName.toLowerCase() === c.courseName.toLowerCase());
+    const officialSelectHtml = userCourse
+      ? `<select class="form-select select-official-grade" data-course-id="${esc(userCourse.id)}" data-course="${esc(c.courseName)}" title="${lbl.officialGradeTitle}" aria-label="${lbl.officialGradeLabel} ${esc(c.courseName)}" style="font-size: 10px; padding: 1px 5px; height: 22px; min-height: 22px; width: auto; max-width: 112px;">
+           <option value="">${lbl.officialGradeAuto}</option>
+           ${scaleInfo.scale.map(s => `<option value="${esc(s.letter)}" ${userCourse.officialGrade && userCourse.officialGrade.toUpperCase() === s.letter.toUpperCase() ? 'selected' : ''}>${esc(s.letter)} (${s.points.toFixed(1)})</option>`).join('')}
+         </select>`
+      : '';
     const code = userCourse?.courseCode || options?.courseCodes?.get(c.courseName.toLowerCase()) || '';
     const crn = userCourse?.crn || options?.courseCrns?.get(c.courseName.toLowerCase()) || '';
 
@@ -405,6 +419,7 @@ export function gradesHtml(
         <div class="marks-course-footer" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding-top: 5px; border-top: 1px dashed var(--surface-border); font-size: 10px; color: var(--text-muted); margin-top: 2px;">
           <span>${lbl.marksRecorded(markCount)}</span>
           <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 5px;">
+            ${officialSelectHtml}
             ${userCourse && markCount >= 2 ? `<button type="button" class="btn-outline-action btn-organize-mark-groups" data-course="${esc(c.courseName)}" style="font-size: 10px; padding: 2px 7px; height: auto; min-height: 22px; width: auto; line-height: 1.3; white-space: nowrap;" title="${lbl.groupsBtnTitle}">${lbl.groupsBtn}</button>` : ''}
             <button type="button" class="btn-outline-action btn-add-course-bonus" data-course="${esc(c.courseName)}" style="font-size: 10px; padding: 2px 7px; height: auto; min-height: 22px; width: auto; line-height: 1.3; white-space: nowrap;" title="${lbl.addBonusMarkBtn}">${lbl.addBonusBtn}</button>
             ${statusBadge}
@@ -452,6 +467,7 @@ export function gradesHtml(
         <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted);">${lbl.currentTermGrades}</span>
         <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px;">
           <span style="font-size: 10.5px; color: var(--text-muted); font-variant-numeric: tabular-nums;">${lbl.gradedSummary(marks.gradedCount, marks.submittedCount, gpa.courses.length)}</span>
+          <button type="button" class="btn-outline-action btn-import-transcript-trigger" style="font-size: 10px; padding: 2px 8px; height: auto; min-height: 22px; width: auto; line-height: 1.3; white-space: nowrap; flex-shrink: 0;" title="${lbl.importTranscriptTitle}">${lbl.importTranscriptBtn}</button>
           <button type="button" class="btn-outline-action btn-add-bonus-trigger" style="font-size: 10px; padding: 2px 8px; height: auto; min-height: 22px; width: auto; line-height: 1.3; white-space: nowrap; flex-shrink: 0;" title="${lbl.addBonusMarkBtn}">${lbl.addBonusMarkBtn}</button>
         </div>
       </div>

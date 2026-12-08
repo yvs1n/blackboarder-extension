@@ -67,6 +67,9 @@ export interface UserCourseConfig {
   markGroups?: MarkGroupConfig[];
   markGroupsPromptDismissed?: boolean;
   markGroupsUpdatedAt?: string;
+  /** Official final letter grade from transcript/registrar (e.g. "A", "B+"), overrides coursework GPA calculation when set */
+  officialGrade?: string;
+  officialGradeUpdatedAt?: string;
 }
 
 /**

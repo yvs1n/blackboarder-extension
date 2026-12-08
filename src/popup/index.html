@@ -337,7 +337,7 @@
     <div class="eub-top-row">
       <div class="eub-badge-group">
         <span class="eub-pill">Update</span>
-        <span class="eub-commit" id="eub-commit-badge">v1.8.57</span>
+        <span class="eub-commit" id="eub-commit-badge">v1.8.58</span>
       </div>
       <button type="button" class="eub-close-btn" id="btn-ext-update-dismiss" aria-label="Dismiss update">&times;</button>
     </div>
@@ -590,6 +590,15 @@
 
   <!-- VIEW: Courses (same tab as the phone app's Courses) -->
   <section id="view-courses" class="view-panel">
+      <!-- Linked Semester Selector -->
+      <div class="semester-bar" id="courses-semester-bar" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; margin-bottom: 8px; background: var(--surface); border: 1px solid var(--surface-border);">
+        <div style="display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0;">
+          <span style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em;">Term:</span>
+          <select id="select-courses-semester-view" class="form-select" style="font-size: 11.5px; padding: 3px 8px; min-height: 26px; flex: 1; min-width: 0;">
+            <option value="active">Current Term (Active)</option>
+          </select>
+        </div>
+      </div>
 
       <!-- My Courses: courses, class times and mark breakdown (the phone app's Courses tab has the same card) -->
       <div class="settings-card" id="card-my-courses">
@@ -1209,7 +1218,7 @@
             <div class="settings-icon-title">
               <span class="card-icon"><svg class="ui-icon"><use href="#icon-refresh"></use></svg></span>
               <div>
-                <h3 class="settings-card-title">Updates <span id="ext-version-badge" class="settings-pill pill-blue" style="font-size: 11px; margin-left: 6px;">v1.8.57</span></h3>
+                <h3 class="settings-card-title">Updates <span id="ext-version-badge" class="settings-pill pill-blue" style="font-size: 11px; margin-left: 6px;">v1.8.58</span></h3>
                 <p class="settings-card-subtitle">Updates itself from GitHub (yvs1n/blackboarder-extension)</p>
               </div>
             </div>
@@ -2059,6 +2068,50 @@
             </div>
           </div>
         </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Banner SSB Academic Transcript Importer (with Confirmation) -->
+  <div id="modal-transcript-import" class="modal-backdrop hidden" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="transcript-import-title">
+    <div class="modal-dialog course-import-dialog">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <svg class="ui-icon"><use href="#icon-award"></use></svg>
+          <h3 id="transcript-import-title" class="modal-title">Import Academic Transcript</h3>
+        </div>
+        <button type="button" class="modal-close-btn" id="btn-close-transcript-import" aria-label="Close Transcript Importer">✕</button>
+      </div>
+      <div class="modal-body" style="padding: 12px 14px; max-height: calc(85vh - 100px); overflow-y: auto;">
+        <p class="import-intro" style="margin-bottom: 10px;">
+          Fill final letter grades (e.g. A, B+) posted on your Banner SSB Academic Transcript even when not posted on Blackboard. Review and confirm every grade below before saving.
+        </p>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
+          <button type="button" class="btn-primary" id="btn-read-ssb-tab" style="font-size: 11px; padding: 6px 10px;">
+            Read Open SSB Transcript Tab
+          </button>
+        </div>
+        <textarea id="transcript-paste-text" class="form-textarea" rows="4" placeholder="Or paste your Banner SSB Academic Transcript rows here (e.g. CSCI 201 Data Structures A 3.0)"></textarea>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
+          <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-muted); cursor: pointer;">
+            <input type="checkbox" id="transcript-save-unmatched-archived" checked>
+            <span>Save unmatched past-term courses as Archived Terms</span>
+          </label>
+          <button type="button" class="btn-secondary" id="btn-parse-transcript-text" style="font-size: 11px; padding: 5px 10px;">
+            Preview Grades
+          </button>
+        </div>
+        <div id="transcript-import-status" class="import-status" aria-live="polite" style="margin-top: 8px; font-size: 11px;"></div>
+        <div id="transcript-preview-wrap" hidden style="display: none; margin-top: 10px;">
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin-bottom: 6px;">
+            Confirm Transcript Grades Before Saving
+          </div>
+          <div id="transcript-preview-list" style="max-height: 220px; overflow-y: auto;"></div>
+        </div>
+        <div class="modal-actions" style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px;">
+          <button type="button" class="btn-secondary" id="btn-cancel-transcript-import">Cancel</button>
+          <button type="button" class="btn-primary" id="btn-confirm-transcript-save" disabled>Confirm &amp; Save Grades</button>
+        </div>
       </div>
     </div>
   </div>

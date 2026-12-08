@@ -12,6 +12,7 @@ import {
   ScanCheckpoint
 } from '../utils/storage/index';
 import { isValidTask, isBareTypeTitle } from '../core/courseHelper';
+import { extractExplicitPoints } from '../core/syllabusWeights';
 import { deduplicateTaskList, areTasksDuplicates, mergeDuplicatePair } from '../utils/tasks/taskMerge';
 import { applySubmissionUpdates, purgeSyntheticGradebookTasks } from '../utils/marks/gradebook';
 import { repairTaskWeightsAndRooms } from '../utils/tasks/taskRepair';
@@ -221,10 +222,11 @@ export async function runScanPipeline(input: ScanPipelineInput): Promise<ScanPip
   // date so it appears in the Grades card & GPA without cluttering the calendar.
   const scanTimestamp = new Date().toISOString();
   for (const u of unmatchedMarks) {
-    if (typeof u.score !== 'number' || !u.maxScore) continue;
+    if (typeof u.score !== 'number' || isNaN(u.score)) continue;
     const courseKey = (u.courseCode || u.courseName || 'other').replace(/[^A-Za-z0-9_]/g, '');
     const colId = (u.sourceId || '').replace(/^gb:/, '');
     const type = markTaskType(u.title);
+    const resolvedMax = u.maxScore || extractExplicitPoints(u.title) || undefined;
     finalTasks.push({
       id: `gbcol_${courseKey}_${colId || u.title.replace(/[^A-Za-z0-9]/g, '').slice(0, 20)}`,
       courseCode: u.courseCode || '',
@@ -241,8 +243,8 @@ export async function runScanPipeline(input: ScanPipelineInput): Promise<ScanPip
       status: 'completed',
       submissionStatus: 'graded',
       score: u.score,
-      maxScore: u.maxScore,
-      scoreDisplay: u.scoreDisplay,
+      ...(resolvedMax ? { maxScore: resolvedMax } : {}),
+      scoreDisplay: u.scoreDisplay || (!resolvedMax ? `${u.score} pts` : undefined),
       gradeSourceId: u.sourceId,
       gradedAt: u.gradedAt,
       sourceSnippet: 'gradebook',

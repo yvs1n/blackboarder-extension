@@ -1,20 +1,22 @@
 {
-  "version": "1.8.57",
-  "build": "eebc389ee8cc",
-  "commit": "b8bb4475a9a177644b6cbc001d8f464d5c6b08a3",
-  "shortCommit": "b8bb447",
-  "timestamp": "2026-12-05T13:04:19.391Z",
-  "message": "Merge origin/main (build commit 1ae110a)",
+  "version": "1.8.58",
+  "build": "2ec6c5232f85",
+  "commit": "643437f4dc53fe3a00fb0fc3e2c1d7fbd9f5ee48",
+  "shortCommit": "643437f",
+  "timestamp": "2026-12-08T16:00:12.092Z",
+  "message": "Merge origin/main CI build commit",
   "changelog": [
-    "Updated Companion pushStateToCloud() and fetchTasksFromServer() to use BB.mergeCloudTasks(), reconcile tasks, tombstones, courses (including per-course markGroups), profile, and semesters locally on every push/pull cycle without losing task metadata (summary, gradeFeedback, completedAt, gradeSourcesBefore, timeSource).",
-    "Added sem_<id> deletion tombstones in mergeArchivedSemesters(), Extension, and Companion so deleting archived semesters propagates cleanly without resurrecting across devices.",
-    "Preserved profile, semesters, semestersUpdatedAt, paymentsUpdatedAt, preferences, and backupEpoch across Extension pushTasksToFirebase(), background overwriteCloudVault() / pullTasksFromFirebaseToLocal(), iOS Safari syncUserscriptVault(), and Cloudflare Worker /api/tasks, /api/sync, and newerProfileJs."
+    "Expanded gradebookToUpdates and fetchCourseGradebook to parse numeric displayGrade.text strings (\"18\", \"18.5 / 20\", \"85%\"), manualScore/overriddenScore fields, fallback v1 grades without userId, and public v2 gradebook endpoints when v1 omits or fails on a column.",
+    "Added /ultra/grades DOM fallback scraping in scrapeUltraGradesPage(), preserved raw points-only numeric columns when maxScore is omitted (formatScore as 18 pts), and exempted already-graded items from Rulebook B5 quota/makeup suppression (B5.0.2).",
+    "Added per-course officialGrade + officialGradeUpdatedAt on UserCourseConfig (synced and timestamp-merged across Firebase Vault devices in sanitizeCloudCourses and mergeCoursesMarkGroups), letting students lock registrar letter grades (A, B+, etc.) directly inside Marks or Transcript Import while retaining coursework marks below.",
+    "Added Import Transcript (#modal-transcript-import) in both the Extension and Companion PWA to parse open Banner SSB Academic Transcript tabs (or pasted/uploaded transcript HTML/text) and prompt for explicit checkbox + grade confirmation before saving active course final grades or historical archived terms.",
+    "Added synchronized Term selector (#select-courses-semester-view) on the Courses tab in both Extension and Companion so switching terms updates Marks and Courses together, displaying archived term courses and schedules with + Copy back to Current Term."
   ],
   "repo": "yvs1n/blackboarder-extension",
   "branch": "main",
   "files": [
     "assets/popup-CeNZJSzE.css",
-    "assets/popup-fd29zopp.js",
+    "assets/popup-jvQa5lc1.js",
     "background.js",
     "blackboard-dark.css",
     "blackboard-dark.js",

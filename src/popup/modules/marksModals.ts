@@ -1,4 +1,6 @@
 import type { DeadlineTask } from '../../types';
+import { calculateTrajectoryTargetPlan } from '../../core/targetGpa';
+import { calculateCgpa } from '../../core/semesters';
 import { bonusTargetOptionsForCourse, formatTaskWeightDisplay } from '../../core/syllabusWeights';
 import { escapeHtml } from '../../utils/ui/uiCommon';
 import { detectSemesterName, archiveActiveSemester } from '../../core/semesters';
@@ -350,4 +352,84 @@ export function openCompleteScoreModal(task: DeadlineTask, _hooks?: MarksControl
 
   setModalVisible(modal, true);
   setTimeout(() => earnedInput.focus(), 40);
+}
+
+/** Calculates the nearest attainable GPA combination for the active semester based on discrete scale points. */
+export function snapTargetGpa(
+  val: number,
+  mode: 'term' | 'cgpa',
+  hooks: MarksControllerHooks
+): { snappedVal: number; adjusted: boolean; reason: string; plannedTermGpa?: number; projCgpaVal?: number } {
+  const profile = hooks.getProfile();
+  const scale = profileGradeScale(profile);
+  const syllabi = hooks.getAllSyllabi();
+  const tasks = hooks.getTasks();
+  const gpa = buildGpaSummary(tasks, syllabi, scale);
+  const semesters = hooks.getSemesters();
+  const cumulative = calculateCgpa(gpa, semesters, profile);
+
+  const topPoints = scale.length > 0 ? Math.max(...scale.map(s => s.points)) : 4.0;
+  const termCredits = gpa.totalCredits || (gpa.courses.length * 3) || 3;
+  const priorCredits = Math.max(0, (cumulative?.totalGradedCredits || 0) - (gpa.gradedCredits || 0));
+  const priorWeighted = ((cumulative?.cgpa || 0) * (cumulative?.totalGradedCredits || 0));
+  const activeWeighted = (gpa.gpa || 0) * (gpa.gradedCredits || 0);
+  const priorPoints = Math.max(0, priorWeighted - activeWeighted);
+  const totalCredsAfterTerm = priorCredits + termCredits;
+
+  if (mode === 'term') {
+    const plan = calculateTrajectoryTargetPlan(gpa, val, tasks, scale);
+    if (!plan.possible || val > plan.maxPossibleGpa) {
+      const snappedVal = Math.round(plan.maxPossibleGpa * 100) / 100;
+      const projCgpaVal = Math.round(((priorPoints + (snappedVal * termCredits)) / totalCredsAfterTerm) * 100) / 100;
+      return {
+        snappedVal,
+        adjusted: Math.abs(snappedVal - val) >= 0.005,
+        reason: `Target ${val.toFixed(2)} exceeds highest achievable SGPA (${snappedVal.toFixed(2)}). Adjusted to maximum achievable.`,
+        plannedTermGpa: snappedVal,
+        projCgpaVal
+      };
+    }
+    const snappedVal = Math.round(plan.plannedGpa * 100) / 100;
+    const adjusted = Math.abs(snappedVal - val) >= 0.005;
+    const projCgpaVal = Math.round(((priorPoints + (snappedVal * termCredits)) / totalCredsAfterTerm) * 100) / 100;
+    return {
+      snappedVal,
+      adjusted,
+      reason: `Nearest attainable GPA to your target (${val.toFixed(2)}) is ${snappedVal.toFixed(2)}, so we adjusted it for you.`,
+      plannedTermGpa: snappedVal,
+      projCgpaVal
+    };
+  }
+  const requiredTermSgpaRaw = priorCredits > 0 ? ((val * totalCredsAfterTerm) - priorPoints) / termCredits : val;
+  if (requiredTermSgpaRaw > topPoints) {
+    const maxAchievableCgpa = Math.round(((priorPoints + (topPoints * termCredits)) / totalCredsAfterTerm) * 100) / 100;
+    return {
+      snappedVal: maxAchievableCgpa,
+      adjusted: Math.abs(maxAchievableCgpa - val) >= 0.005,
+      reason: `Target ${val.toFixed(2)} CGPA is unattainable this semester. Highest achievable Cumulative CGPA is ${maxAchievableCgpa.toFixed(2)}, so we adjusted it for you.`,
+      plannedTermGpa: topPoints,
+      projCgpaVal: maxAchievableCgpa
+    };
+  }
+  if (requiredTermSgpaRaw <= 0) {
+    const minCgpa = Math.round((priorPoints / totalCredsAfterTerm) * 100) / 100;
+    return {
+      snappedVal: minCgpa,
+      adjusted: Math.abs(minCgpa - val) >= 0.005,
+      reason: `Adjusted to nearest attainable Cumulative CGPA (${minCgpa.toFixed(2)}).`,
+      plannedTermGpa: 0,
+      projCgpaVal: minCgpa
+    };
+  }
+  const clampedTargetSgpa = Math.min(topPoints, Math.max(0, requiredTermSgpaRaw));
+  const plan = calculateTrajectoryTargetPlan(gpa, clampedTargetSgpa, tasks, scale);
+  const plannedTermGpa = plan.plannedGpa;
+  const projCgpaVal = Math.round(((priorPoints + (plannedTermGpa * termCredits)) / totalCredsAfterTerm) * 100) / 100;
+  return {
+    snappedVal: projCgpaVal,
+    adjusted: Math.abs(projCgpaVal - val) >= 0.005,
+    reason: `Nearest attainable Cumulative CGPA to your target (${val.toFixed(2)}) is ${projCgpaVal.toFixed(2)}, so we adjusted it for you.`,
+    plannedTermGpa,
+    projCgpaVal
+  };
 }
