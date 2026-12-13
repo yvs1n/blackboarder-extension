@@ -7,7 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.8.59] - 2026-12-14
+
+### Highlights
+- **Faster Sync & Lighter Battery Usage:** Conditional ETag (`304`) syncing, edge caching, and smarter background check intervals cut network traffic and battery drain.
+- **Zero-Wait Static Pages & Indexed Push Alerts:** Static landing and companion assets serve directly from edge cache, while scheduled reminder ticks only wake devices with upcoming due dates.
+- **Readable Release Notes:** Update popups and Settings > Updates now show clear summaries of what improved instead of raw developer commit messages.
+
+### Infrastructure & Performance
+  - Added `_routes.json` and `_headers` on Cloudflare Pages so landing pages, Companion PWA, fonts, and icons serve directly from CDN without invoking the Worker, while redirecting legacy `/?key=`, `/?sync=`, and `/?code=` URLs client-side.
+  - Added Cloudflare `caches.default` caching (5-minute TTL, auto-purged on admin writes) on `/api/announcements` and `/api/remote-config`, plus conditional `ETag` / `If-None-Match` (`304 Not Modified`) responses on `GET /api/tasks` and `/feed.ics`.
+  - Added Cloudflare D1 (`vaults`, `push_subs`, `sealed_ai`) with automatic lazy Firebase RTDB migration, optimistic ETag conflict handling, and an indexed `next_push_at` scheduler (`d1ListDuePushUsers`) so push cron ticks inspect only subscribers with due alerts.
+- **Client Polling & Conditional Sync (`src/utils/sync/firebaseSync.ts`, `src/background/serviceWorker.ts`, `src/utils/extension/adminSync.ts`, `src/popup/modules/settingsSync.ts`):**
+  - Added per-key `ETag` caching (`If-None-Match` -> `304`) to `fetchTasksFromFirebase`, increased background intervals (`30m` vault sync, `3m` scan request checks, `60m` announcements), and gated idle background polling for unpaired desktop installs behind `bbs_cloud_active`.
+- **Student-Readable Update Changelog (`scripts/build.js`, `src/popup/modules/settingsUpdates.ts`, `src/popup/index.html`):**
+  - Added support for student-facing `### Highlights` summaries in `CHANGELOG.md` (with automatic path/symbol cleanup fallback) and replaced raw commit headers in `#modal-changelog` and Settings > Updates.
+
+---
+
 ## [1.8.58] - 2026-12-08
+
+### Highlights
+- **Direct Gradebook Marks:** Numeric scores are now read directly from your Blackboard gradebook even when they do not show up in the Activity Stream.
+- **Official Final Grades & Transcript Import:** Lock official registrar letter grades (A, B+, and more) or import your Banner Academic Transcript with confirmation to keep Term and Cumulative GPA exact.
+- **Synced Term Switcher on Courses:** Switching semesters on the Courses or Marks tab keeps both views aligned so you can review past courses and copy them back anytime.
 
 ### Added & Fixed
 

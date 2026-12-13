@@ -7,7 +7,7 @@ import { getStoredSemesters, getStoredSemestersUpdatedAt, mergeCloudSemesters, s
 import { getStoredPayments, getStoredPaymentsUpdatedAt, mergeCloudPaymentsStorage, saveStoredPayments } from '../storage/paymentsStorage';
 import { applyCloudSharedPreferences, getLocalSharedPreferences } from '../storage/settingsStorage';
 import { saveQuickLinks, saveUserCourses } from '../storage/index';
-import { isExtensionContextValid, safeGetLocalStorage } from '../storage/env';
+import { isExtensionContextValid, safeGetLocalStorage, safeSetLocalStorage } from '../storage/env';
 import { mergeForCloudWrite, readCloudSide } from './syncMerge';
 import { wrapCloudVault, unwrapCloudVault } from './vaultCrypto';
 
@@ -56,6 +56,48 @@ export function getFirebaseDataUrl(syncKey?: string): string | null {
   return /^[A-Za-z0-9_-]{8,64}$/.test(cleanKey) ? `${FIREBASE_DB_URL}/users/${cleanKey}/data.json` : null;
 }
 
+/** Persisted opt-in flag indicating sync/pairing/calendar/widget was actually used on this install. */
+export const CLOUD_ACTIVE_KEY = 'bbs_cloud_active';
+
+export function cloudEtagStorageKey(syncKey: string): string {
+  return `bbs_cloud_etag_${extractSyncKey(syncKey)}`;
+}
+
+export async function markCloudSyncActive(): Promise<void> {
+  try {
+    if (isExtensionContextValid() && typeof chrome !== 'undefined' && chrome.storage?.local?.set) {
+      await chrome.storage.local.set({ [CLOUD_ACTIVE_KEY]: '1' });
+    }
+  } catch {}
+  safeSetLocalStorage(CLOUD_ACTIVE_KEY, '1');
+}
+
+export async function readStoredCloudEtag(syncKey: string): Promise<string | null> {
+  const key = cloudEtagStorageKey(syncKey);
+  if (!key || key === 'bbs_cloud_etag_') return null;
+  if (isExtensionContextValid() && typeof chrome !== 'undefined' && chrome.storage?.local?.get) {
+    try {
+      const res = await chrome.storage.local.get([key]);
+      if (typeof res?.[key] === 'string' && res[key]) return res[key];
+    } catch {}
+  }
+  const ls = safeGetLocalStorage(key);
+  return ls || null;
+}
+
+export async function writeStoredCloudEtag(syncKey: string, etag: string | null): Promise<void> {
+  const key = cloudEtagStorageKey(syncKey);
+  if (!key || key === 'bbs_cloud_etag_') return;
+  const val = typeof etag === 'string' && etag.trim() ? etag.trim() : '';
+  if (isExtensionContextValid() && typeof chrome !== 'undefined' && chrome.storage?.local) {
+    try {
+      if (val) await chrome.storage.local.set({ [key]: val });
+      else await chrome.storage.local.remove?.(key);
+    } catch {}
+  }
+  safeSetLocalStorage(key, val);
+}
+
 /** A response header, or null (some test doubles and old runtimes have no headers object). */
 function headerOf(res: Response, name: string): string | null {
   const headers: any = res && (res as any).headers;
@@ -75,6 +117,7 @@ export async function deleteSyncDataFromFirebase(syncKey: string): Promise<{ suc
   try {
     const res = await fetch(`${FIREBASE_DB_URL}/users/${cleanKey}.json`, { method: 'DELETE' });
     if (!res.ok) return { success: false, message: `The server refused the request (${res.status}).` };
+    await writeStoredCloudEtag(cleanKey, null);
     return { success: true, message: 'Cloud data deleted.' };
   } catch (err) {
     return { success: false, message: 'Could not reach the server. Check your connection and try again.' };
@@ -232,6 +275,7 @@ export async function pushTasksToFirebase(
         const err = await res.text().catch(() => '');
         return { success: false, message: `Firebase error (${res.status}): ${err}` };
       }
+      await writeStoredCloudEtag(cleanKey, headerOf(res, 'ETag'));
 
       return {
         success: true,
@@ -328,6 +372,7 @@ export async function overwriteCloudVault(
       const err = await res.text().catch(() => '');
       return { success: false, message: `Firebase error (${res.status}): ${err}` };
     }
+    await writeStoredCloudEtag(cleanKey, headerOf(res, 'ETag'));
     return {
       success: true,
       message: `Overwrote Firebase backup (${cleanTasks.length} deadlines)`,
@@ -348,11 +393,13 @@ export async function overwriteCloudVault(
  */
 export async function fetchTasksFromFirebase(
   syncKey?: string,
-  options?: { skipLocalMerge?: boolean }
+  options?: { skipLocalMerge?: boolean; useEtag?: boolean }
 ): Promise<{
   success: boolean;
   tasks: DeadlineTask[];
   deleted?: boolean;
+  notModified?: boolean;
+  etag?: string;
   lastSync?: string;
   device?: string;
   error?: string;
@@ -374,12 +421,36 @@ export async function fetchTasksFromFirebase(
   const targetUrl = getFirebaseDataUrl(cleanKey);
   if (!targetUrl) return { success: false, tasks: [], error: NO_SYNC_KEY_MESSAGE };
   try {
-    const res = await fetch(targetUrl, {
-      cache: 'no-store'
-    });
+    let fetchInit: RequestInit = { cache: 'no-store' };
+    let sentEtag: string | null = null;
+    if (options?.useEtag) {
+      sentEtag = await readStoredCloudEtag(cleanKey);
+      fetchInit = {
+        cache: 'no-store',
+        headers: {
+          'X-Firebase-ETag': 'true',
+          ...(sentEtag ? { 'If-None-Match': sentEtag } : {})
+        }
+      };
+    }
+    const res = await fetch(targetUrl, fetchInit);
+
+    if (res.status === 304) {
+      return {
+        success: true,
+        tasks: [],
+        notModified: true,
+        etag: sentEtag || undefined
+      };
+    }
 
     if (!res.ok) {
       return { success: false, tasks: [], error: `HTTP ${res.status}` };
+    }
+
+    if (options?.useEtag) {
+      const nextEtag = headerOf(res, 'ETag');
+      if (nextEtag) await writeStoredCloudEtag(cleanKey, nextEtag);
     }
 
     const rawData = await res.json();

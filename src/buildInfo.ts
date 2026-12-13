@@ -13,18 +13,14 @@ export interface BuildInfo {
 }
 
 export const BUILD_INFO: BuildInfo = {
-  "version": "1.8.58",
-  "build": "2ec6c5232f85",
-  "commit": "643437f4dc53fe3a00fb0fc3e2c1d7fbd9f5ee48",
-  "shortCommit": "643437f",
-  "timestamp": "2026-12-08T16:00:12.092Z",
-  "message": "Merge origin/main CI build commit",
+  "version": "1.8.59",
+  "build": "0fbfe858bea2",
+  "commit": "b622e15f9ce03a6f75860dda962d51294a91f76a",
+  "shortCommit": "b622e15",
+  "timestamp": "2026-12-13T21:29:50.316Z",
+  "message": "Merge remote-tracking branch 'origin/main'",
   "changelog": [
-    "Expanded gradebookToUpdates and fetchCourseGradebook to parse numeric displayGrade.text strings (\"18\", \"18.5 / 20\", \"85%\"), manualScore/overriddenScore fields, fallback v1 grades without userId, and public v2 gradebook endpoints when v1 omits or fails on a column.",
-    "Added /ultra/grades DOM fallback scraping in scrapeUltraGradesPage(), preserved raw points-only numeric columns when maxScore is omitted (formatScore as 18 pts), and exempted already-graded items from Rulebook B5 quota/makeup suppression (B5.0.2).",
-    "Added per-course officialGrade + officialGradeUpdatedAt on UserCourseConfig (synced and timestamp-merged across Firebase Vault devices in sanitizeCloudCourses and mergeCoursesMarkGroups), letting students lock registrar letter grades (A, B+, etc.) directly inside Marks or Transcript Import while retaining coursework marks below.",
-    "Added Import Transcript (#modal-transcript-import) in both the Extension and Companion PWA to parse open Banner SSB Academic Transcript tabs (or pasted/uploaded transcript HTML/text) and prompt for explicit checkbox + grade confirmation before saving active course final grades or historical archived terms.",
-    "Added synchronized Term selector (#select-courses-semester-view) on the Courses tab in both Extension and Companion so switching terms updates Marks and Courses together, displaying archived term courses and schedules with + Copy back to Current Term."
+    "Faster Sync & Lighter Battery Usage: Conditional ETag (304) syncing, edge caching, and smarter background check intervals cut network traffic and battery drain."
   ],
   "repo": "yvs1n/blackboarder-extension",
   "branch": "main"

@@ -1,5 +1,5 @@
 import { DeadlineTask, UserSettings, DEFAULT_SETTINGS, QuickLink } from '../types';
-import { pushTasksToFirebase, fetchTasksFromFirebase, markCloudScanRequestCompleted, overwriteCloudVault } from '../utils/sync/firebaseSync';
+import { pushTasksToFirebase, fetchTasksFromFirebase, markCloudScanRequestCompleted, overwriteCloudVault, CLOUD_ACTIVE_KEY, markCloudSyncActive } from '../utils/sync/firebaseSync';
 import { applyCloudSnapshotAuthoritatively, getLocalBackupEpoch, isCloudBackupEpochNewer, isLocalBackupEpochNewer } from '../utils/storage/backupRestore';
 import { deduplicateTaskList, mergeCloudTasks, mergeTombstones } from '../utils/tasks/taskMerge';
 import { pruneSupersededTombstones } from '../utils/storage/tombstones';
@@ -128,14 +128,21 @@ function scheduleMidnightAlarm() {
  * Reconciles tasks field-by-field, ensuring course name modifications, room updates, and student notes
  * made on the phone or web app are never lost.
  */
-async function pullTasksFromFirebaseToLocal(): Promise<boolean> {
+async function pullTasksFromFirebaseToLocal(options: { background?: boolean } = { background: true }): Promise<boolean> {
   try {
-    const settingsData = await chrome.storage.local.get(['bbs_settings', 'bbs_tombstones']) as {
+    const settingsData = await chrome.storage.local.get(['bbs_settings', 'bbs_tombstones', CLOUD_ACTIVE_KEY]) as {
       bbs_settings?: UserSettings;
       bbs_tombstones?: Record<string, string>;
+      bbs_cloud_active?: string;
     };
     const syncKey = settingsData.bbs_settings?.syncKey;
-    const res = await fetchTasksFromFirebase(syncKey);
+    if (options?.background && settingsData[CLOUD_ACTIVE_KEY] !== '1') {
+      return false;
+    }
+    const res = await fetchTasksFromFirebase(syncKey, { useEtag: true });
+    if (res.notModified) {
+      return false;
+    }
     if (res.deleted && syncKey) {
       console.info('[Background Sync] Cloud sync key was deleted. Unpairing extension...');
       const updatedSettings = { ...(settingsData.bbs_settings || {}), syncKey: '' };
@@ -254,9 +261,12 @@ async function afterScanSync() {
  */
 async function pollCloudScanRequest() {
   try {
-    const data = await chrome.storage.local.get(['bbs_settings']) as { bbs_settings?: UserSettings };
+    const data = await chrome.storage.local.get(['bbs_settings', CLOUD_ACTIVE_KEY]) as {
+      bbs_settings?: UserSettings;
+      bbs_cloud_active?: string;
+    };
     const syncKey = (data.bbs_settings?.syncKey || '').trim();
-    if (!syncKey || scanOrchestrator().isRunning()) return;
+    if (!syncKey || data[CLOUD_ACTIVE_KEY] !== '1' || scanOrchestrator().isRunning()) return;
     const req = await fetchCloudScanRequest(syncKey);
     if (!req || req.state !== 'pending') return;
     if (isScanRequestStale(req)) {
@@ -279,8 +289,14 @@ async function pollCloudScanRequest() {
 // Automatically sync latest tasks to mobile sync server & Firebase Cloud
 async function syncDeadlinesToMobileServer(isMidnight: boolean = false) {
   try {
+    if (isMidnight) {
+      const gate = await chrome.storage.local.get([CLOUD_ACTIVE_KEY]) as { bbs_cloud_active?: string };
+      if (gate[CLOUD_ACTIVE_KEY] !== '1') {
+        return { ok: false, reason: 'unpaired' };
+      }
+    }
     // Proactively pull freshest updates from Firebase BEFORE pushing to prevent overwriting mobile edits
-    await pullTasksFromFirebaseToLocal();
+    await pullTasksFromFirebaseToLocal(isMidnight ? { background: true } : { background: false });
 
     const data = await chrome.storage.local.get(['bbs_tasks', 'bbs_settings', 'bbs_quick_links']) as {
       bbs_quick_links?: any[];
@@ -511,21 +527,29 @@ async function syncAdminAnnouncementsInBackground(force = false) {
 
 // Listeners
 chrome.runtime.onInstalled.addListener((details) => {
-  chrome.alarms.create(ALARM_NAME, { periodInMinutes: 10 });
-  chrome.alarms.create(CLOUD_SCAN_ALARM, { periodInMinutes: 1 });
+  chrome.alarms.create(ALARM_NAME, { periodInMinutes: 30 });
+  chrome.alarms.create(CLOUD_SCAN_ALARM, { periodInMinutes: 3 });
   scheduleMidnightAlarm();
   scheduleDeadlineReminderAlarm();
   getUserCourses().catch(() => {});
   reinjectDarkModeIntoOpenBlackboardTabs();
   // A Chrome update keeps content scripts alive, so reload them only after our own install or update
   if (details?.reason === 'install' || details?.reason === 'update') reinjectScraperIntoOpenBlackboardTabs();
-  pullTasksFromFirebaseToLocal().then(() => updateExtensionBadge()).then(() => scheduleDeadlineReminderAlarm());
+  const activateThenPull = (details?.reason === 'update'
+    ? chrome.storage.local.get(['bbs_settings', CLOUD_ACTIVE_KEY]).then(async (s: any) => {
+        if (s?.bbs_settings?.syncKey && s?.[CLOUD_ACTIVE_KEY] !== '1') {
+          await markCloudSyncActive();
+        }
+      }).catch(() => {})
+    : Promise.resolve()
+  ).then(() => pullTasksFromFirebaseToLocal());
+  activateThenPull.then(() => updateExtensionBadge()).then(() => scheduleDeadlineReminderAlarm());
   syncAdminAnnouncementsInBackground(details?.reason === 'install');
 });
 
 chrome.runtime.onStartup?.addListener(() => {
-  chrome.alarms.create(ALARM_NAME, { periodInMinutes: 10 });
-  chrome.alarms.create(CLOUD_SCAN_ALARM, { periodInMinutes: 1 });
+  chrome.alarms.create(ALARM_NAME, { periodInMinutes: 30 });
+  chrome.alarms.create(CLOUD_SCAN_ALARM, { periodInMinutes: 3 });
   scheduleMidnightAlarm();
   scheduleDeadlineReminderAlarm();
   getUserCourses().catch(() => {});
@@ -623,7 +647,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   // 3. Trigger Firebase background pull
   if (message.type === 'PULL_FIREBASE') {
-    pullTasksFromFirebaseToLocal()
+    pullTasksFromFirebaseToLocal({ background: false })
       .then(changed => sendResponse({ ok: true, changed }))
       .catch(err => sendResponse({ ok: false, error: String(err) }));
     return true;

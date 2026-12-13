@@ -11,7 +11,7 @@ export const ADMIN_FEED_URL = 'https://blackboarder.pages.dev/api/announcements'
 export const ADMIN_CACHE_KEY = 'bbs_admin_state_cache';
 export const ADMIN_DISMISSED_KEY = 'bbs_admin_dismissed_ids';
 export const ADMIN_NOTIFIED_KEY = 'bbs_admin_notified_ids';
-export const ADMIN_SYNC_INTERVAL_MS = 15 * 60 * 1000;
+export const ADMIN_SYNC_INTERVAL_MS = 60 * 60 * 1000;
 
 export interface CachedAdminState {
   fetchedAt: number;

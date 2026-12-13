@@ -45,7 +45,7 @@ export function resetUpdateActionState(): void {
 function getChangelogEntries(): string[] {
   const entries = (BUILD_INFO as { changelog?: readonly string[] }).changelog;
   if (Array.isArray(entries) && entries.length > 0) return [...entries];
-  return BUILD_INFO.message ? [BUILD_INFO.message] : ['Bug fixes and performance improvements.'];
+  return ['Bug fixes and performance improvements.'];
 }
 
 function populateChangelogList(listEl: HTMLElement | null, entries: string[]): void {
@@ -53,7 +53,16 @@ function populateChangelogList(listEl: HTMLElement | null, entries: string[]): v
   listEl.replaceChildren(
     ...entries.map(item => {
       const li = document.createElement('li');
-      li.textContent = item;
+      const colonIdx = item.indexOf(':');
+      if (colonIdx > 0 && colonIdx <= 44) {
+        const strong = document.createElement('strong');
+        strong.style.color = 'var(--text-main)';
+        strong.textContent = item.slice(0, colonIdx + 1);
+        li.appendChild(strong);
+        li.appendChild(document.createTextNode(item.slice(colonIdx + 1)));
+      } else {
+        li.textContent = item;
+      }
       return li;
     })
   );
@@ -67,7 +76,7 @@ function initChangelogUiAndModal(): void {
   const settingsCommit = document.getElementById('ext-changelog-commit-summary');
   const settingsList = document.getElementById('ext-settings-changelog-list');
   if (settingsVer) settingsVer.textContent = versionLabel;
-  if (settingsCommit) settingsCommit.textContent = BUILD_INFO.message || 'Latest release';
+  if (settingsCommit) settingsCommit.textContent = `Highlights in Blackboarder ${versionLabel}`;
   populateChangelogList(settingsList, entries);
 
   const modalVer = document.getElementById('changelog-modal-version');
@@ -75,8 +84,8 @@ function initChangelogUiAndModal(): void {
   const modalCommit = document.getElementById('changelog-modal-commit');
   const modalList = document.getElementById('changelog-modal-list');
   if (modalVer) modalVer.textContent = versionLabel;
-  if (modalSub) modalSub.textContent = `Build ${BUILD_INFO.build || 'local'}${BUILD_INFO.shortCommit ? ` • ${BUILD_INFO.shortCommit}` : ''}`;
-  if (modalCommit) modalCommit.textContent = BUILD_INFO.message || 'Latest release';
+  if (modalSub) modalSub.textContent = `Blackboarder ${versionLabel} is ready to use`;
+  if (modalCommit) modalCommit.textContent = "What's new in this update:";
   populateChangelogList(modalList, entries);
 
   const changelogModal = document.getElementById('modal-changelog');

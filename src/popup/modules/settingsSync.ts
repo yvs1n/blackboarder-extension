@@ -6,7 +6,7 @@ import { createArmedAction } from '../../core/stateMachine';
 import { ensureAiPass, pairingLink } from '../../utils/sync/aiKeyLock';
 import { applyBackupAuthoritatively, applyCloudSnapshotAuthoritatively } from '../../utils/storage/backupRestore';
 import { getExtraSites } from '../../utils/extension/blackboardSites';
-import { deleteSyncDataFromFirebase, fetchTasksFromFirebase, pushTasksToFirebase } from '../../utils/sync/firebaseSync';
+import { deleteSyncDataFromFirebase, fetchTasksFromFirebase, markCloudSyncActive, pushTasksToFirebase } from '../../utils/sync/firebaseSync';
 import { getProfile } from '../../utils/storage/profile';
 import { qrSvg } from '../../utils/ui/qrCode';
 import {
@@ -174,6 +174,7 @@ async function activateNewSyncKey(newKey: string, pushReason: string): Promise<v
   await saveSettings({ syncKey: newKey });
   safeSetLocalStorage('bbs_persistent_sync_key', newKey);
   safeSetLocalStorage('bbs_sync_key', newKey);
+  void markCloudSyncActive();
   const input = document.getElementById('setting-sync-key') as HTMLInputElement | null;
   if (input) input.value = newKey;
 
@@ -219,6 +220,7 @@ function setupWidgetPlatformCards(): void {
   document.getElementById('btn-popup-copy-sync-key')?.addEventListener('click', async () => {
     const s = await getSettings();
     if (s.syncKey) {
+      void markCloudSyncActive();
       await navigator.clipboard.writeText(s.syncKey);
       popupActions.showToast(`Copied Sync Key: ${s.syncKey}`);
     } else {
@@ -228,12 +230,14 @@ function setupWidgetPlatformCards(): void {
 
   document.getElementById('btn-popup-copy-mac-cmd')?.addEventListener('click', async () => {
     const s = await getSettings();
+    if (s.syncKey) void markCloudSyncActive();
     const cmd = `curl -fsSL ${SITE_URL}/install-mac.sh | bash -s "${s.syncKey || ''}"`;
     try { await navigator.clipboard.writeText(cmd); popupActions.showToast('Copied 1-Line Terminal Command!'); } catch { prompt('Mac Terminal Command:', cmd); }
   });
 
   document.getElementById('btn-popup-copy-mac-wp')?.addEventListener('click', async () => {
     const s = await getSettings();
+    if (s.syncKey) void markCloudSyncActive();
     const url = `${SITE_URL}/api/wallpaper?key=${s.syncKey || ''}&w=3024&h=1964&pos=bottom`;
     try { await navigator.clipboard.writeText(url); popupActions.showToast('Copied Mac Wallpaper URL!'); } catch { prompt('Mac Wallpaper URL:', url); }
   });
@@ -262,6 +266,7 @@ export async function connectExistingSyncKey(parsedKey: string): Promise<{ ok: b
 
   // Switch syncKey LAST once local storage already matches Firebase 100%.
   await saveSettings({ syncKey: parsedKey });
+  await markCloudSyncActive();
   safeSetLocalStorage('bbs_persistent_sync_key', parsedKey);
   safeSetLocalStorage('bbs_sync_key', parsedKey);
   const settingInput = document.getElementById('setting-sync-key') as HTMLInputElement | null;
@@ -295,6 +300,7 @@ export function setupSyncSettingsEvents(): void {
 
   document.getElementById('btn-copy-webcal-link')?.addEventListener('click', async () => {
     const settings = await getSettings();
+    if (settings.syncKey) void markCloudSyncActive();
     const show = cleanCalendarFeedShow(calendarShowSelect?.value);
     const webcalUrl = calendarFeedUrl(SITE_URL, settings.syncKey || '', show, { webcal: true });
     try {
@@ -308,6 +314,7 @@ export function setupSyncSettingsEvents(): void {
   document.getElementById('btn-copy-sync-key')?.addEventListener('click', async () => {
     const input = document.getElementById('setting-sync-key') as HTMLInputElement;
     if (input && input.value) {
+      void markCloudSyncActive();
       try {
         await navigator.clipboard.writeText(input.value.trim());
         popupActions.showToast(`Copied Sync Key: ${input.value.trim()}`);
@@ -400,6 +407,7 @@ export function setupSyncSettingsEvents(): void {
       popupActions.showToast('No sync key yet. Open the Sync page again in a moment.');
       return;
     }
+    void markCloudSyncActive();
     const lines = [
       'Blackboarder recovery file', '', 'Sync key: ' + key, '',
       'This key is the only way back to your online deadlines if you lose the data in this browser.',
@@ -452,6 +460,7 @@ export function setupSyncSettingsEvents(): void {
   document.getElementById('btn-copy-pairing-link')?.addEventListener('click', async () => {
     const aiPass = await ensureAiPass();
     const settings = await getSettings();
+    if (settings.syncKey) void markCloudSyncActive();
     const pairUrl = pairingLink(COMPANION_URL, settings.syncKey || '', aiPass);
     try {
       await navigator.clipboard.writeText(pairUrl);
@@ -478,6 +487,7 @@ export function setupSyncSettingsEvents(): void {
       popupActions.showToast('No sync key yet. Open the Sync page again in a moment.');
       return;
     }
+    void markCloudSyncActive();
     const pairUrl = pairingLink(COMPANION_URL, settings.syncKey, aiPass);
     const holder = document.getElementById('pairing-qr-code');
     if (holder) holder.innerHTML = qrSvg(pairUrl, { label: 'Phone pairing QR code' });
@@ -488,6 +498,7 @@ export function setupSyncSettingsEvents(): void {
 
   document.getElementById('btn-sync-to-server')?.addEventListener('click', async () => {
     const settings = await getSettings();
+    if (settings.syncKey) void markCloudSyncActive();
     const statusEl = document.getElementById('sync-status-msg');
     if (statusEl) {
       statusEl.textContent = 'Syncing deadlines with cloud (bidirectional)...';
@@ -516,6 +527,7 @@ export function setupSyncSettingsEvents(): void {
   document.getElementById('btn-open-mobile-web')?.addEventListener('click', async () => {
     const aiPass = await ensureAiPass();
     const settings = await getSettings();
+    if (settings.syncKey) void markCloudSyncActive();
     const targetUrl = pairingLink(COMPANION_URL, settings.syncKey || '', aiPass);
     if (typeof chrome !== 'undefined' && chrome.tabs) {
       chrome.tabs.create({ url: targetUrl });

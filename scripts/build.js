@@ -104,6 +104,17 @@ function readJson(file) {
   }
 }
 
+function cleanReadableChangelogLine(rawLine) {
+  let text = String(rawLine || '')
+    .replace(/\*\*/g, '')
+    .replace(/`/g, '')
+    .replace(/\s*\([^)]*(?:src\/|mobile-web\/|scripts\/|tests\/|\.ts\b|\.js\b|\.html\b|\.css\b)[^)]*\)/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (text.endsWith(':')) text = text.slice(0, -1).trim();
+  return text;
+}
+
 function extractLatestChangelog() {
   const changelogPath = r('CHANGELOG.md');
   if (!fs.existsSync(changelogPath)) return [];
@@ -113,17 +124,38 @@ function extractLatestChangelog() {
   const rest = text.slice(start);
   const nextSection = rest.slice(3).search(/^## \[|^---\s*$/m);
   const section = nextSection === -1 ? rest : rest.slice(0, nextSection + 3);
-  const allBullets = [];
+
+  // Prefer the dedicated student-facing Highlights / What's New block when present
+  const highlightsMatch = section.match(/^###\s+(?:Highlights|What's New)\s*\n([\s\S]*?)(?=^###\s|\Z)/m);
+  if (highlightsMatch) {
+    const cleanHighlights = highlightsMatch[1]
+      .split('\n')
+      .map(line => /^\s*-\s+(.+)$/.exec(line)?.[1] || '')
+      .map(cleanReadableChangelogLine)
+      .filter(Boolean);
+    if (cleanHighlights.length > 0) return cleanHighlights.slice(0, 6);
+  }
+
+  // Fallback for releases without a Highlights block: keep plain feature summaries, skip internal file lists
+  const topBullets = [];
   const leafBullets = [];
   for (const line of section.split('\n')) {
-    const match = /^\s*-\s+(.+)$/.exec(line);
-    if (!match) continue;
-    const cleaned = match[1].replace(/\*\*/g, '').replace(/`/g, '').trim();
-    if (!cleaned) continue;
-    allBullets.push(cleaned);
-    if (!cleaned.endsWith(':')) leafBullets.push(cleaned);
+    const topMatch = /^-\s+(.+)$/.exec(line);
+    if (topMatch) {
+      const cleaned = cleanReadableChangelogLine(topMatch[1]);
+      if (cleaned) topBullets.push(cleaned);
+      continue;
+    }
+    const subMatch = /^\s{2,}-\s+(.+)$/.exec(line);
+    if (subMatch) {
+      const cleaned = cleanReadableChangelogLine(subMatch[1]);
+      if (cleaned && !/\b(?:src\/|mobile-web\/|function|endpoint)\b/i.test(subMatch[1])) {
+        leafBullets.push(cleaned);
+      }
+    }
   }
-  return (leafBullets.length > 0 ? leafBullets : allBullets).slice(0, 8);
+  const chosen = topBullets.length > 0 ? topBullets : leafBullets;
+  return chosen.slice(0, 6);
 }
 
 /**
@@ -131,6 +163,7 @@ function extractLatestChangelog() {
  * timestamp are kept so an unchanged build produces identical files.
  */
 function versionInfo(buildId, previous, git) {
+  const changelog = extractLatestChangelog();
   if (previous && previous.build === buildId) {
     return {
       version: packageVersion(),
@@ -139,7 +172,7 @@ function versionInfo(buildId, previous, git) {
       shortCommit: previous.shortCommit || git.shortCommit,
       timestamp: previous.timestamp,
       message: previous.message || git.message,
-      changelog: Array.isArray(previous.changelog) ? previous.changelog : extractLatestChangelog(),
+      changelog,
       repo: EXTENSION_REPO,
       branch: 'main'
     };
@@ -151,7 +184,7 @@ function versionInfo(buildId, previous, git) {
     shortCommit: git.shortCommit,
     timestamp: new Date().toISOString(),
     message: git.message || 'Update Blackboarder',
-    changelog: extractLatestChangelog(),
+    changelog,
     repo: EXTENSION_REPO,
     branch: 'main'
   };
