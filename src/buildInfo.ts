@@ -14,11 +14,11 @@ export interface BuildInfo {
 
 export const BUILD_INFO: BuildInfo = {
   "version": "2.0.0",
-  "build": "4343a6d853b5",
-  "commit": "32a85a786337e325f7f40e42922ba3c3f3c50788",
-  "shortCommit": "32a85a7",
-  "timestamp": "2026-12-14T12:06:43.615Z",
-  "message": "fix(web): clarify Universities directory hierarchy and plain-English LMS copy",
+  "build": "0185676cbd78",
+  "commit": "1755867ee7eb31a419e1520a9610e280f968e4ed",
+  "shortCommit": "1755867",
+  "timestamp": "2026-12-14T13:55:28.743Z",
+  "message": "style(web): fix odd uni-matrix background fill, tighten FAQ & universities page",
   "changelog": [
     "Meet Courseboarder (Universal LMS Support): Blackboarder is now Courseboarder! Works out of the box with Blackboard, Canvas, Moodle, and Brightspace, with zero changes required for existing students (your BBS- sync key, deadlines, courses, and grades keep working automatically).",
     "Teach Any University Portal Wizard: On a custom or regional campus portal? Open Settings > Scanning > Launch Portal Learner to passively detect your courses, deadlines, grades, and announcements, confirm them once, and scan automatically every semester.",

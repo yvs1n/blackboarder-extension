@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { extractLatestChangelog } from './changelogParser.mjs';
 
 /*
  * Builds every generated file in the repository:
@@ -104,66 +105,9 @@ function readJson(file) {
   }
 }
 
-function cleanReadableChangelogLine(rawLine) {
-  let text = String(rawLine || '')
-    .replace(/\*\*/g, '')
-    .replace(/`/g, '')
-    .replace(/\s*\([^)]*(?:src\/|mobile-web\/|scripts\/|tests\/|\.ts\b|\.js\b|\.html\b|\.css\b)[^)]*\)/gi, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (text.endsWith(':')) text = text.slice(0, -1).trim();
-  return text;
-}
-
-function extractLatestChangelog() {
-  const changelogPath = r('CHANGELOG.md');
-  if (!fs.existsSync(changelogPath)) return [];
-  const text = readText(changelogPath);
-  const start = text.search(/^## \[/m);
-  if (start === -1) return [];
-  const rest = text.slice(start);
-  const nextSection = rest.slice(3).search(/^## \[|^---\s*$/m);
-  const section = nextSection === -1 ? rest : rest.slice(0, nextSection + 3);
-
-  // Prefer the dedicated student-facing Highlights / What's New block when present
-  const highlightsMatch = section.match(/^###\s+(?:Highlights|What's New)\s*\n([\s\S]*?)(?=^###\s|\Z)/m);
-  if (highlightsMatch) {
-    const cleanHighlights = highlightsMatch[1]
-      .split('\n')
-      .map(line => /^\s*-\s+(.+)$/.exec(line)?.[1] || '')
-      .map(cleanReadableChangelogLine)
-      .filter(Boolean);
-    if (cleanHighlights.length > 0) return cleanHighlights.slice(0, 6);
-  }
-
-  // Fallback for releases without a Highlights block: keep plain feature summaries, skip internal file lists
-  const topBullets = [];
-  const leafBullets = [];
-  for (const line of section.split('\n')) {
-    const topMatch = /^-\s+(.+)$/.exec(line);
-    if (topMatch) {
-      const cleaned = cleanReadableChangelogLine(topMatch[1]);
-      if (cleaned) topBullets.push(cleaned);
-      continue;
-    }
-    const subMatch = /^\s{2,}-\s+(.+)$/.exec(line);
-    if (subMatch) {
-      const cleaned = cleanReadableChangelogLine(subMatch[1]);
-      if (cleaned && !/\b(?:src\/|mobile-web\/|function|endpoint)\b/i.test(subMatch[1])) {
-        leafBullets.push(cleaned);
-      }
-    }
-  }
-  const chosen = topBullets.length > 0 ? topBullets : leafBullets;
-  return chosen.slice(0, 6);
-}
-
-/**
- * Version info for a build id. When the id matches the previous build, the previous commit and
- * timestamp are kept so an unchanged build produces identical files.
- */
 function versionInfo(buildId, previous, git) {
-  const changelog = extractLatestChangelog();
+  const changelogPath = r('CHANGELOG.md');
+  const changelog = fs.existsSync(changelogPath) ? extractLatestChangelog(readText(changelogPath)) : [];
   if (previous && previous.build === buildId) {
     return {
       version: packageVersion(),
