@@ -387,6 +387,10 @@ function storeManifestText(text) {
 /** The manifest for Firefox & Firefox for Android: strips Chromium-only sidePanel & nativeMessaging permissions. */
 function firefoxManifestText(text) {
   const manifest = JSON.parse(text);
+  // AMO addons-linter strictly rejects extension names longer than 45 characters.
+  if (typeof manifest.name === 'string' && manifest.name.length > 45) {
+    manifest.name = 'Courseboarder: LMS Calendar, Deadlines & GPA';
+  }
   manifest.permissions = (manifest.permissions || []).filter(p => p !== 'nativeMessaging' && p !== 'sidePanel');
   manifest.host_permissions = (manifest.host_permissions || []).filter(h => !/github/i.test(h));
   if (manifest.background && typeof manifest.background === 'object') {
