@@ -186,7 +186,8 @@ public static class LiquidGlassRenderer
         int screenHeight,
         bool isOffline = false,
         StudentProfile? profile = null,
-        WidgetStyleConfig? styleConfig = null)
+        WidgetStyleConfig? styleConfig = null,
+        bool includeHidden = false)
     {
         screenWidth = Math.Max(480, screenWidth);
         screenHeight = Math.Max(320, screenHeight);
@@ -207,12 +208,13 @@ public static class LiquidGlassRenderer
             g.Clear(ParseColor(theme?.BgMid, Color.Black)); // Pure neutral black matching mobile widget
         }
 
-        // 2. Prepare tasks for display (exclude completed/done/submitted/graded tasks)
+        // 2. Prepare tasks for display (exclude completed/done/submitted/graded tasks; skip rule-hidden unless toggled on)
         var activePending = new List<TaskItem>();
         var nowUtc = DateTime.UtcNow;
         foreach (var t in tasks)
         {
             if (string.Equals(t.Status, "dismissed", StringComparison.OrdinalIgnoreCase)) continue;
+            if (!includeHidden && t.IsHidden()) continue;
             if (t.IsCompleted()) continue;
             var dueUtc = t.GetDueDateTimeUtc();
             if (dueUtc.HasValue && dueUtc.Value < nowUtc.AddHours(-1)) continue;

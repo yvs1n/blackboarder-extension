@@ -109,6 +109,8 @@ export async function loadSettingsForm() {
   if (classReminder) classReminder.value = String(settings.classReminderMinutes ?? 15);
   const showClasses = document.getElementById('setting-show-classes') as HTMLInputElement | null;
   if (showClasses) showClasses.checked = settings.showClassesInCalendar !== false;
+  const showHiddenWidgets = document.getElementById('setting-show-hidden-widgets') as HTMLInputElement | null;
+  if (showHiddenWidgets) showHiddenWidgets.checked = settings.showHiddenInWidgets === true;
   const settingTheme = document.getElementById('setting-theme') as HTMLSelectElement | null;
   if (settingTheme) settingTheme.value = settings.theme || 'system';
   const settingLang = document.getElementById('setting-language') as HTMLSelectElement | null;
@@ -301,6 +303,16 @@ export function setupSettingsEvents() {
     popupActions.syncTasksToCloud(popupState.currentTasks, 'Classes Visibility Update');
     popupActions.showToast(settingShowClasses.checked ? 'Classes shown in the calendar' : 'Classes hidden from the calendar');
   });
+  const settingShowHiddenWidgets = document.getElementById('setting-show-hidden-widgets') as HTMLInputElement | null;
+  settingShowHiddenWidgets?.addEventListener('change', async () => {
+    await saveSettings({ showHiddenInWidgets: settingShowHiddenWidgets.checked });
+    popupActions.syncTasksToCloud(popupState.currentTasks, 'Widget Hidden Deadlines Update');
+    popupActions.showToast(
+      settingShowHiddenWidgets.checked
+        ? 'Hidden deadlines will appear in widgets'
+        : 'Hidden deadlines excluded from widgets'
+    );
+  });
   const settingClassReminder = document.getElementById('setting-class-reminder') as HTMLSelectElement | null;
   settingClassReminder?.addEventListener('change', async () => {
     const minutes = Math.max(0, parseInt(settingClassReminder.value, 10) || 0);
@@ -385,7 +397,8 @@ export function setupSettingsEvents() {
       syncKey,
       theme: selectedTheme,
       blackboardDarkMode: bbDark,
-      showClassesInCalendar: (document.getElementById('setting-show-classes') as HTMLInputElement)?.checked ?? true
+      showClassesInCalendar: (document.getElementById('setting-show-classes') as HTMLInputElement)?.checked ?? true,
+      showHiddenInWidgets: (document.getElementById('setting-show-hidden-widgets') as HTMLInputElement)?.checked ?? false
     });
 
     await setBlackboardDarkMode(bbDark);

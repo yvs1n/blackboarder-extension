@@ -31,6 +31,7 @@ describe('Cross-device shared preferences sync (Extension <-> Companion)', () =>
         theme: 'dark',
         showClassesInCalendar: false,
         showPaymentsInCalendar: true,
+        showHiddenInWidgets: true,
         reminderHoursBefore: 12,
         classReminderMinutes: 30,
         openRouterApiKey: 'sk-or-v1-secret',
@@ -45,6 +46,7 @@ describe('Cross-device shared preferences sync (Extension <-> Companion)', () =>
       theme: 'dark',
       showClassesInCalendar: false,
       showPaymentsInCalendar: true,
+      showHiddenInWidgets: true,
       calendarFeedShow: 'classes',
       reminderHoursBefore: 12,
       classReminderMinutes: 30,
@@ -59,6 +61,7 @@ describe('Cross-device shared preferences sync (Extension <-> Companion)', () =>
       theme: 'dark',
       showClassesInCalendar: false,
       showPaymentsInCalendar: true,
+      showHiddenInWidgets: true,
       reminderHoursBefore: 12,
       classReminderMinutes: 30,
     });

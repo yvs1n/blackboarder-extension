@@ -50,6 +50,11 @@ public class TaskItem
     [JsonPropertyName("completedAt")]
     public string CompletedAt { get; set; } = string.Empty;
 
+    [JsonPropertyName("visibility")]
+    public string Visibility { get; set; } = string.Empty;
+
+    public bool IsHidden() => string.Equals(Visibility, "hidden", StringComparison.OrdinalIgnoreCase);
+
     public bool IsCompleted()
     {
         if (IsDone) return true;
@@ -205,6 +210,15 @@ public class TasksApiResponse
 
     [JsonPropertyName("widgetConfig")]
     public WidgetStyleConfig? WidgetConfig { get; set; }
+
+    [JsonPropertyName("preferences")]
+    public SharedPreferencesConfig? Preferences { get; set; }
+}
+
+public class SharedPreferencesConfig
+{
+    [JsonPropertyName("showHiddenInWidgets")]
+    public bool? ShowHiddenInWidgets { get; set; }
 }
 
 public class StudentProfile

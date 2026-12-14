@@ -26,6 +26,7 @@ public record FetchTasksResult(
     List<CourseItem> Courses,
     StudentProfile? Profile,
     WidgetStyleConfig? WidgetConfig,
+    SharedPreferencesConfig? Preferences,
     bool IsOffline
 );
 
@@ -160,6 +161,12 @@ public class SyncEngine : IDisposable
         }
     }
 
+    public static bool ResolveIncludeHidden(AppConfig config, SharedPreferencesConfig? preferences)
+    {
+        if (config.ShowHiddenInWidgets.HasValue) return config.ShowHiddenInWidgets.Value;
+        return preferences?.ShowHiddenInWidgets == true;
+    }
+
     private async Task<SyncResult> UpdateWidgetInternalAsync(bool force, bool throwOnApplyError)
     {
         var result = new SyncResult();
@@ -168,6 +175,7 @@ public class SyncEngine : IDisposable
         var courses = fetched.Courses;
         var profile = fetched.Profile;
         var widgetConfig = fetched.WidgetConfig;
+        bool includeHidden = ResolveIncludeHidden(Config, fetched.Preferences);
         bool isOffline = fetched.IsOffline;
 
         var activePending = new List<TaskItem>();
@@ -175,6 +183,7 @@ public class SyncEngine : IDisposable
         foreach (var t in tasks)
         {
             if (string.Equals(t.Status, "dismissed", StringComparison.OrdinalIgnoreCase)) continue;
+            if (!includeHidden && t.IsHidden()) continue;
             if (t.IsCompleted()) continue;
             var dueUtc = t.GetDueDateTimeUtc();
             if (dueUtc.HasValue && dueUtc.Value < nowUtc.AddHours(-1)) continue;
@@ -236,7 +245,7 @@ public class SyncEngine : IDisposable
         string currentSig = string.Join("##", sigParts)
             + "::" + summaryText
             + $"::Day={DateTime.Today:yyyy-MM-dd}::Scr={w}x{h}::Wp={wallpaper}@{wallpaperTicks}"
-            + $"::Stu={studentId}::Style={styleHash}::Pos={Config.Position}::Tasks={Config.MaxTasks}::Lock={Config.SetLockScreen}::Desk={Config.SetDesktop}::Blur={Config.BlurRadius}::Trans={Config.GlassTransparency}";
+            + $"::Stu={studentId}::Style={styleHash}::Pos={Config.Position}::Tasks={Config.MaxTasks}::Hidden={includeHidden}::Lock={Config.SetLockScreen}::Desk={Config.SetDesktop}::Blur={Config.BlurRadius}::Trans={Config.GlassTransparency}";
 
         RenderState? lastState = null;
         if (File.Exists(AppConfig.LastStatePath))
@@ -409,6 +418,7 @@ public class SyncEngine : IDisposable
                         apiRes.Courses ?? new(),
                         apiRes.Profile,
                         apiRes.WidgetConfig,
+                        apiRes.Preferences,
                         false
                     );
                 }
@@ -434,6 +444,7 @@ public class SyncEngine : IDisposable
                         apiRes.Courses ?? new(),
                         apiRes.Profile,
                         apiRes.WidgetConfig,
+                        apiRes.Preferences,
                         true
                     );
                 }
@@ -441,7 +452,7 @@ public class SyncEngine : IDisposable
             catch { }
         }
 
-        return new FetchTasksResult(new(), new(), null, null, true);
+        return new FetchTasksResult(new(), new(), null, null, null, true);
     }
 
     public void Dispose()

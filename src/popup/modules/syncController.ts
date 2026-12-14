@@ -461,6 +461,10 @@ export function setupStorageAndSyncListeners() {
           showPayEl.checked = newSettings.showPaymentsInCalendar;
           uiNeedsReload = true;
         }
+        const showHiddenWidgetsEl = document.getElementById('setting-show-hidden-widgets') as HTMLInputElement | null;
+        if (showHiddenWidgetsEl && typeof newSettings?.showHiddenInWidgets === 'boolean') {
+          showHiddenWidgetsEl.checked = newSettings.showHiddenInWidgets;
+        }
         if (uiNeedsReload) refreshAllViews();
       }
       if (area === 'local' && changes.bbs_calendar_feed_show) {

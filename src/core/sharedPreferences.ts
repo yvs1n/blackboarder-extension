@@ -14,6 +14,7 @@ export interface SharedPreferences {
   theme?: ThemePreference;
   showClassesInCalendar?: boolean;
   showPaymentsInCalendar?: boolean;
+  showHiddenInWidgets?: boolean;
   calendarFeedShow?: CalendarFeedShowPreference;
   reminderHoursBefore?: number;
   classReminderMinutes?: number;
@@ -29,6 +30,7 @@ export const SHARED_SETTING_KEYS: readonly (keyof UserSettings)[] = [
   'theme',
   'showClassesInCalendar',
   'showPaymentsInCalendar',
+  'showHiddenInWidgets',
   'reminderHoursBefore',
   'classReminderMinutes',
 ];
@@ -53,6 +55,10 @@ export function sanitizeSharedPreferences(raw: unknown): SharedPreferences | und
   }
   if (typeof r.showPaymentsInCalendar === 'boolean') {
     out.showPaymentsInCalendar = r.showPaymentsInCalendar;
+    hasField = true;
+  }
+  if (typeof r.showHiddenInWidgets === 'boolean') {
+    out.showHiddenInWidgets = r.showHiddenInWidgets;
     hasField = true;
   }
   if (typeof r.calendarFeedShow === 'string' && VALID_CAL_SHOW.includes(r.calendarFeedShow as CalendarFeedShowPreference)) {
@@ -122,6 +128,7 @@ export function extractSharedPreferencesFromSettings(
     theme: VALID_THEMES.includes(s.theme as ThemePreference) ? (s.theme as ThemePreference) : 'system',
     showClassesInCalendar: s.showClassesInCalendar !== false,
     showPaymentsInCalendar: s.showPaymentsInCalendar !== false,
+    showHiddenInWidgets: s.showHiddenInWidgets === true,
     ...(feedShow ? { calendarFeedShow: feedShow } : {}),
     reminderHoursBefore: typeof s.reminderHoursBefore === 'number' && Number.isFinite(s.reminderHoursBefore) ? s.reminderHoursBefore : 24,
     classReminderMinutes: typeof s.classReminderMinutes === 'number' && Number.isFinite(s.classReminderMinutes) ? s.classReminderMinutes : 15,
@@ -135,6 +142,7 @@ export function sharedPreferencesToSettingsPatch(prefs: SharedPreferences): Part
   if (prefs.theme) patch.theme = prefs.theme;
   if (typeof prefs.showClassesInCalendar === 'boolean') patch.showClassesInCalendar = prefs.showClassesInCalendar;
   if (typeof prefs.showPaymentsInCalendar === 'boolean') patch.showPaymentsInCalendar = prefs.showPaymentsInCalendar;
+  if (typeof prefs.showHiddenInWidgets === 'boolean') patch.showHiddenInWidgets = prefs.showHiddenInWidgets;
   if (typeof prefs.reminderHoursBefore === 'number') patch.reminderHoursBefore = prefs.reminderHoursBefore;
   if (typeof prefs.classReminderMinutes === 'number') patch.classReminderMinutes = prefs.classReminderMinutes;
   return patch;

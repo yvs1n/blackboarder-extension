@@ -332,6 +332,8 @@ export interface UserSettings {
   showClassesInCalendar?: boolean;
   /** Unpaid financial deadlines in Calendar & Deadlines; on unless turned off */
   showPaymentsInCalendar?: boolean;
+  /** Include rule-hidden (not applicable) deadlines on home/lock screen & wallpaper widgets; off by default */
+  showHiddenInWidgets?: boolean;
   customDomains: string[];
   customWeights?: Record<string, any>;
   autoSyncMidnight?: boolean;
@@ -358,6 +360,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   classReminderMinutes: 15,
   showClassesInCalendar: true,
   showPaymentsInCalendar: true,
+  showHiddenInWidgets: false,
   customDomains: ['blackboard.sharjah.ac.ae', 'elearning.sharjah.ac.ae', 'blackboard.com'],
   autoSyncMidnight: true,
   autoSyncOnScan: true,

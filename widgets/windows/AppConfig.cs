@@ -50,6 +50,9 @@ public class AppConfig
     [JsonPropertyName("showLocation")]
     public bool ShowLocation { get; set; } = true;
 
+    [JsonPropertyName("showHiddenInWidgets")]
+    public bool? ShowHiddenInWidgets { get; set; } // null = follow Courseboarder app setting
+
     [JsonPropertyName("blurRadius")]
     public int BlurRadius { get; set; } = 24;
 

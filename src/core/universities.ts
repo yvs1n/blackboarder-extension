@@ -486,40 +486,43 @@ export function swapUniversityQuickLinks<T extends { id: string; url: string; ti
 }
 
 /**
- * Verified popular global universities organized by LMS platform (used for LMS directories,
- * popular campus setup pages, and dependent LMS -> University broadcast targeting in Admin).
+ * Curated well-known Arab world and flagship global universities organized by LMS platform
+ * (used for LMS directories, campus coverage lists, and dependent LMS -> University filtering in Admin).
+ * Every standard Blackboard, Canvas, Moodle, Brightspace, or custom university portal works even if unlisted.
  */
 export const POPULAR_LMS_UNIVERSITIES: PopularLmsUniversity[] = [
+  // Blackboard Learn & Ultra (beyond the 8 UAE presets in UNIVERSITY_PRESETS)
+  { id: 'kfupm', name: 'King Fahd University of Petroleum & Minerals (KFUPM)', shortName: 'KFUPM', lms: 'blackboard', region: 'Saudi Arabia', scaleId: 'global-us-4' },
+  { id: 'ksu', name: 'King Saud University (KSU)', shortName: 'KSU', lms: 'blackboard', region: 'Saudi Arabia', scaleId: 'global-us-4' },
+  { id: 'kau', name: 'King Abdulaziz University (KAU)', shortName: 'KAU', lms: 'blackboard', region: 'Saudi Arabia', scaleId: 'global-us-4' },
+  { id: 'qu', name: 'Qatar University (QU)', shortName: 'QU', lms: 'blackboard', region: 'Qatar', scaleId: 'global-us-4', portalHint: 'elearning.qu.edu.qa' },
+  { id: 'ku', name: 'Khalifa University (KU)', shortName: 'KU', lms: 'blackboard', region: 'UAE', scaleId: 'global-us-4' },
+  { id: 'lau', name: 'Lebanese American University (LAU)', shortName: 'LAU', lms: 'blackboard', region: 'Lebanon', scaleId: 'global-us-4' },
+  { id: 'bue', name: 'The British University in Egypt (BUE)', shortName: 'BUE', lms: 'blackboard', region: 'Egypt (Private)', scaleId: 'global-uk-honours' },
   // Canvas LMS
+  { id: 'auc', name: 'The American University in Cairo (AUC)', shortName: 'AUC', lms: 'canvas', region: 'Egypt (Private)', scaleId: 'global-us-4' },
+  { id: 'hbku', name: 'Hamad Bin Khalifa University (HBKU)', shortName: 'HBKU', lms: 'canvas', region: 'Qatar', scaleId: 'global-us-4' },
+  { id: 'psu-ksa', name: 'Prince Sultan University (PSU)', shortName: 'PSU', lms: 'canvas', region: 'Saudi Arabia', scaleId: 'global-us-4' },
   { id: 'mit', name: 'Massachusetts Institute of Technology (MIT)', shortName: 'MIT', lms: 'canvas', region: 'United States', scaleId: 'global-us-4', portalHint: 'canvas.mit.edu' },
   { id: 'stanford', name: 'Stanford University', shortName: 'Stanford', lms: 'canvas', region: 'United States', scaleId: 'global-us-4', portalHint: 'canvas.stanford.edu' },
   { id: 'harvard', name: 'Harvard University', shortName: 'Harvard', lms: 'canvas', region: 'United States', scaleId: 'global-us-4', portalHint: 'canvas.harvard.edu' },
   { id: 'princeton', name: 'Princeton University', shortName: 'Princeton', lms: 'canvas', region: 'United States', scaleId: 'global-us-4' },
   { id: 'yale', name: 'Yale University', shortName: 'Yale', lms: 'canvas', region: 'United States', scaleId: 'global-us-4' },
   { id: 'upenn', name: 'University of Pennsylvania', shortName: 'UPenn', lms: 'canvas', region: 'United States', scaleId: 'global-us-4' },
-  { id: 'duke', name: 'Duke University', shortName: 'Duke', lms: 'canvas', region: 'United States', scaleId: 'global-us-4' },
-  { id: 'asu', name: 'Arizona State University (ASU)', shortName: 'ASU', lms: 'canvas', region: 'United States', scaleId: 'global-us-4' },
   { id: 'oxford', name: 'University of Oxford', shortName: 'Oxford', lms: 'canvas', region: 'United Kingdom', scaleId: 'global-uk-honours' },
-  { id: 'liverpool', name: 'University of Liverpool', shortName: 'Liverpool', lms: 'canvas', region: 'United Kingdom', scaleId: 'global-uk-honours' },
-  { id: 'cityu-hk', name: 'City University of Hong Kong', shortName: 'CityU HK', lms: 'canvas', region: 'Hong Kong', scaleId: 'global-us-4' },
-  { id: 'up-ph', name: 'University of the Philippines', shortName: 'UP', lms: 'canvas', region: 'Philippines', scaleId: 'global-us-4' },
   // Moodle LMS
-  { id: 'open-uk', name: 'The Open University', shortName: 'Open Uni', lms: 'moodle', region: 'United Kingdom', scaleId: 'global-uk-honours' },
-  { id: 'cambridge', name: 'University of Cambridge', shortName: 'Cambridge', lms: 'moodle', region: 'United Kingdom', scaleId: 'global-uk-honours' },
-  { id: 'vienna', name: 'University of Vienna', shortName: 'UniWien', lms: 'moodle', region: 'Austria / EU', scaleId: 'global-europe-ects' },
-  { id: 'polimi', name: 'Politecnico di Milano (WeBeep)', shortName: 'Polimi', lms: 'moodle', region: 'Italy / EU', scaleId: 'global-europe-ects' },
-  { id: 'athabasca', name: 'Athabasca University', shortName: 'Athabasca', lms: 'moodle', region: 'Canada', scaleId: 'global-canada-4' },
-  { id: 'umontreal', name: 'Université de Montréal', shortName: 'UdeM', lms: 'moodle', region: 'Canada', scaleId: 'global-canada-4' },
-  { id: 'dcu', name: 'Dublin City University (DCU)', shortName: 'DCU', lms: 'moodle', region: 'Ireland / EU', scaleId: 'global-europe-ects' },
+  { id: 'aub', name: 'American University of Beirut (AUB)', shortName: 'AUB', lms: 'moodle', region: 'Lebanon', scaleId: 'global-us-4', portalHint: 'lms.aub.edu.lb' },
+  { id: 'squ', name: 'Sultan Qaboos University (SQU)', shortName: 'SQU', lms: 'moodle', region: 'Oman', scaleId: 'global-us-4' },
   { id: 'ajman', name: 'Ajman University', shortName: 'Ajman', lms: 'moodle', region: 'UAE', scaleId: 'global-us-4' },
+  { id: 'just', name: 'Jordan University of Science & Technology (JUST)', shortName: 'JUST', lms: 'moodle', region: 'Jordan', scaleId: 'global-us-4' },
+  { id: 'auk', name: 'American University of Kuwait (AUK)', shortName: 'AUK', lms: 'moodle', region: 'Kuwait', scaleId: 'global-us-4' },
+  { id: 'aou', name: 'Arab Open University (AOU)', shortName: 'AOU', lms: 'moodle', region: 'Arab World', scaleId: 'global-us-4' },
+  { id: 'cambridge', name: 'University of Cambridge', shortName: 'Cambridge', lms: 'moodle', region: 'United Kingdom', scaleId: 'global-uk-honours' },
   // D2L Brightspace
+  { id: 'nyuad', name: 'New York University Abu Dhabi (NYUAD)', shortName: 'NYUAD', lms: 'brightspace', region: 'UAE', scaleId: 'global-us-4' },
+  { id: 'nyu', name: 'New York University (NYU)', shortName: 'NYU', lms: 'brightspace', region: 'United States', scaleId: 'global-us-4' },
   { id: 'purdue', name: 'Purdue University', shortName: 'Purdue', lms: 'brightspace', region: 'United States', scaleId: 'global-us-4' },
-  { id: 'snhu', name: 'Southern New Hampshire University (SNHU)', shortName: 'SNHU', lms: 'brightspace', region: 'United States', scaleId: 'global-us-4' },
-  { id: 'wisconsin', name: 'University of Wisconsin System', shortName: 'UW System', lms: 'brightspace', region: 'United States', scaleId: 'global-us-4' },
-  { id: 'suny', name: 'State University of New York (SUNY)', shortName: 'SUNY', lms: 'brightspace', region: 'United States', scaleId: 'global-us-4' },
-  { id: 'carleton', name: 'Carleton University', shortName: 'Carleton', lms: 'brightspace', region: 'Canada', scaleId: 'global-canada-4' },
-  { id: 'ulimerick', name: 'University of Limerick', shortName: 'UL', lms: 'brightspace', region: 'Ireland / EU', scaleId: 'global-europe-ects' },
-  { id: 'bentley', name: 'Bentley University', shortName: 'Bentley', lms: 'brightspace', region: 'United States', scaleId: 'global-us-4' }
+  { id: 'waterloo', name: 'University of Waterloo', shortName: 'Waterloo', lms: 'brightspace', region: 'Canada', scaleId: 'global-canada-4' }
 ];
 
 /** "A 90+ · B+ 85+ · ... · F below 60", for the GPA card. */

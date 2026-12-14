@@ -57,6 +57,7 @@ public class SettingsForm : Form
 
     private ComboBox _cboPosition = null!;
     private ComboBox _cboMaxTasks = null!;
+    private ComboBox _cboHiddenDeadlines = null!;
     private TrackBar _trackBlur = null!;
     private Label _lblBlurValue = null!;
     private TrackBar _trackTransparency = null!;
@@ -83,6 +84,7 @@ public class SettingsForm : Form
     private List<CourseItem> _cachedCourses = new();
     private StudentProfile? _cachedProfile;
     private WidgetStyleConfig? _cachedWidgetConfig;
+    private SharedPreferencesConfig? _cachedPreferences;
     private bool _cachedIsOffline;
     private bool _hasFetchedPreviewData;
     private int _previewRenderVersion;
@@ -275,7 +277,7 @@ public class SettingsForm : Form
         _leftStack.Controls.Add(_grpTargets);
 
         // 3. Card Customization Group
-        _grpStyle = CreateCardGroup("WIDGET CUSTOMIZATION", 220);
+        _grpStyle = CreateCardGroup("WIDGET CUSTOMIZATION", 274);
 
         var lblPos = new Label { Text = "Screen Position:", Location = new Point(14, 38), AutoSize = true, ForeColor = TextMuted };
         _cboPosition = new ComboBox
@@ -341,11 +343,30 @@ public class SettingsForm : Form
             TriggerPreviewUpdate();
         };
 
+        var lblHidden = new Label { Text = "Hidden Deadlines:", Location = new Point(14, 224), AutoSize = true, ForeColor = TextMuted };
+        _cboHiddenDeadlines = new ComboBox
+        {
+            Location = new Point(14, 242),
+            Width = 430,
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            BackColor = BgColor,
+            ForeColor = TextMain,
+            FlatStyle = FlatStyle.Flat
+        };
+        _cboHiddenDeadlines.Items.AddRange(new object[]
+        {
+            "Follow Courseboarder setting",
+            "Include hidden deadlines",
+            "Exclude hidden deadlines"
+        });
+        _cboHiddenDeadlines.SelectedIndexChanged += (s, e) => TriggerPreviewUpdate();
+
         _grpStyle.Controls.AddRange(new Control[]
         {
             lblPos, _cboPosition, _lblTasksHeader, _cboMaxTasks,
             lblBlur, _lblBlurValue, _trackBlur,
-            lblTrans, _lblTransparencyValue, _trackTransparency
+            lblTrans, _lblTransparencyValue, _trackTransparency,
+            lblHidden, _cboHiddenDeadlines
         });
         _leftStack.Controls.Add(_grpStyle);
 
@@ -545,6 +566,7 @@ public class SettingsForm : Form
                 _cboMaxTasks.Width = Math.Max(130, cardW - 14 - _cboMaxTasks.Left);
                 _trackBlur.Width = Math.Max(180, cardW - 28);
                 _trackTransparency.Width = Math.Max(180, cardW - 28);
+                _cboHiddenDeadlines.Width = Math.Max(180, cardW - 28);
 
                 // 4. Wallpaper Card
                 _btnBrowseWallpaper.Left = cardW - 14 - _btnBrowseWallpaper.Width;
@@ -705,6 +727,13 @@ public class SettingsForm : Form
         _trackTransparency.Value = Math.Clamp(_config.GlassTransparency, _trackTransparency.Minimum, _trackTransparency.Maximum);
         _lblTransparencyValue.Text = $"{_trackTransparency.Value}%";
 
+        _cboHiddenDeadlines.SelectedIndex = _config.ShowHiddenInWidgets switch
+        {
+            true => 1,
+            false => 2,
+            null => 0
+        };
+
         if (!string.IsNullOrWhiteSpace(_config.WallpaperPath) && File.Exists(_config.WallpaperPath))
         {
             _rbCustomWallpaper.Checked = true;
@@ -761,7 +790,13 @@ public class SettingsForm : Form
                 BlurRadius = _trackBlur.Value,
                 GlassTransparency = _trackTransparency.Value,
                 WallpaperPath = _rbCustomWallpaper.Checked ? _txtCustomWallpaper.Text.Trim() : "",
-                ShowLocation = true
+                ShowLocation = true,
+                ShowHiddenInWidgets = _cboHiddenDeadlines.SelectedIndex switch
+                {
+                    1 => true,
+                    2 => false,
+                    _ => null
+                }
             };
 
             if (!_hasFetchedPreviewData)
@@ -772,6 +807,7 @@ public class SettingsForm : Form
                 _cachedCourses = fetched.Courses;
                 _cachedProfile = fetched.Profile;
                 _cachedWidgetConfig = fetched.WidgetConfig;
+                _cachedPreferences = fetched.Preferences;
                 _cachedIsOffline = fetched.IsOffline;
                 _hasFetchedPreviewData = true;
             }
@@ -786,6 +822,7 @@ public class SettingsForm : Form
             var coursesSnapshot = new List<CourseItem>(_cachedCourses);
             var profileSnapshot = _cachedProfile;
             var styleSnapshot = _cachedWidgetConfig;
+            bool includeHiddenSnapshot = SyncEngine.ResolveIncludeHidden(previewConfig, _cachedPreferences);
             bool offlineSnapshot = _cachedIsOffline;
 
             var scaled = await Task.Run(() =>
@@ -799,7 +836,8 @@ public class SettingsForm : Form
                     1080,
                     offlineSnapshot,
                     profileSnapshot,
-                    styleSnapshot
+                    styleSnapshot,
+                    includeHiddenSnapshot
                 );
                 return new Bitmap(fullBitmap, boxW, boxH);
             });
@@ -867,6 +905,7 @@ public class SettingsForm : Form
             _cachedCourses = fetched.Courses;
             _cachedProfile = fetched.Profile;
             _cachedWidgetConfig = fetched.WidgetConfig;
+            _cachedPreferences = fetched.Preferences;
             _cachedIsOffline = fetched.IsOffline;
             _hasFetchedPreviewData = true;
             int taskCount = _cachedTasks.Count;
@@ -950,6 +989,12 @@ public class SettingsForm : Form
             _config.MaxTasks = _cboMaxTasks.SelectedIndex + 1;
             _config.BlurRadius = _trackBlur.Value;
             _config.GlassTransparency = _trackTransparency.Value;
+            _config.ShowHiddenInWidgets = _cboHiddenDeadlines.SelectedIndex switch
+            {
+                1 => true,
+                2 => false,
+                _ => null
+            };
             _config.WallpaperPath = _rbCustomWallpaper.Checked ? _txtCustomWallpaper.Text.Trim() : "";
             _config.PollIntervalMinutes = _cboInterval.SelectedIndex switch
             {
