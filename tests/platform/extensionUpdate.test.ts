@@ -289,7 +289,7 @@ describe('Extension automatic updates', () => {
     expect(csproj).toContain(`<InformationalVersion>${pkg.version}</InformationalVersion>`);
 
     const updater = read('widgets/windows/SelfUpdater.cs');
-    expect(updater).toContain('https://api.github.com/repos/yvs1n/blackboarder-extension/releases/latest');
+    expect(updater).toContain('https://api.github.com/repos/yvs1n/courseboarder-extension/releases/latest');
     expect(updater).toContain('BlackboarderWidget.exe');
     expect(updater).toContain('CleanupStaleUpdateFiles');
   });

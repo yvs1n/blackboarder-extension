@@ -24,7 +24,7 @@ public record UpdateApplyResult(
 
 public static class SelfUpdater
 {
-    private const string LatestReleaseApi = "https://api.github.com/repos/yvs1n/blackboarder-extension/releases/latest";
+    private const string LatestReleaseApi = "https://api.github.com/repos/yvs1n/courseboarder-extension/releases/latest";
     private const string AssetName = "BlackboarderWidget.exe";
 
     private static readonly HttpClient Http = CreateHttpClient();

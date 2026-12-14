@@ -211,7 +211,7 @@ export function buildElementDebugReport(target: HTMLElement, ctx: DebugReportCon
   }
 
   return redactSecrets(
-    `### Blackboarder Debug Stick Report (v${BUILD_INFO.version} · ${channel})\n\`\`\`json\n${JSON.stringify(payload, null, 2)}\n\`\`\``
+    `### Courseboarder Debug Stick Report (v${BUILD_INFO.version} · ${channel})\n\`\`\`json\n${JSON.stringify(payload, null, 2)}\n\`\`\``
   );
 }
 

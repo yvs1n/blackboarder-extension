@@ -6,7 +6,7 @@ import { deduplicateTaskList } from '../utils/tasks/taskMerge';
 import { GRADEBOOK_REPORT_KEY } from '../utils/marks/gradebook';
 import { repairTaskWeightsAndRooms } from '../utils/tasks/taskRepair';
 import { mergeStreamAndCourseAnnouncements } from '../utils/tasks/announcementMerge';
-import { startCourseColorPainter, discoveredCoursesWithColors } from './courseColorPainter';
+import { startCourseColorPainter } from './courseColorPainter';
 import { startActivityFilter } from './activityFilter';
 import { startStudentProfileBadge } from './studentProfileBadge';
 import { extractStudentFromBlackboardPage } from './studentProfileExtractor';
@@ -19,7 +19,12 @@ import { isTranscriptPage, parseTranscriptFromDoc } from '../core/transcriptPars
 import { mergeCloudPayments } from '../core/payments';
 import { getLocalTombstones, setStorageTombstones } from '../utils/storage/tombstones';
 import { ExamRefreshResult, examRefreshNote } from '../utils/tasks/examRefreshNote';
-import { fetchCourseAnnouncements, isGenericPlaceholderName, readBlackboardApi } from '../scan/blackboardApi';
+import { fetchCourseAnnouncements, isGenericPlaceholderName } from '../scan/blackboardApi';
+import { resolveLmsAdapter, resolveLmsAdapterWithDefault } from '../adapters/registry';
+import { syncLoadedRecipesToRegistry } from '../adapters/recipeAdapter';
+import { getSiteRecipeForOrigin } from '../adapters/recipes';
+import { extractDomRecipeData } from '../adapters/domLearner';
+import { initLearnObserver } from './learnObserver';
 import { runScanPipeline, emptyCheckpoint } from '../scan/scanPipeline';
 import { claimAutoScan } from '../scan/autoScan';
 import { isHostAutoScanDisabled } from '../core/adminBroadcasts';
@@ -169,7 +174,7 @@ async function runExamScheduleScan(run: ScanRun, waitMs?: number): Promise<{ fou
   if (examTasks.length === 0) {
     lastTabScanResult = { ok: true, newCount: 0, message: 'No exam schedule rows found on this page.' };
     if (run.interactive) {
-      showSidekickToast('Blackboarder', 'No exam rows found on this page yet. Wait for the table to load and try again.');
+      showSidekickToast('Courseboarder', 'No exam rows found on this page yet. Wait for the table to load and try again.');
       run.reported = true;
       await setScanStatus({ state: 'done', message: 'No exam schedule rows found on this page.', newCount: 0 });
     }
@@ -307,7 +312,7 @@ async function runBlackboardScan(run: ScanRun) {
     } else {
       console.info('[Blackboarder] Extension was reloaded; refresh this tab to reconnect.');
     }
-    lastTabScanResult = { ok: false, newCount: 0, message: 'Blackboarder was reloaded. Refresh the Blackboard tab and try again.' };
+    lastTabScanResult = { ok: false, newCount: 0, message: 'Courseboarder was reloaded. Refresh the portal tab and try again.' };
     return;
   }
 
@@ -327,72 +332,102 @@ async function runBlackboardScan(run: ScanRun) {
   }
 
   try {
+    await syncLoadedRecipesToRegistry().catch(() => {});
     const checkpoint = fullRescan ? emptyCheckpoint() : await getLastScanCheckpoint();
     const knownDirectIds = new Set(checkpoint.processedDirectTaskIds);
     const knownAnnIds = new Set(checkpoint.processedAnnouncementIds);
     const knownKeys = new Set(checkpoint.processedAnnouncementKeys || []);
 
-    const domDirectTasks = scrapeUltraStreamDueItems(fullRescan ? undefined : knownDirectIds);
-    const domSubmissionUpdates = scrapeStreamSubmissionsAndGrades();
-    const page = collectPageCourses();
-    const lookup = startCourseLookup(page);
+    const adapter = resolveLmsAdapterWithDefault(window.location.origin, window.location.href, document);
+    const isBb = adapter.id === 'blackboard';
+
+    const domDirectTasks = isBb ? scrapeUltraStreamDueItems(fullRescan ? undefined : knownDirectIds) : [];
+    const domSubmissionUpdates = isBb ? scrapeStreamSubmissionsAndGrades() : [];
+    const page = isBb ? collectPageCourses() : { courses: new Map(), skipped: new Set<string>() };
+    const lookup = isBb ? startCourseLookup(page) : null;
 
     if (run.signal?.aborted) return;
-    const [api, domAnnouncements] = await Promise.all([
-      readBlackboardApi(tabFetch, {
+    const [snap, domAnnouncements] = await Promise.all([
+      adapter.scanHttp({
         origin: window.location.origin,
+        fetchFn: tabFetch,
         pageCourses: page.courses,
         pageSkipped: page.skipped,
-        enrolled: lookup.enrolled,
+        enrolled: lookup?.enrolled,
         signal: run.signal
       }),
-      scrapeAnnouncements(fullRescan ? undefined : knownAnnIds, fullRescan ? undefined : knownKeys, lookup.resolve)
+      isBb && lookup
+        ? scrapeAnnouncements(fullRescan ? undefined : knownAnnIds, fullRescan ? undefined : knownKeys, lookup.resolve)
+        : Promise.resolve([])
     ]);
     if (run.signal?.aborted) return;
-    const { sources } = api;
+
+    let recipeDomCourses: Array<{ courseName: string; courseCode?: string }> = [];
+    let recipeDomTasks: DeadlineTask[] = [];
+    let recipeDomUpdates: typeof snap.submissionUpdates = [];
+    if (!isBb) {
+      const recipe = await getSiteRecipeForOrigin(window.location.origin).catch(() => null);
+      if (recipe && (recipe.kind === 'dom' || recipe.kind === 'hybrid')) {
+        const extractedDom = extractDomRecipeData(document, window.location.pathname, recipe);
+        recipeDomCourses = extractedDom.courses.map(c => ({ courseName: c.name, courseCode: c.code }));
+        recipeDomTasks = extractedDom.directTasks;
+        recipeDomUpdates = extractedDom.submissionUpdates;
+      }
+    }
+
+    const { sources } = snap;
     lastGradebookRead = {
       signedIn: sources.session === 'ok',
       expired: sources.session === 'expired',
-      courses: api.courseIds.length,
+      courses: snap.courseIds.length,
       coursesRead: sources.gradebook.ok,
-      skipped: api.skippedGrades
+      skipped: snap.skippedGrades
     };
     if (lastGradebookRead.signedIn || lastGradebookRead.expired) saveSessionStatus(lastGradebookRead.expired);
     if (lastGradebookRead.signedIn) {
       try {
-        chrome.storage.local.set({ [GRADEBOOK_REPORT_KEY]: { readAt: new Date().toISOString(), rows: api.gradebookReport } });
+        chrome.storage.local.set({ [GRADEBOOK_REPORT_KEY]: { readAt: new Date().toISOString(), rows: snap.gradebookReport } });
       } catch {}
-      logCourseAnnouncementRead(domAnnouncements.length, api.courseAnnouncements.length, api.courseIds, sources.announcements.failedCourseIds);
+      logCourseAnnouncementRead(domAnnouncements.length, snap.courseAnnouncements.length, snap.courseIds, sources.announcements.failedCourseIds);
     }
-    const domProfile = extractStudentFromBlackboardPage(document);
-    const combinedProfile = api.userProfile
+    const domProfile = isBb ? extractStudentFromBlackboardPage(document) : null;
+    const combinedProfile = snap.userProfile
       ? {
           ...domProfile,
-          ...api.userProfile,
-          studentName: (api.userProfile.studentName && !isGenericPlaceholderName(api.userProfile.studentName))
-            ? api.userProfile.studentName
-            : (domProfile?.studentName || api.userProfile.studentName)
+          ...snap.userProfile,
+          studentName: (snap.userProfile.studentName && !isGenericPlaceholderName(snap.userProfile.studentName))
+            ? snap.userProfile.studentName
+            : (domProfile?.studentName || snap.userProfile.studentName)
         }
       : domProfile;
     saveStudentProfileIfFound(combinedProfile);
 
-    const tabAnnouncements = mergeStreamAndCourseAnnouncements(domAnnouncements, api.courseAnnouncements, scrapeOpenDrawerAnnouncement());
+    const tabAnnouncements = isBb
+      ? mergeStreamAndCourseAnnouncements(domAnnouncements, snap.courseAnnouncements, scrapeOpenDrawerAnnouncement())
+      : snap.courseAnnouncements;
 
-    await autoRegisterDiscoveredCourses(await discoveredCoursesWithColors(getBlackboardJson)).catch(() => {});
+    if (snap.discoveredCourses && snap.discoveredCourses.length > 0) {
+      await autoRegisterDiscoveredCourses(snap.discoveredCourses).catch(() => {});
+    }
+    if (recipeDomCourses.length > 0) {
+      await autoRegisterDiscoveredCourses(recipeDomCourses).catch(() => {});
+    }
 
     const pageCourseFallback = Array.from(page.courses.values())[0];
-    const domGradesUpdates = scrapeUltraGradesPage(
-      document,
-      pageCourseFallback ? { courseName: pageCourseFallback.name, courseCode: pageCourseFallback.code } : undefined
-    );
+    const domGradesUpdates = isBb
+      ? scrapeUltraGradesPage(
+          document,
+          pageCourseFallback ? { courseName: pageCourseFallback.name, courseCode: pageCourseFallback.code } : undefined
+        )
+      : [];
 
     if (run.signal?.aborted) return;
     const result = await runScanPipeline({
-      streamAnnouncements: api.stream.announcements,
+      streamAnnouncements: snap.streamAnnouncements,
       courseAnnouncements: tabAnnouncements,
-      directTasks: [...domDirectTasks, ...api.stream.directTasks],
-      submissionUpdates: [...domSubmissionUpdates, ...domGradesUpdates, ...api.stream.submissionUpdates, ...api.gradebookUpdates],
-      discoveredCourses: scrapeEnrolledCourses(),
+      directTasks: [...domDirectTasks, ...snap.directTasks, ...recipeDomTasks],
+      submissionUpdates: [...domSubmissionUpdates, ...domGradesUpdates, ...snap.submissionUpdates, ...recipeDomUpdates],
+      discoveredCourses: isBb ? scrapeEnrolledCourses() : recipeDomCourses,
       gradebook: {
         expired: lastGradebookRead.expired,
         courses: lastGradebookRead.courses,
@@ -403,6 +438,7 @@ async function runBlackboardScan(run: ScanRun) {
       checkpoint,
       fullRescan,
       isInteractive: () => run.interactive,
+      lmsName: adapter.name,
       signal: run.signal
     });
     if (run.signal?.aborted) return;
@@ -439,7 +475,7 @@ async function runBlackboardScan(run: ScanRun) {
       teardownOrphanedContentScript();
       console.info('[Blackboarder] Extension was reloaded; refresh this tab to reconnect.');
       if (run.interactive) showExtensionReloadToast();
-      lastTabScanResult = { ok: false, newCount: 0, message: 'Blackboarder was reloaded. Refresh the Blackboard tab and try again.' };
+      lastTabScanResult = { ok: false, newCount: 0, message: 'Courseboarder was reloaded. Refresh the portal tab and try again.' };
       return;
     }
     console.error('Error during Blackboard scan:', error);
@@ -456,6 +492,7 @@ function isBlackboardSite(): boolean {
   if (isExamSchedulePage(window.location, document)) return true;
   if (isFinancePortalPage(window.location, document)) return true;
   if (isTranscriptPage(window.location, document)) return true;
+  if (resolveLmsAdapter(window.location.origin, window.location.href, document)) return true;
   const host = window.location.hostname.toLowerCase();
   if ((!host.includes('blackboarder') && host.includes('blackboard')) || host.startsWith('learn.') || host.startsWith('ilearn.') || host.startsWith('elearning.') || host.startsWith('bb.')) {
     return true;
@@ -467,10 +504,14 @@ function isBlackboardSite(): boolean {
   return false;
 }
 
-function init() {
+async function init() {
+  initLearnObserver();
   if ((window as any).__BBS_SCRAPER_INITIALIZED__) return;
   (window as any).__BBS_SCRAPER_INITIALIZED__ = true;
+  await syncLoadedRecipesToRegistry().catch(() => {});
   if (!isBlackboardSite()) return;
+  const activeAdapter = resolveLmsAdapter(window.location.origin, window.location.href, document);
+  const isBbDom = !activeAdapter || activeAdapter.id === 'blackboard';
   const onExamPage = isExamSchedulePage(window.location, document);
   const onFinancePage = isFinancePortalPage(window.location, document);
 
@@ -515,7 +556,7 @@ function init() {
       }, () => {
         showSidekickToast(
           'Transcript Ready for Confirmation',
-          `Found <strong>${entries.length}</strong> grade${entries.length === 1 ? '' : 's'}. Open Blackboarder -> Marks -> Import Transcript to review & confirm before saving.`,
+          `Found <strong>${entries.length}</strong> grade${entries.length === 1 ? '' : 's'}. Open Courseboarder -> Marks -> Import Transcript to review & confirm before saving.`,
           entries.length
         );
       });
@@ -546,7 +587,7 @@ function init() {
     });
   });
 
-  if (!onExamPage && !onFinancePage) {
+  if (!onExamPage && !onFinancePage && isBbDom) {
     startCourseColorPainter(getBlackboardJson);
     startActivityFilter(getBlackboardJson);
     startStudentProfileBadge();

@@ -9,9 +9,11 @@ import {
 } from '../../core/adminBroadcasts';
 import { profileUniversity } from '../../core/studentProfile';
 import {
+  ADMIN_USER_COHORT_KEY,
   dismissAdminAnnouncement,
   getCachedAdminState,
   getDismissedAdminIds,
+  isLegacyExtensionUser,
   syncAdminState
 } from '../../utils/extension/adminSync';
 import { getProfile } from '../../utils/storage/profile';
@@ -20,6 +22,9 @@ import { popupState } from './state';
 let lastRenderedSnapshot: PublicAdminSnapshot | null = null;
 let lastDismissed: string[] = [];
 let lastUniversityId = '';
+let lastIsLegacyUser = false;
+
+export { ADMIN_USER_COHORT_KEY };
 
 function createTextEl(tag: string, className: string, text: string): HTMLElement {
   const el = document.createElement(tag);
@@ -76,7 +81,8 @@ export function renderAdminBanners(): void {
     {
       surface: 'extension',
       version: BUILD_INFO.version,
-      universityId: lastUniversityId
+      universityId: lastUniversityId,
+      isLegacyUser: lastIsLegacyUser
     },
     lastDismissed
   );
@@ -135,13 +141,15 @@ export function renderAdminBanners(): void {
 
 export async function initAdminBanners(): Promise<void> {
   try {
-    const [cached, dismissed, profile] = await Promise.all([
+    const [cached, dismissed, profile, isLegacy] = await Promise.all([
       getCachedAdminState(),
       getDismissedAdminIds(),
-      getProfile().catch(() => null)
+      getProfile().catch(() => null),
+      isLegacyExtensionUser().catch(() => false)
     ]);
     lastDismissed = dismissed;
     lastUniversityId = profile ? profileUniversity(profile).id : '';
+    lastIsLegacyUser = isLegacy;
     if (cached?.snapshot) {
       lastRenderedSnapshot = cached.snapshot;
       renderAdminBanners();

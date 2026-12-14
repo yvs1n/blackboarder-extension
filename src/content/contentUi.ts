@@ -25,7 +25,7 @@ export function teardownOrphanedContentScript(): void {
 export function showExtensionReloadToast(): void {
   showSidekickToast(
     'Extension Updated',
-    'Blackboarder was reloaded or updated. Please refresh this page (press F5 or Reload) to reconnect.',
+    'Courseboarder was reloaded or updated. Please refresh this page (press F5 or Reload) to reconnect.',
     0
   );
 }
@@ -63,7 +63,7 @@ export function showSidekickToast(
     <div class="bbs-toast-body">${message}</div>
     ${taskCount > 0 ? `
       <div class="bbs-toast-actions">
-        <button type="button" class="bbs-toast-btn-primary" id="bbs-toast-view">Open Blackboarder</button>
+        <button type="button" class="bbs-toast-btn-primary" id="bbs-toast-view">Open Courseboarder</button>
       </div>
     ` : ''}
     <div class="bbs-toast-progress">
@@ -154,7 +154,7 @@ export function injectFloatingButton(onScanClick: () => void): void {
       callout.className = 'bbs-first-visit-callout';
       callout.innerHTML = `
         <div class="bbs-callout-header">
-          <span style="font-weight: 700; font-size: 11.5px;">Blackboarder Ready</span>
+          <span style="font-weight: 700; font-size: 11.5px;">Courseboarder Ready</span>
           <button type="button" class="bbs-callout-close" aria-label="Dismiss">✕</button>
         </div>
         <div style="font-size: 11px; margin: 4px 0 8px; line-height: 1.4; color: inherit; opacity: 0.85;">

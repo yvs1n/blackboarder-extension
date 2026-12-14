@@ -132,6 +132,73 @@ const HALF_STEP_UOS_POSTGRAD: GradeRow[] = [
 const pgScaleFrom = (scale: GradeRow[], minPass = 70): GradeRow[] =>
   scale.filter(g => g.min >= minPass || g.min === 0);
 
+/** Standard US 4.0 +/- scale (4.0 A from 93%, D pass from 60%). */
+const US_STANDARD_SCALE: GradeRow[] = [
+  { letter: 'A', min: 93, points: 4.0 },
+  { letter: 'A-', min: 90, points: 3.7 },
+  { letter: 'B+', min: 87, points: 3.3 },
+  { letter: 'B', min: 83, points: 3.0 },
+  { letter: 'B-', min: 80, points: 2.7 },
+  { letter: 'C+', min: 77, points: 2.3 },
+  { letter: 'C', min: 73, points: 2.0 },
+  { letter: 'C-', min: 70, points: 1.7 },
+  { letter: 'D+', min: 67, points: 1.3 },
+  { letter: 'D', min: 60, points: 1.0 },
+  { letter: 'F', min: 0, points: 0 }
+];
+
+/** Ontario / Canadian university 4.0 scale (50% minimum pass). */
+const CANADA_ONTARIO_SCALE: GradeRow[] = [
+  { letter: 'A+', min: 90, points: 4.0 },
+  { letter: 'A', min: 85, points: 3.9 },
+  { letter: 'A-', min: 80, points: 3.7 },
+  { letter: 'B+', min: 77, points: 3.3 },
+  { letter: 'B', min: 73, points: 3.0 },
+  { letter: 'B-', min: 70, points: 2.7 },
+  { letter: 'C+', min: 67, points: 2.3 },
+  { letter: 'C', min: 63, points: 2.0 },
+  { letter: 'C-', min: 60, points: 1.7 },
+  { letter: 'D+', min: 57, points: 1.3 },
+  { letter: 'D', min: 53, points: 1.0 },
+  { letter: 'D-', min: 50, points: 0.7 },
+  { letter: 'F', min: 0, points: 0 }
+];
+
+/** UK Honours degree bands mapped onto 4.0 GPA equivalents. */
+const UK_HONOURS_SCALE: GradeRow[] = [
+  { letter: '1st', min: 70, points: 4.0 },
+  { letter: '2:1', min: 60, points: 3.5 },
+  { letter: '2:2', min: 50, points: 3.0 },
+  { letter: '3rd', min: 40, points: 2.0 },
+  { letter: 'F', min: 0, points: 0 }
+];
+
+const UK_POSTGRAD_SCALE: GradeRow[] = [
+  { letter: 'Dist', min: 70, points: 4.0 },
+  { letter: 'Mrt', min: 60, points: 3.5 },
+  { letter: 'Pass', min: 50, points: 3.0 },
+  { letter: 'F', min: 0, points: 0 }
+];
+
+/** European ECTS A-F bands mapped onto 4.0 GPA equivalents. */
+const ECTS_SCALE: GradeRow[] = [
+  { letter: 'A', min: 90, points: 4.0 },
+  { letter: 'B', min: 80, points: 3.5 },
+  { letter: 'C', min: 70, points: 3.0 },
+  { letter: 'D', min: 60, points: 2.0 },
+  { letter: 'E', min: 50, points: 1.0 },
+  { letter: 'F', min: 0, points: 0 }
+];
+
+/** Australian university bands (HD-P) mapped onto 4.0 GPA equivalents. */
+const AUSTRALIA_SCALE: GradeRow[] = [
+  { letter: 'HD', min: 85, points: 4.0 },
+  { letter: 'D', min: 75, points: 3.5 },
+  { letter: 'C', min: 65, points: 3.0 },
+  { letter: 'P', min: 50, points: 2.0 },
+  { letter: 'F', min: 0, points: 0 }
+];
+
 export const GENERIC_UNIVERSITY_ID = 'other';
 
 export const UNIVERSITY_PRESETS: UniversityPreset[] = [
@@ -257,10 +324,80 @@ export const UNIVERSITY_PRESETS: UniversityPreset[] = [
   }
 ];
 
+/** Regional & international grading scale presets selectable in Settings and Onboarding. */
+export const GLOBAL_SCALE_PRESETS: UniversityPreset[] = [
+  {
+    id: 'global-us-4',
+    name: 'United States / North America (4.0 Standard)',
+    shortName: 'US 4.0',
+    domains: [],
+    gradeScale: US_STANDARD_SCALE,
+    postgraduateScale: pgScaleFrom(US_STANDARD_SCALE),
+    cutoffsFromSyllabus: true,
+    lowestPass: 'D',
+    postgraduateLowestPass: 'C',
+    timeZone: 'America/New_York'
+  },
+  {
+    id: 'global-canada-4',
+    name: 'Canada (Ontario / 4.0 Scale)',
+    shortName: 'CA 4.0',
+    domains: [],
+    gradeScale: CANADA_ONTARIO_SCALE,
+    postgraduateScale: pgScaleFrom(CANADA_ONTARIO_SCALE),
+    cutoffsFromSyllabus: true,
+    lowestPass: 'D-',
+    postgraduateLowestPass: 'B-',
+    timeZone: 'America/Toronto'
+  },
+  {
+    id: 'global-uk-honours',
+    name: 'United Kingdom (Honours -> 4.0 Eq.)',
+    shortName: 'UK',
+    domains: [],
+    gradeScale: UK_HONOURS_SCALE,
+    postgraduateScale: UK_POSTGRAD_SCALE,
+    cutoffsFromSyllabus: true,
+    lowestPass: '3rd',
+    postgraduateLowestPass: 'Pass',
+    timeZone: 'Europe/London'
+  },
+  {
+    id: 'global-europe-ects',
+    name: 'Europe (ECTS A-F -> 4.0 Eq.)',
+    shortName: 'ECTS',
+    domains: [],
+    gradeScale: ECTS_SCALE,
+    postgraduateScale: pgScaleFrom(ECTS_SCALE),
+    cutoffsFromSyllabus: true,
+    lowestPass: 'E',
+    postgraduateLowestPass: 'C',
+    timeZone: 'Europe/Berlin'
+  },
+  {
+    id: 'global-australia-4',
+    name: 'Australia (HD-P -> 4.0 Eq.)',
+    shortName: 'AU',
+    domains: [],
+    gradeScale: AUSTRALIA_SCALE,
+    postgraduateScale: pgScaleFrom(AUSTRALIA_SCALE, 50),
+    cutoffsFromSyllabus: true,
+    lowestPass: 'P',
+    postgraduateLowestPass: 'P',
+    timeZone: 'Australia/Sydney'
+  }
+];
+
+export const ALL_UNIVERSITY_AND_SCALE_PRESETS: UniversityPreset[] = [
+  ...UNIVERSITY_PRESETS.filter(u => u.id !== GENERIC_UNIVERSITY_ID),
+  ...GLOBAL_SCALE_PRESETS,
+  ...UNIVERSITY_PRESETS.filter(u => u.id === GENERIC_UNIVERSITY_ID)
+];
+
 export const DEFAULT_UNIVERSITY_ID = 'uos';
 
 export function getUniversity(id?: string | null): UniversityPreset {
-  return UNIVERSITY_PRESETS.find(u => u.id === id)
+  return ALL_UNIVERSITY_AND_SCALE_PRESETS.find(u => u.id === id)
     || UNIVERSITY_PRESETS.find(u => u.id === GENERIC_UNIVERSITY_ID)!;
 }
 

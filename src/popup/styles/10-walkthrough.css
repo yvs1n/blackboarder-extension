@@ -96,13 +96,13 @@
 
 .walkthrough-step-btn.active .wt-step-num {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--on-accent);
   border-color: var(--primary);
 }
 
 .walkthrough-step-btn.completed .wt-step-num {
   background: var(--text-muted);
-  color: #ffffff;
+  color: var(--bg);
   border-color: var(--text-muted);
 }
 

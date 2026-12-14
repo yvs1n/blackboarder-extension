@@ -13,6 +13,7 @@ import { purgeSyntheticGradebookTasks } from '../../utils/marks/gradebook';
 import { compareTasksByTime } from '../../utils/tasks/calendar';
 import { SEMESTERS_STORAGE_KEY } from '../../utils/storage/semestersStorage';
 import { getProfile } from '../../utils/storage/profile';
+import { getSiteRecipes, getSiteRecipesUpdatedAt } from '../../adapters/recipes';
 import {
   generateUniqueSyncKey,
   getCachedCoursesSync,
@@ -65,8 +66,17 @@ export function updateBrandBadge(): void {
   const badge = document.querySelector<HTMLElement>('.brand-badge');
   if (!badge) return;
   const cached = getCachedProfile();
+  if (!cached?.universityId || cached.universityId === 'other') {
+    badge.textContent = '';
+    badge.hidden = true;
+    badge.classList.add('hidden');
+    return;
+  }
   const uni = profileUniversity(cached);
-  badge.textContent = uni.shortName || 'UOS';
+  const label = (uni.shortName && uni.shortName !== 'Other') ? uni.shortName : '';
+  badge.textContent = label;
+  badge.hidden = !label;
+  badge.classList.toggle('hidden', !label);
 }
 
 export function renderAllViewsNow() {
@@ -271,7 +281,7 @@ export async function pullTasksFromFirebaseIfNewer(expectedGen: number = syncGen
         return popupState.currentTasks;
       }
       if (isLocalBackupEpochNewer(localEpoch, res.backupEpoch) && settings.syncKey) {
-        const [tasks, courses, quickLinks, tombstones, coursesUpdatedAt, quickLinksUpdatedAt, payments, paymentsUpdatedAt, semesters, semestersUpdatedAt, profile, preferences] = await Promise.all([
+        const [tasks, courses, quickLinks, tombstones, coursesUpdatedAt, quickLinksUpdatedAt, payments, paymentsUpdatedAt, semesters, semestersUpdatedAt, recipes, recipesUpdatedAt, profile, preferences] = await Promise.all([
           getTasks(),
           getUserCourses(),
           getQuickLinks(),
@@ -282,6 +292,8 @@ export async function pullTasksFromFirebaseIfNewer(expectedGen: number = syncGen
           getStoredPaymentsUpdatedAt().catch(() => null),
           getStoredSemesters().catch(() => []),
           getStoredSemestersUpdatedAt().catch(() => null),
+          getSiteRecipes().catch(() => []),
+          getSiteRecipesUpdatedAt().catch(() => ''),
           getProfile().catch(() => null),
           getLocalSharedPreferences().catch(() => undefined)
         ]);
@@ -297,6 +309,7 @@ export async function pullTasksFromFirebaseIfNewer(expectedGen: number = syncGen
           semestersUpdatedAt: semestersUpdatedAt || localEpoch,
           payments,
           paymentsUpdatedAt: paymentsUpdatedAt || localEpoch,
+          ...(recipes.length > 0 || recipesUpdatedAt ? { recipes, recipesUpdatedAt: recipesUpdatedAt || localEpoch } : {}),
           preferences,
           backupEpoch: localEpoch
         }, 'Chrome Extension (Backup Sync)', settings.syncKey).catch(() => {});

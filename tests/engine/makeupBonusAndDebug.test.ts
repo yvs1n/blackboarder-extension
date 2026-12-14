@@ -245,7 +245,7 @@ describe('Makeup Purge, Bonus Deduplication, Syllabus Quotas & Debug Stick (v1.8
       editingTaskId: null
     });
 
-    expect(report).toContain('Blackboarder Debug Stick Report');
+    expect(report).toContain('Courseboarder Debug Stick Report');
     expect(report).toContain('"id": "task_debug_1"');
     expect(report).toContain('"siblingCourseTasks"');
     expect(report).toContain('"title": "Quiz 1"');

@@ -10,6 +10,8 @@ import { paymentsAsDeadlineTasks } from '../core/payments';
 import { initAutoUpdate } from './autoUpdate';
 import { IS_STORE_BUILD } from '../utils/extension/storeBuild';
 import { registerExtraSiteScripts, getExtraSites, originPattern, EXTRA_SITES_KEY } from '../utils/extension/blackboardSites';
+import { SITE_RECIPES_KEY } from '../adapters/recipes';
+import { syncLoadedRecipesToRegistry } from '../adapters/recipeAdapter';
 import { dueClassReminders, nextClassReminderAt, classReminderText } from '../core/classSchedule';
 import { formatNotificationPayload } from '../utils/tasks/calendar';
 import { refreshExamSchedule } from './examRefresh';
@@ -21,6 +23,7 @@ import { getProfile } from '../utils/storage/profile';
 import { syncSidePanelBehaviorFromSettings } from '../utils/extension/sidePanel';
 import { profileUniversity } from '../core/studentProfile';
 import { normalizeUiLanguage } from '../core/i18n';
+import { startTabLearnSession, stopTabLearnSession } from './learnController';
 
 const ALARM_NAME = 'bbs_check_deadlines';
 const DEADLINE_ALARM_NAME = 'bbs_exact_deadline_reminder';
@@ -535,6 +538,16 @@ chrome.runtime.onInstalled.addListener((details) => {
   reinjectDarkModeIntoOpenBlackboardTabs();
   // A Chrome update keeps content scripts alive, so reload them only after our own install or update
   if (details?.reason === 'install' || details?.reason === 'update') reinjectScraperIntoOpenBlackboardTabs();
+  const prevVer = String(details?.previousVersion || '').trim();
+  if (details?.reason === 'update' && prevVer && /^1\./.test(prevVer)) {
+    chrome.storage.local.set({ bbs_user_cohort: 'legacy' }).catch(() => {});
+  } else if (details?.reason === 'install') {
+    chrome.storage.local.get(['bbs_user_cohort', 'bbs_settings']).then((s: any) => {
+      if (s?.bbs_user_cohort) return;
+      const key = String(s?.bbs_settings?.syncKey || '').trim().toUpperCase();
+      chrome.storage.local.set({ bbs_user_cohort: key.startsWith('BBS-') ? 'legacy' : 'v2' }).catch(() => {});
+    }).catch(() => {});
+  }
   const activateThenPull = (details?.reason === 'update'
     ? chrome.storage.local.get(['bbs_settings', CLOUD_ACTIVE_KEY]).then(async (s: any) => {
         if (s?.bbs_settings?.syncKey && s?.[CLOUD_ACTIVE_KEY] !== '1') {
@@ -577,6 +590,9 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   }
   if (areaName === 'local' && changes[EXTRA_SITES_KEY]) {
     registerExtraSiteScripts().catch(() => {});
+  }
+  if (areaName === 'local' && changes[SITE_RECIPES_KEY]) {
+    syncLoadedRecipesToRegistry().then(() => registerExtraSiteScripts()).catch(() => {});
   }
 });
 
@@ -709,6 +725,23 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     chrome.action.openPopup?.().catch(() => {});
     sendResponse({ ok: true });
     return true;
+  }
+  if (message.type === 'START_TAB_LEARN') {
+    const tabId = typeof message.tabId === 'number' ? message.tabId : undefined;
+    if (tabId === undefined) {
+      sendResponse({ ok: false, error: 'Missing active portal tab' });
+      return false;
+    }
+    startTabLearnSession(tabId, Boolean(message.reset))
+      .then(() => sendResponse({ ok: true }))
+      .catch(err => sendResponse({ ok: false, error: String(err) }));
+    return true;
+  }
+  if (message.type === 'STOP_TAB_LEARN') {
+    const tabId = typeof message.tabId === 'number' ? message.tabId : undefined;
+    stopTabLearnSession(tabId, Boolean(message.clear));
+    sendResponse({ ok: true });
+    return false;
   }
   return false;
 });

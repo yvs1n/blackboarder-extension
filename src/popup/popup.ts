@@ -101,6 +101,7 @@ import {
   refreshAiKeyLock,
   setupSettingsEvents,
 } from './modules/settingsView';
+import { initLmsWizardModal } from './modules/lmsWizardModal';
 import { dom, formatDateKey, popupActions, popupState } from './modules/state';
 import {
   applyTaskUpdateLocal,
@@ -338,6 +339,7 @@ async function initApp() {
   initExtensionUpdateSystem();
   initDebugStick();
   initCalibrationModal();
+  initLmsWizardModal();
   setupStorageAndSyncListeners();
 
   getScanStatus().then(status => {

@@ -1,18 +1,20 @@
 {
-  "version": "1.8.59",
-  "build": "0fbfe858bea2",
-  "commit": "b622e15f9ce03a6f75860dda962d51294a91f76a",
-  "shortCommit": "b622e15",
-  "timestamp": "2026-12-13T21:29:50.316Z",
-  "message": "Merge remote-tracking branch 'origin/main'",
+  "version": "2.0.0",
+  "build": "a825813ed8b8",
+  "commit": "41b61b0793798936a34b04a36b6dd8681fa58452",
+  "shortCommit": "41b61b0",
+  "timestamp": "2026-12-14T09:02:47.488Z",
+  "message": "perf(v1.8.59): add Cloudflare D1, CDN routes, edge caching, ETag sync and readable changelog",
   "changelog": [
-    "Faster Sync & Lighter Battery Usage: Conditional ETag (304) syncing, edge caching, and smarter background check intervals cut network traffic and battery drain."
+    "Meet Courseboarder (Universal LMS Support): Blackboarder is now Courseboarder! Works out of the box with Blackboard, Canvas, Moodle, and Brightspace, with zero changes required for existing students (your BBS- sync key, deadlines, courses, and grades keep working automatically).",
+    "Teach Any University Portal Wizard: On a custom or regional campus portal? Open Settings > Scanning > Launch Portal Learner to passively detect your courses, deadlines, grades, and announcements, confirm them once, and scan automatically every semester.",
+    "Global Grading Scale Presets: Added built-in US 4.0, Canada Ontario 4.0, UK Honours, Europe ECTS, and Australia HD-P scales alongside UAE universities, plus a cleaner Marks empty state and sharper Dark Mode modal contrast."
   ],
-  "repo": "yvs1n/blackboarder-extension",
+  "repo": "yvs1n/courseboarder-extension",
   "branch": "main",
   "files": [
-    "assets/popup-2XflPzR0.js",
-    "assets/popup-CeNZJSzE.css",
+    "assets/popup-CxeYh-0x.css",
+    "assets/popup-DUPJoV9C.js",
     "background.js",
     "blackboard-dark.css",
     "blackboard-dark.js",

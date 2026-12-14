@@ -7,11 +7,39 @@ import {
 } from '../../core/adminBroadcasts';
 import type { UiLanguage } from '../../types';
 
-export const ADMIN_FEED_URL = 'https://blackboarder.pages.dev/api/announcements';
+export const ADMIN_FEED_URL = 'https://courseboarder.pages.dev/api/announcements';
 export const ADMIN_CACHE_KEY = 'bbs_admin_state_cache';
 export const ADMIN_DISMISSED_KEY = 'bbs_admin_dismissed_ids';
 export const ADMIN_NOTIFIED_KEY = 'bbs_admin_notified_ids';
+export const ADMIN_USER_COHORT_KEY = 'bbs_user_cohort';
 export const ADMIN_SYNC_INTERVAL_MS = 60 * 60 * 1000;
+
+export async function isLegacyExtensionUser(): Promise<boolean> {
+  try {
+    const res = await chrome.storage.local.get([
+      ADMIN_USER_COHORT_KEY,
+      'bbs_settings',
+      'bbs_just_updated_from'
+    ]);
+    const syncKey = String((res?.bbs_settings as { syncKey?: string } | undefined)?.syncKey || '').trim().toUpperCase();
+    if (syncKey.startsWith('BBS-')) {
+      if (res?.[ADMIN_USER_COHORT_KEY] !== 'legacy') {
+        await chrome.storage.local.set({ [ADMIN_USER_COHORT_KEY]: 'legacy' }).catch(() => {});
+      }
+      return true;
+    }
+    if (res?.[ADMIN_USER_COHORT_KEY] === 'legacy') return true;
+    if (res?.[ADMIN_USER_COHORT_KEY] === 'v2') return false;
+    const prevBuild = typeof localStorage !== 'undefined' ? localStorage.getItem('bbs_last_seen_build') : null;
+    const prevUpdatedVer = String((res?.bbs_just_updated_from as { fromVersion?: string } | undefined)?.fromVersion || '').trim();
+    const isPreV2Update = Boolean(prevUpdatedVer && /^1\./.test(prevUpdatedVer));
+    if (isPreV2Update || (prevBuild && prevBuild !== BUILD_INFO.build)) {
+      await chrome.storage.local.set({ [ADMIN_USER_COHORT_KEY]: 'legacy' }).catch(() => {});
+      return true;
+    }
+  } catch {}
+  return false;
+}
 
 export interface CachedAdminState {
   fetchedAt: number;
@@ -83,16 +111,20 @@ export async function syncAdminState(force = false): Promise<PublicAdminSnapshot
 
 export async function notifyPendingAdminAnnouncements(
   snapshot: PublicAdminSnapshot | null,
-  options: { lang?: UiLanguage; universityId?: string } = {}
+  options: { lang?: UiLanguage; universityId?: string; isLegacyUser?: boolean } = {}
 ): Promise<AdminAnnouncement[]> {
   if (!snapshot || typeof chrome === 'undefined' || !chrome.notifications?.create) return [];
-  const dismissed = await getDismissedAdminIds();
+  const [dismissed, detectedLegacy] = await Promise.all([
+    getDismissedAdminIds(),
+    options.isLegacyUser !== undefined ? Promise.resolve(options.isLegacyUser) : isLegacyExtensionUser()
+  ]);
   const visible = filterVisibleAnnouncements(
     snapshot,
     {
       surface: 'extension',
       version: BUILD_INFO.version,
-      universityId: options.universityId
+      universityId: options.universityId,
+      isLegacyUser: detectedLegacy
     },
     dismissed
   ).filter(item => item.sendPush);

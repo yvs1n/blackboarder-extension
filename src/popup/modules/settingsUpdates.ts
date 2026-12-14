@@ -76,7 +76,7 @@ function initChangelogUiAndModal(): void {
   const settingsCommit = document.getElementById('ext-changelog-commit-summary');
   const settingsList = document.getElementById('ext-settings-changelog-list');
   if (settingsVer) settingsVer.textContent = versionLabel;
-  if (settingsCommit) settingsCommit.textContent = `Highlights in Blackboarder ${versionLabel}`;
+  if (settingsCommit) settingsCommit.textContent = `Highlights in Courseboarder ${versionLabel}`;
   populateChangelogList(settingsList, entries);
 
   const modalVer = document.getElementById('changelog-modal-version');
@@ -84,7 +84,7 @@ function initChangelogUiAndModal(): void {
   const modalCommit = document.getElementById('changelog-modal-commit');
   const modalList = document.getElementById('changelog-modal-list');
   if (modalVer) modalVer.textContent = versionLabel;
-  if (modalSub) modalSub.textContent = `Blackboarder ${versionLabel} is ready to use`;
+  if (modalSub) modalSub.textContent = `Courseboarder ${versionLabel} is ready to use`;
   if (modalCommit) modalCommit.textContent = "What's new in this update:";
   populateChangelogList(modalList, entries);
 
@@ -281,7 +281,7 @@ export function initExtensionUpdateSystem() {
     switch (status.state) {
       case 'updated':
         setPill('Restart pending', 'blue');
-        if (statusDesc) statusDesc.textContent = `A new version${remoteNote} was installed. Blackboarder restarts into it when you close this window. Your data stays intact.`;
+        if (statusDesc) statusDesc.textContent = `A new version${remoteNote} was installed. Courseboarder restarts into it when you close this window. Your data stays intact.`;
         break;
       case 'update-available':
         setPill('Update Available', 'orange');
@@ -298,7 +298,7 @@ export function initExtensionUpdateSystem() {
         break;
       case 'offline':
         setPill('Offline', 'gray');
-        if (statusDesc) statusDesc.textContent = `Could not reach GitHub. Installed ${installed}; Blackboarder checks again in 15 minutes.`;
+        if (statusDesc) statusDesc.textContent = `Could not reach GitHub. Installed ${installed}; Courseboarder checks again in 15 minutes.`;
         break;
       case 'error':
         setPill('Update failed', 'orange');
@@ -335,7 +335,7 @@ export function initExtensionUpdateSystem() {
       const span = btn.querySelector('span');
       if (span) span.textContent = 'Updating...';
     }
-    popupActions.showToast('Updating Blackboarder... Please wait');
+    popupActions.showToast('Updating Courseboarder... Please wait');
     try {
       const res = await new Promise<{ ok: boolean; status?: AutoUpdateStatus; error?: string }>(resolve => {
         try {
@@ -365,7 +365,7 @@ export function initExtensionUpdateSystem() {
             const span = btn.querySelector('span');
             if (span) span.textContent = 'Restarting...';
           }
-          popupActions.showToast('Update installed! Restarting Blackboarder...');
+          popupActions.showToast('Update installed! Restarting Courseboarder...');
           setTimeout(() => {
             try {
               chrome.runtime.reload();
@@ -375,15 +375,15 @@ export function initExtensionUpdateSystem() {
           }, 120);
           return;
         } else if (res.status.state === 'up-to-date') {
-          popupActions.showToast('Blackboarder is already up to date!');
+          popupActions.showToast('Courseboarder is already up to date!');
         } else if (res.status.state === 'error' || res.status.state === 'dev-checkout') {
           popupActions.showToast(res.status.error || 'Update failed. Check Settings > Updates.');
         } else if (res.status.state === 'update-available' && !res.status.helperInstalled) {
-          popupActions.showToast('Auto-updater is not connected. Run update.bat in your Blackboarder folder.');
+          popupActions.showToast('Auto-updater is not connected. Run update.bat in your Courseboarder folder.');
         }
       } else if (res?.error && /message port closed/i.test(res.error)) {
         updateActionMachine.send('RESTART');
-        popupActions.showToast('Update installed! Restarting Blackboarder...');
+        popupActions.showToast('Update installed! Restarting Courseboarder...');
         return;
       } else {
         popupActions.showToast(res?.error || 'Update failed. Check Settings or update manually.');
@@ -418,7 +418,7 @@ export function initExtensionUpdateSystem() {
             case 'dev-checkout': popupActions.showToast('New version on GitHub. Run git pull to update.'); break;
             case 'offline': popupActions.showToast('Could not reach GitHub right now.'); break;
             case 'error': popupActions.showToast('Update check failed. See Settings for details.'); break;
-            default: popupActions.showToast(BUILD_INFO.build ? `Blackboarder is up to date (${BUILD_INFO.build})!` : 'Blackboarder is up to date!'); break;
+            default: popupActions.showToast(BUILD_INFO.build ? `Courseboarder is up to date (${BUILD_INFO.build})!` : 'Courseboarder is up to date!'); break;
           }
         }
       } else if (manual) {

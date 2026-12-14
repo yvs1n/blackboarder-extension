@@ -4,6 +4,8 @@ import { getExtraSites, isLikelyBlackboardUrl } from '../utils/extension/blackbo
 import { getScanStatus, setScanStatus, ScanStatus } from '../utils/storage/index';
 import { SIGN_IN_MESSAGE, UNREACHABLE_MESSAGE } from '../scan/scanFallback';
 import { stampScanStarted } from '../scan/autoScan';
+import { resolveLmsAdapter } from '../adapters/registry';
+import { syncLoadedRecipesToRegistry } from '../adapters/recipeAdapter';
 
 /**
  * Every scan goes through here: HTTP from the service worker first, then, when Blackboard did
@@ -65,6 +67,11 @@ function originOf(url?: string): string {
   }
 }
 
+function isKnownPortalUrl(rawUrl?: string): boolean {
+  if (!rawUrl) return false;
+  return isLikelyBlackboardUrl(rawUrl) || Boolean(resolveLmsAdapter(originOf(rawUrl), rawUrl));
+}
+
 /** A Blackboard tab that ended up on a sign-in page: another host (SSO) or a login path. */
 export function isLoginUrl(url: string | undefined, origin: string): boolean {
   if (!url) return false;
@@ -117,7 +124,7 @@ export async function findOpenBlackboardTab(deps: OrchestratorDeps, origin: stri
   for (const tab of tabs) {
     const tabOrigin = originOf(tab.url);
     if (typeof tab.id !== 'number' || tab.discarded) continue;
-    if (origins.size > 0 ? !origins.has(tabOrigin) : !isLikelyBlackboardUrl(tab.url)) continue;
+    if (origins.size > 0 ? !origins.has(tabOrigin) : !isKnownPortalUrl(tab.url)) continue;
     const res = await ping(deps, tab.id);
     if (res && !res.loginPage) return tab.id;
   }
@@ -182,7 +189,8 @@ export async function runTabFallback(
   onScanningTab?: (tabId: number | null) => void
 ): Promise<TabOutcome> {
   const startedAt = deps.now();
-  const preferredOrigin = isLikelyBlackboardUrl(req.senderTabUrl) ? originOf(req.senderTabUrl) : undefined;
+  await syncLoadedRecipesToRegistry().catch(() => {});
+  const preferredOrigin = isKnownPortalUrl(req.senderTabUrl) ? originOf(req.senderTabUrl) : undefined;
   const origin = await deps.resolveOrigin(preferredOrigin);
 
   if (run.signal?.aborted) return { kind: 'failed', error: 'Scan cancelled.' };
@@ -215,7 +223,9 @@ export async function runTabFallback(
 
   let opened: number | null = null;
   try {
-    const tab = await deps.tabs.create({ url: `${origin}/ultra/stream`, active: false });
+    const adapter = resolveLmsAdapter(origin);
+    const landingPath = adapter?.defaultLandingPath || '/ultra/stream';
+    const tab = await deps.tabs.create({ url: `${origin}${landingPath}`, active: false });
     if (typeof tab.id !== 'number') return { kind: 'failed', error: 'Could not open a Blackboard tab.' };
     opened = tab.id;
     onTabOpened?.(opened);
@@ -263,7 +273,10 @@ export function createScanOrchestrator(deps: OrchestratorDeps): ScanOrchestrator
   const scan = async (run: ScanRun): Promise<void> => {
     const req = current;
     await deps.stampScanStarted();
-    const preferredOrigin = isLikelyBlackboardUrl(req.senderTabUrl) ? originOf(req.senderTabUrl) : undefined;
+    if (req.senderTabUrl && !isKnownPortalUrl(req.senderTabUrl)) {
+      await syncLoadedRecipesToRegistry().catch(() => {});
+    }
+    const preferredOrigin = isKnownPortalUrl(req.senderTabUrl) ? originOf(req.senderTabUrl) : undefined;
     const http = await deps.runHttp({
       fullRescan: run.fullRescan,
       refreshExam: !req.auto,

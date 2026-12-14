@@ -1,5 +1,6 @@
 import type { StudentProfile } from '../../types';
 import { profileUniversity } from '../../core/studentProfile';
+import { SITE_RECIPES_KEY, normalizeRecipeOrigin } from '../../adapters/recipes';
 
 /**
  * Blackboard addresses the student added (universities whose Blackboard is not on a
@@ -34,6 +35,27 @@ export function normalizeBlackboardOrigin(input: string): string | null {
 
 export function isBuiltInBlackboardHost(hostname: string): boolean {
   return BUILT_IN.test(hostname || '');
+}
+
+function isLikelyNonBlackboardHost(rawOrigin: string): boolean {
+  try {
+    const host = new URL(rawOrigin).hostname.toLowerCase();
+    return (
+      host.endsWith('.instructure.com') ||
+      host === 'instructure.com' ||
+      host.startsWith('canvas.') ||
+      host.includes('.canvas.') ||
+      host.startsWith('moodle.') ||
+      host.includes('.moodle.') ||
+      host.endsWith('.moodlecloud.com') ||
+      host.endsWith('.brightspace.com') ||
+      host.endsWith('.desire2learn.com') ||
+      host.startsWith('d2l.') ||
+      host.includes('.d2l.')
+    );
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -103,17 +125,38 @@ export async function registerExtraSiteScripts(): Promise<string[]> {
       if (await chrome.permissions.contains({ origins: [originPattern(origin)] })) allowed.push(origin);
     } catch {}
   }
+  const customRecipeHosts = new Set<string>();
+  try {
+    const rData = await chrome.storage.local.get([SITE_RECIPES_KEY]);
+    if (Array.isArray(rData?.[SITE_RECIPES_KEY])) {
+      for (const r of rData[SITE_RECIPES_KEY]) {
+        const host = normalizeRecipeOrigin(String(r?.host || ''));
+        if (host) customRecipeHosts.add(host);
+      }
+    }
+  } catch {}
   try {
     const existing = await chrome.scripting.getRegisteredContentScripts({ ids: EXTRA_SCRIPT_IDS });
     if (existing.length) await chrome.scripting.unregisterContentScripts({ ids: existing.map(s => s.id) });
   } catch {}
   if (!allowed.length) return [];
-  const matches = allowed.map(originPattern);
+  const scraperMatches = allowed.map(originPattern);
+  const darkMatches = allowed
+    .filter(o => {
+      const host = normalizeRecipeOrigin(o);
+      if (host && customRecipeHosts.has(host) && !isLikelyBlackboardUrl(o)) return false;
+      if (isLikelyNonBlackboardHost(o)) return false;
+      return true;
+    })
+    .map(originPattern);
   try {
-    await chrome.scripting.registerContentScripts([
-      { id: 'bbs-extra-dark', matches, js: ['blackboard-dark.js'], css: ['blackboard-dark.css'], runAt: 'document_start', allFrames: true, persistAcrossSessions: true },
-      { id: 'bbs-extra-scraper', matches, js: ['content.js'], css: ['content.css'], runAt: 'document_idle', persistAcrossSessions: true }
-    ]);
+    const scripts: chrome.scripting.RegisteredContentScript[] = [
+      { id: 'bbs-extra-scraper', matches: scraperMatches, js: ['content.js'], css: ['content.css'], runAt: 'document_idle', persistAcrossSessions: true }
+    ];
+    if (darkMatches.length > 0) {
+      scripts.unshift({ id: 'bbs-extra-dark', matches: darkMatches, js: ['blackboard-dark.js'], css: ['blackboard-dark.css'], runAt: 'document_start', allFrames: true, persistAcrossSessions: true });
+    }
+    await chrome.scripting.registerContentScripts(scripts);
   } catch (err) {
     console.error('[Sites] Could not register Blackboard sites:', err);
   }

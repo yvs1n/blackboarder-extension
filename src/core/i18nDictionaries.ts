@@ -58,7 +58,7 @@ export const UI_LABELS_EN: Record<string, string> = {
   '#calibration-modal-title': 'Calibrate Courses & AI Setup',
   '#btn-calibration-add-course': '+ Add Course',
   '#btn-calibration-skip': 'Skip for Now',
-  '#btn-calibration-confirm': 'Confirm & Start Using Blackboarder',
+  '#btn-calibration-confirm': 'Confirm & Start Using Courseboarder',
   '#sidepanel-label': 'Open in Side Panel',
   '#language-label': 'App Language',
 };
@@ -66,7 +66,9 @@ export const UI_LABELS_EN: Record<string, string> = {
 export const UI_PHRASES_MAIN_AR: Record<string, string> = {
   // Navigation, brand, banners & status
   'Blackboarder': 'بلاكبوردر',
-  'Blackboarder Companion - Deadlines & Marks': 'بلاكبوردر - المواعيد والدرجات',
+  'Courseboarder': 'كورسبوردر',
+  'Courseboarder Companion - Deadlines & Marks': 'كورسبوردر - المواعيد والدرجات',
+  'Blackboarder Companion - Deadlines & Marks': 'كورسبوردر - المواعيد والدرجات',
   'Scan': 'فحص',
   'Scanning Blackboard...': 'جاري فحص بلاك بورد...',
   'Calendar': 'التقويم',
@@ -81,7 +83,8 @@ export const UI_PHRASES_MAIN_AR: Record<string, string> = {
   'Open Blackboard': 'فتح بلاك بورد',
   'Chrome Web Store': 'متجر Chrome الإلكتروني',
   'Migrate cleanly': 'الانتقال بسلاسة',
-  'Blackboarder is now on the Chrome Web Store': 'تطبيق بلاكبوردر متاح الآن على متجر Chrome',
+  'Courseboarder is now on the Chrome Web Store': 'تطبيق كورسبوردر متاح الآن على متجر Chrome',
+  'Blackboarder is now on the Chrome Web Store': 'تطبيق كورسبوردر متاح الآن على متجر Chrome',
   'Switch for automatic Chrome updates: 1) Export Backup or copy your Sync Key, 2) Add from Chrome Web Store, 3) Restore data & remove this old unpacked copy.': 'للتحديثات التلقائية من Chrome: 1) صدّر نسخة احتياطية أو انسخ مفتاح المزامنة، 2) أضف الإضافة من المتجر، 3) استعد البيانات واحذف هذه النسخة القديمة.',
   'Get on Chrome Web Store': 'التثبيت من متجر Chrome',
   'Export Backup': 'تصدير نسخة احتياطية',
@@ -349,5 +352,10 @@ export const UI_PHRASES_MAIN_AR: Record<string, string> = {
   'Confirm course names, class times, quiz counts, best-of rules & optional API key': 'تأكيد أسماء المساقات وأوقات المحاضرات وعدد الاختبارات وقواعد الاحتساب ومفتاح الذكاء الاصطناعي',
   '2. Confirm Courses, Class Times & Grade Breakdown': '2. تأكيد المساقات وأوقات المحاضرات وتوزيع الدرجات',
   'Skip for Now': 'تخطي الآن',
+  'Confirm & Start Using Courseboarder': 'تأكيد والبدء في الاستخدام',
   'Confirm & Start Using Blackboarder': 'تأكيد والبدء في الاستخدام',
+  'No marks or courses yet': 'لا توجد درجات أو مساقات بعد',
+  'Scan your university portal, add your courses, or import your academic transcript to track your GPA and grades.': 'افحص بوابة جامعتك أو أضف مساقاتك أو استورد سجلك الأكاديمي لتتبع المعدل والدرجات.',
+  'Add Courses': 'إضافة مساقات',
+  'Import Transcript': 'استيراد السجل الأكاديمي',
 };

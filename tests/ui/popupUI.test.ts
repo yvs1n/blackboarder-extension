@@ -16,7 +16,7 @@ describe('Popup UI Logic & Accessibility Suite', () => {
   describe('Accessibility & Screen Reader Compliance', () => {
     it('ensures all interactive header icon buttons have descriptive aria-labels', () => {
       const scanBtn = document.getElementById('btn-scan-tab');
-      expect(scanBtn?.getAttribute('aria-label')).toBe('Scan Current Blackboard Page');
+      expect(scanBtn?.getAttribute('aria-label')).toBe('Scan Current LMS Page');
 
       const addBtn = document.getElementById('btn-add-modal');
       expect(addBtn?.getAttribute('aria-label')).toBe('Add Deadline Manually');

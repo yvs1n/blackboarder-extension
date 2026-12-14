@@ -24,7 +24,7 @@ export function deviceTimeZone(): string {
   }
 }
 
-/** https or webcal link to the feed at `origin` (for example https://blackboarder.pages.dev). */
+/** https or webcal link to the feed at `origin` (for example https://courseboarder.pages.dev). */
 export function calendarFeedUrl(
   origin: string,
   syncKey: string,

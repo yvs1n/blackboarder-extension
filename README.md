@@ -9,14 +9,14 @@
 </p>
 
 <p align="center">
-  <a href="https://blackboarder.pages.dev/"><img src="https://img.shields.io/badge/Website-blackboarder.pages.dev-18181b?style=flat" alt="Website" /></a>
-  <a href="https://github.com/yvs1n/blackboarder-extension/releases/latest"><img src="https://img.shields.io/badge/Version-v1.8.59-blue?logo=github&logoColor=white" alt="Version v1.8.59" /></a>
-  <a href="https://blackboarder.pages.dev/chrome-extension"><img src="https://img.shields.io/badge/Chrome-Web_Store_Live-blue?logo=googlechrome&logoColor=white" alt="Chrome Web Store Live" /></a>
-  <a href="https://blackboarder.pages.dev/edge-extension"><img src="https://img.shields.io/badge/Edge-Add--ons_v1.8.34-0078D7?logo=microsoftedge&logoColor=white" alt="Microsoft Edge Add-ons v1.8.34" /></a>
-  <a href="https://blackboarder.pages.dev/firefox-extension"><img src="https://img.shields.io/badge/Firefox-Add--ons_Live-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox Add-ons Live" /></a>
-  <a href="https://github.com/yvs1n/blackboarder-extension/releases/latest"><img src="https://img.shields.io/badge/Release-Download_ZIP-black?logo=github&logoColor=white" alt="Download Release" /></a>
+  <a href="https://courseboarder.pages.dev/"><img src="https://img.shields.io/badge/Website-courseboarder.pages.dev-18181b?style=flat" alt="Website" /></a>
+  <a href="https://github.com/yvs1n/courseboarder-extension/releases/latest"><img src="https://img.shields.io/badge/Version-v2.0.0-blue?logo=github&logoColor=white" alt="Version v2.0.0" /></a>
+  <a href="https://courseboarder.pages.dev/chrome-extension"><img src="https://img.shields.io/badge/Chrome-Web_Store_Live-blue?logo=googlechrome&logoColor=white" alt="Chrome Web Store Live" /></a>
+  <a href="https://courseboarder.pages.dev/edge-extension"><img src="https://img.shields.io/badge/Edge-Add--ons_v1.8.34-0078D7?logo=microsoftedge&logoColor=white" alt="Microsoft Edge Add-ons v1.8.34" /></a>
+  <a href="https://courseboarder.pages.dev/firefox-extension"><img src="https://img.shields.io/badge/Firefox-Add--ons_Live-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox Add-ons Live" /></a>
+  <a href="https://github.com/yvs1n/courseboarder-extension/releases/latest"><img src="https://img.shields.io/badge/Release-Download_ZIP-black?logo=github&logoColor=white" alt="Download Release" /></a>
   <a href="#-phone-app-and-calendar"><img src="https://img.shields.io/badge/PWA-Mobile_Ready-brightgreen?logo=pwa&logoColor=white" alt="PWA" /></a>
-  <a href="#-development"><img src="https://img.shields.io/badge/Tests-758_Passing-success?logo=vitest&logoColor=white" alt="Vitest 758 Passing" /></a>
+  <a href="#-development"><img src="https://img.shields.io/badge/Tests-768_Passing-success?logo=vitest&logoColor=white" alt="Vitest 768 Passing" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-purple" alt="License" /></a>
 </p>
 
@@ -31,7 +31,7 @@ It was built at the **University of Sharjah** and works for any university on Bl
 | Part | What it does |
 | :--- | :--- |
 | **Browser extension** | Scans Blackboard, finds deadlines, and shows them in a popup or the browser's side panel. This repository is the extension. |
-| **Phone app (PWA)** | The same calendar and deadlines on your phone, at [blackboarder.pages.dev/companion](https://blackboarder.pages.dev/companion/). Installs to the home screen and works offline. Sends deadline reminders. |
+| **Phone app (PWA)** | The same calendar and deadlines on your phone, at [courseboarder.pages.dev/companion](https://courseboarder.pages.dev/companion/). Installs to the home screen and works offline. Sends deadline reminders. |
 | **Calendar feed** | A live `.ics` link for Apple Calendar, Google Calendar or Outlook. |
 
 Data syncs through **Firebase**, each student under their own private sync key. No account or sign-in is needed.
@@ -87,12 +87,12 @@ Works in **Chrome, Firefox, Edge, Brave, Opera and Vivaldi**.
 ### 1. Get the extension (or mobile scanner)
 
 - **Browser Stores & Packages:**
-  - **Chrome Web Store (Live & Latest - Recommended):** [Chrome Web Store](https://blackboarder.pages.dev/chrome-extension) (works on Chrome, Brave, desktop Edge, Opera, and Vivaldi with automatic updates)
-  - **Microsoft Edge Add-ons:** [Edge Add-ons](https://blackboarder.pages.dev/edge-extension) (currently hosts older `v1.8.34` while store review catches up; desktop Edge users can install from Chrome Web Store above)
-  - **Firefox Add-ons (Live - Desktop & Android):** [Add from Firefox Add-ons](https://blackboarder.pages.dev/firefox-extension) (currently approved `v1.8.54+`; GitHub Releases also provides [`blackboarder-android-firefox.zip`](https://github.com/yvs1n/blackboarder-extension/releases/latest/download/blackboarder-android-firefox.zip) for newest builds before store review finishes)
-- **iPhone / iPad Safari:** Install the free **Userscripts** Safari extension and add [`blackboarder.user.js`](https://blackboarder.pages.dev/blackboarder.user.js) (see [blackboarder.pages.dev/#install](https://blackboarder.pages.dev/#install)).
-- **GitHub Release (Unpacked / Auto-Updater):** Download **[`blackboarder-extension.zip`](https://github.com/yvs1n/blackboarder-extension/releases/latest)** from the latest release and unzip it somewhere permanent (for example `Documents\blackboarder`). Do not delete the folder afterwards; the browser loads the extension from it.
-- **With git:** `git clone https://github.com/yvs1n/blackboarder-extension.git` (loads from `dist/`).
+  - **Chrome Web Store (Live & Latest - Recommended):** [Chrome Web Store](https://courseboarder.pages.dev/chrome-extension) (works on Chrome, Brave, desktop Edge, Opera, and Vivaldi with automatic updates)
+  - **Microsoft Edge Add-ons:** [Edge Add-ons](https://courseboarder.pages.dev/edge-extension) (currently hosts older `v1.8.34` while store review catches up; desktop Edge users can install from Chrome Web Store above)
+  - **Firefox Add-ons (Live - Desktop & Android):** [Add from Firefox Add-ons](https://courseboarder.pages.dev/firefox-extension) (currently approved `v1.8.54+`; GitHub Releases also provides [`blackboarder-android-firefox.zip`](https://github.com/yvs1n/courseboarder-extension/releases/latest/download/blackboarder-android-firefox.zip) for newest builds before store review finishes)
+- **iPhone / iPad Safari:** Install the free **Userscripts** Safari extension and add [`blackboarder.user.js`](https://courseboarder.pages.dev/blackboarder.user.js) (see [courseboarder.pages.dev/#install](https://courseboarder.pages.dev/#install)).
+- **GitHub Release (Unpacked / Auto-Updater):** Download **[`blackboarder-extension.zip`](https://github.com/yvs1n/courseboarder-extension/releases/latest)** from the latest release and unzip it somewhere permanent (for example `Documents\blackboarder`). Do not delete the folder afterwards; the browser loads the extension from it.
+- **With git:** `git clone https://github.com/yvs1n/courseboarder-extension.git` (loads from `dist/`).
 
 You do not need to build anything; everything is precompiled.
 
@@ -120,9 +120,9 @@ Open **Settings > Updates** inside the Blackboarder extension:
 
 ## 📱 Phone App and Calendar
 
-The phone app is at **`https://blackboarder.pages.dev/companion/`**. The site root, `blackboarder.pages.dev`, is the project's landing page.
+The phone app is at **`https://courseboarder.pages.dev/companion/`**. The site root, `courseboarder.pages.dev`, is the project's landing page.
 
-1. On your phone, open `blackboarder.pages.dev/companion` in Safari or Chrome (it is a web app, not in the App Store or Play Store) and add it to your home screen: **Share > Add to Home Screen** on iPhone, or **Install app** in Chrome on Android.
+1. On your phone, open `courseboarder.pages.dev/companion` in Safari or Chrome (it is a web app, not in the App Store or Play Store) and add it to your home screen: **Share > Add to Home Screen** on iPhone, or **Install app** in Chrome on Android.
 2. In the extension, open **Settings > Sync** and click **Show Pairing QR Code**.
 3. In the phone app, tap **Scan QR** (in the Setup Guide or **Settings > Sync**) and point the camera at the code. It pairs with your sync key, AI included, and loads your deadlines. No camera? Click **Copy Phone Pairing Link** instead and open it on the phone, or paste it into the sync key box.
 4. To get deadlines and classes in your calendar, open **Settings > Calendar**, choose what it shows (**Deadlines and classes**, **Deadlines only** or **Class schedule only**) and click **Copy Calendar Link** (or **Subscribe in Apple Calendar** in the phone app):
@@ -213,10 +213,10 @@ blackboarder-extension/
 `-- AGENTS.md             Project map and rules for contributors and coding agents
 ```
 
-**Guides:** [Install the extension](docs/INSTALL_EXTENSION.md) | [Website](https://blackboarder.pages.dev/) | [Supported Universities](https://blackboarder.pages.dev/universities/)
+**Guides:** [Install the extension](docs/INSTALL_EXTENSION.md) | [Website](https://courseboarder.pages.dev/) | [Supported Universities](https://courseboarder.pages.dev/universities/)
 
 ---
 
 ## 📄 License
 
-The extension is open source under the [MIT License](LICENSE). The website ([blackboarder.pages.dev](https://blackboarder.pages.dev)) and phone app ([blackboarder.pages.dev/companion](https://blackboarder.pages.dev/companion/)) are a separate hosted service.
+The extension is open source under the [MIT License](LICENSE). The website ([courseboarder.pages.dev](https://courseboarder.pages.dev)) and phone app ([courseboarder.pages.dev/companion](https://courseboarder.pages.dev/companion/)) are a separate hosted service.

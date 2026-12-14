@@ -107,7 +107,7 @@ jobs:
 
           Built from \`${short_sha}\` on ${built_at}. This download is always the newest version. See [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/CHANGELOG.md) for what changed.
 
-          Student companion for Blackboard Learn Ultra at the University of Sharjah (\`elearning.sharjah.ac.ae\`). It reads announcements and the gradebook and turns them into deadlines and marks. The phone app is at [blackboarder.pages.dev](https://blackboarder.pages.dev).
+          Student companion for Blackboard Learn Ultra at the University of Sharjah (\`elearning.sharjah.ac.ae\`). It reads announcements and the gradebook and turns them into deadlines and marks. The phone app is at [courseboarder.pages.dev](https://courseboarder.pages.dev).
 
           ### Install in 60 seconds
 

@@ -58,7 +58,7 @@ export function createGoogleCalendarUrl(task: DeadlineTask): string {
     task.notes ? `Student Notes: ${task.notes}` : '',
     (task.description || task.sourceSnippet) ? `Doctor's Announcement:\n"${task.description || task.sourceSnippet}"` : '',
     '',
-    'Added automatically via Blackboarder'
+    'Added automatically via Courseboarder'
   ].filter(Boolean).join('\n');
 
   const params = new URLSearchParams({
@@ -125,7 +125,7 @@ export function generateIcsContent(tasks: DeadlineTask[]): string {
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Blackboarder//EN',
+    'PRODID:-//Courseboarder//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     events,

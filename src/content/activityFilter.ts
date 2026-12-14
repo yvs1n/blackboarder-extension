@@ -290,7 +290,7 @@ export function startActivityFilter(getJson: GetJson): void {
       overlay.innerHTML = `
         <div class="bbs-af-preloader-card">
           <div class="bbs-af-preloader-header">
-            <span class="bbs-af-preloader-brand">BLACKBOARDER · ACTIVITY STREAM</span>
+            <span class="bbs-af-preloader-brand">COURSEBOARDER · ACTIVITY STREAM</span>
             <button type="button" class="bbs-af-preloader-skip" id="bbs-af-preloader-skip-btn">Skip</button>
           </div>
           <div class="bbs-af-preloader-body">
@@ -538,7 +538,7 @@ export function startActivityFilter(getJson: GetJson): void {
       target = document.createElement('div');
       target.id = BAR_ID;
       target.setAttribute('role', 'region');
-      target.setAttribute('aria-label', 'Blackboarder activity filter');
+      target.setAttribute('aria-label', 'Courseboarder activity filter');
       stream.parentElement?.insertBefore(target, stream);
     }
 

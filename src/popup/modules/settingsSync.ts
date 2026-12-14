@@ -25,13 +25,15 @@ import {
   saveSettings,
 } from '../../utils/storage/index';
 import { getLocalTombstones } from '../../utils/storage/tombstones';
+import { getSiteRecipes } from '../../adapters/recipes';
+import { renderLearnedRecipesList } from './lmsWizardModal';
 import { escapeHtml, getSvgIcon } from '../../utils/ui/uiCommon';
 import { closeModalEl, openModalEl, registerOverlayCloseHandler } from './overlayController';
 import { popupActions, popupState } from './state';
 import { cancelPendingSync } from './syncController';
 import { refreshAiKeyLock } from './settingsView';
 
-export const SITE_URL = 'https://blackboarder.pages.dev';
+export const SITE_URL = 'https://courseboarder.pages.dev';
 export const COMPANION_URL = `${SITE_URL}/companion/`;
 
 export function extractSyncKeyFromInput(raw: string): string {
@@ -39,7 +41,7 @@ export function extractSyncKeyFromInput(raw: string): string {
   if (!trimmed) return '';
   if (/^https?:\/\//i.test(trimmed) || /[?&]key=/i.test(trimmed)) {
     try {
-      const url = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://blackboarder.pages.dev/${trimmed.replace(/^\/+/, '')}`);
+      const url = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://courseboarder.pages.dev/${trimmed.replace(/^\/+/, '')}`);
       const qKey = url.searchParams.get('key') || url.searchParams.get('sync') || '';
       if (qKey) trimmed = qKey.trim();
     } catch {}
@@ -49,7 +51,7 @@ export function extractSyncKeyFromInput(raw: string): string {
 }
 
 export async function exportJsonBackup() {
-  const [settings, courses, quickLinks, profile, payments, semesters, extraSites, tombstones] = await Promise.all([
+  const [settings, courses, quickLinks, profile, payments, semesters, extraSites, recipes, tombstones] = await Promise.all([
     getSettings(),
     getUserCourses(),
     getQuickLinks(),
@@ -57,6 +59,7 @@ export async function exportJsonBackup() {
     getStoredPayments().catch(() => []),
     getStoredSemesters().catch(() => []),
     getExtraSites().catch(() => []),
+    getSiteRecipes().catch(() => []),
     Promise.resolve(getLocalTombstones())
   ]);
   const backupData = {
@@ -68,6 +71,7 @@ export async function exportJsonBackup() {
     profile,
     payments,
     semesters,
+    recipes,
     tombstones,
     extraSites,
     settings
@@ -280,6 +284,7 @@ export async function connectExistingSyncKey(parsedKey: string): Promise<{ ok: b
   popupActions.updateCourseFilterOptions(popupState.currentTasks);
   popupActions.renderQuickLinksBar();
   await popupActions.updateSemesterSelector();
+  await renderLearnedRecipesList().catch(() => {});
   void refreshAiKeyLock(true);
   popupActions.refreshAllViews();
   return { ok: true };
@@ -342,7 +347,7 @@ export function setupSyncSettingsEvents(): void {
   btnConnectExistingKey?.addEventListener('click', async () => {
     const parsedKey = extractSyncKeyFromInput(inputExistingKey?.value || '');
     if (!parsedKey) {
-      if (connectKeyStatus) connectKeyStatus.textContent = 'Enter a valid Sync Key (e.g. BBS-XXXX...) or phone pairing link.';
+      if (connectKeyStatus) connectKeyStatus.textContent = 'Enter a valid Sync Key (e.g. CBD-XXXX... or legacy BBS-XXXX...) or phone pairing link.';
       return;
     }
     btnConnectExistingKey.disabled = true;
@@ -409,7 +414,7 @@ export function setupSyncSettingsEvents(): void {
     }
     void markCloudSyncActive();
     const lines = [
-      'Blackboarder recovery file', '', 'Sync key: ' + key, '',
+      'Courseboarder recovery file', '', 'Sync key: ' + key, '',
       'This key is the only way back to your online deadlines if you lose the data in this browser.',
       'Anyone who has it can see your deadlines, so keep the file private.', '',
       'To restore: use Settings > Data > Restore JSON, or pair your phone with the key below.',

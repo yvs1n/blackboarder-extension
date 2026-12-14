@@ -1,38 +1,52 @@
 import { getSettings, getLastScanCheckpoint, getUserCourses, autoRegisterDiscoveredCourses, setScanStatus } from '../utils/storage/index';
 import { GRADEBOOK_REPORT_KEY } from '../utils/marks/gradebook';
-import { discoveredCoursesWithColors } from '../content/courseColorPainter';
 import { SESSION_STATUS_KEY } from '../utils/extension/sessionStatus';
 import { getProfile, saveProfile, detectUniversityFromHost } from '../utils/storage/profile';
 import { profileUniversity } from '../core/studentProfile';
 import { getExtraSites, isLikelyBlackboardUrl } from '../utils/extension/blackboardSites';
 import { refreshExamSchedule, examRefreshNote } from './examRefresh';
-import { BbFetch, ScanSourceOutcomes, readBlackboardApi, isGenericPlaceholderName } from '../scan/blackboardApi';
+import { BbFetch, ScanSourceOutcomes, isGenericPlaceholderName } from '../scan/blackboardApi';
 import { runScanPipeline, emptyCheckpoint } from '../scan/scanPipeline';
-import { decideFallback, FallbackReason, SIGN_IN_MESSAGE, UNREACHABLE_MESSAGE } from '../scan/scanFallback';
+import { decideFallback, FallbackReason, UNREACHABLE_MESSAGE, signInMessageFor, unreachableMessageFor } from '../scan/scanFallback';
 import { needsXsrf, readBlackboardXsrf, XSRF_HEADER } from '../utils/extension/blackboardXsrf';
+import { resolveLmsAdapter, resolveLmsAdapterWithDefault } from '../adapters/registry';
+import { syncLoadedRecipesToRegistry } from '../adapters/recipeAdapter';
+import type { LmsId } from '../adapters/types';
 
-async function findOpenBlackboardOrigin(extra: string[]): Promise<string | null> {
+async function findOpenPortalOrigin(): Promise<string | null> {
   try {
     if (typeof chrome === 'undefined' || !chrome.tabs?.query) return null;
     const tabs = await chrome.tabs.query({}).catch(() => []);
     for (const tab of tabs) {
-      if (!tab.url || !isLikelyBlackboardUrl(tab.url)) continue;
-      return new URL(tab.url).origin;
+      if (!tab.url) continue;
+      let tabOrigin = '';
+      try { tabOrigin = new URL(tab.url).origin; } catch {}
+      if (!tabOrigin) continue;
+      if (isLikelyBlackboardUrl(tab.url) || resolveLmsAdapter(tabOrigin, tab.url)) {
+        return tabOrigin;
+      }
     }
   } catch {}
-  return extra[0] ? new URL(extra[0]).origin : null;
+  return null;
 }
 
-export async function resolveBlackboardOrigin(preferredOrigin?: string): Promise<string> {
+export async function resolvePortalOrigin(preferredOrigin?: string): Promise<string> {
   try {
-    const cleanPreferred = preferredOrigin && isLikelyBlackboardUrl(preferredOrigin)
-      ? new URL(preferredOrigin).origin
-      : '';
+    let cleanPreferred = '';
+    if (preferredOrigin) {
+      try {
+        const parsed = new URL(preferredOrigin);
+        const orig = parsed.origin;
+        if (isLikelyBlackboardUrl(preferredOrigin) || resolveLmsAdapter(orig, preferredOrigin)) {
+          cleanPreferred = orig;
+        }
+      } catch {}
+    }
     const profile = await getProfile().catch(() => null);
     const uni = profileUniversity(profile);
     const extra: string[] = await getExtraSites().catch(() => [] as string[]);
 
-    if (cleanPreferred && (!profile || uni.id === 'other' || extra.includes(cleanPreferred) || uni.domains.some(d => {
+    if (cleanPreferred && (!profile || !uni.blackboardUrl || extra.includes(cleanPreferred) || uni.domains.some(d => {
       const host = new URL(cleanPreferred).hostname.toLowerCase();
       return host === d || host.endsWith(`.${d}`);
     }))) {
@@ -44,12 +58,12 @@ export async function resolveBlackboardOrigin(preferredOrigin?: string): Promise
     if (extra.length > 0) {
       return new URL(extra[0]).origin;
     }
-    const openOrigin = await findOpenBlackboardOrigin(extra);
+    const openOrigin = await findOpenPortalOrigin();
     if (openOrigin) {
       return openOrigin;
     }
-    // Never default "Other university" to University of Sharjah when no site is configured or open.
-    if (profile?.universityId === 'other') {
+    // Never default a non-UAE/global scale profile to University of Sharjah when no site is configured or open.
+    if (profile && !uni.blackboardUrl) {
       return '';
     }
     if (uni.blackboardUrl) {
@@ -58,6 +72,8 @@ export async function resolveBlackboardOrigin(preferredOrigin?: string): Promise
   } catch {}
   return 'https://elearning.sharjah.ac.ae';
 }
+
+export const resolveBlackboardOrigin = resolvePortalOrigin;
 
 /**
  * fetch() for a Blackboard path from the service worker: the university origin, with the
@@ -103,6 +119,8 @@ export interface ScanResult {
   fallbackReason?: FallbackReason | null;
   /** Which scanner produced the result. */
   via?: 'http' | 'tab';
+  /** LMS adapter that executed the scan. */
+  lmsId?: LmsId;
 }
 
 /** The visible-or-quiet state of a scan; `interactive` can turn true while it runs (see ScanGate). */
@@ -125,11 +143,11 @@ export interface HttpScanOptions {
 let httpScanRunning = false;
 
 /**
- * Runs a Blackboard scan directly over HTTP from the service worker using the student's
- * browser cookies, with zero browser tabs. When Blackboard cannot be reached or neither the
- * course list nor the stream answers, nothing is saved and the result asks for the tab scanner.
+ * Runs an LMS portal scan directly over HTTP from the service worker using the resolved
+ * LmsAdapter (Blackboard by default, or Canvas/Moodle/custom portal adapters) and student cookies.
+ * Falls back cleanly to the tab scanner when the portal does not answer over HTTP.
  */
-export async function runHttpBlackboardScan(options: HttpScanOptions = {}): Promise<ScanResult> {
+export async function runHttpPortalScan(options: HttpScanOptions = {}): Promise<ScanResult> {
   const fullRescan = Boolean(options.fullRescan);
   const run: ScanRunState = options.run || { interactive: true, reported: false };
   if (options.signal?.aborted) {
@@ -147,35 +165,44 @@ export async function runHttpBlackboardScan(options: HttpScanOptions = {}): Prom
   };
 
   try {
-    await status({
-      state: 'running',
-      message: fullRescan ? 'Full re-scan: reading Blackboard...' : 'Reading Blackboard...'
-    });
-
+    await syncLoadedRecipesToRegistry().catch(() => {});
     await getUserCourses().catch(() => {});
-    const origin = await resolveBlackboardOrigin(options.origin);
+    const origin = await resolvePortalOrigin(options.origin);
     if (!origin) {
+      await status({ state: 'running', message: 'Looking for your university portal...' });
       await chrome.storage.local.set({
         [SESSION_STATUS_KEY]: { expired: false, checkedAt: new Date().toISOString() }
       }).catch(() => {});
-      const msg = 'Add your Blackboard address in Settings > General, or open your Blackboard tab and click Scan.';
+      const msg = 'Add your university portal address in Settings > General, or open your portal tab and click Scan.';
       await status({ state: 'error', message: msg });
       return { ok: false, needsFallback: false, message: msg, via: 'http' };
     }
-    const httpFetch = serviceWorkerFetch(origin, readBlackboardXsrf, options.signal);
-    const getJson = async (path: string) => {
-      const res = await httpFetch(path);
-      if (!res.ok) throw new Error(`Blackboard ${res.status}`);
-      return res.json();
-    };
 
-    const api = await readBlackboardApi(httpFetch, { origin, signal: options.signal });
-    const { sources } = api;
+    const adapter = resolveLmsAdapterWithDefault(origin, options.origin || origin);
+    await status({
+      state: 'running',
+      message: fullRescan ? `Full re-scan: reading ${adapter.name}...` : `Reading ${adapter.name}...`
+    });
+
+    if (!adapter.supportsBackgroundHttp) {
+      const msg = unreachableMessageFor(adapter.name);
+      return { ok: false, message: msg, needsFallback: true, fallbackReason: 'unreachable', via: 'http', lmsId: adapter.id };
+    }
+
+    const xsrfReader = adapter.id === 'blackboard' ? readBlackboardXsrf : async () => null;
+    const httpFetch = serviceWorkerFetch(origin, xsrfReader, options.signal);
+    const snap = await adapter.scanHttp({
+      origin,
+      fetchFn: httpFetch,
+      signal: options.signal,
+      fullRescan
+    });
+    const { sources } = snap;
 
     if (options.signal?.aborted) {
       console.info('[HTTP Scanner] Scan cancelled by user.');
       await status({ state: 'done', message: 'Scan cancelled.' });
-      return { ok: false, message: 'Scan cancelled.', via: 'http' };
+      return { ok: false, message: 'Scan cancelled.', via: 'http', lmsId: adapter.id };
     }
 
     // Tell the popup whether the session is alive, so it can show a banner when it is not
@@ -185,46 +212,50 @@ export async function runHttpBlackboardScan(options: HttpScanOptions = {}): Prom
       }).catch(() => {});
     }
 
-    const decision = decideFallback(sources);
+    const decision = (adapter.decideFallback || decideFallback)(sources);
     if (decision.reason === 'expired') {
-      await status({ state: 'error', message: SIGN_IN_MESSAGE });
-      return { ok: false, message: SIGN_IN_MESSAGE, sources, fallbackReason: 'expired', via: 'http' };
+      const signInMsg = signInMessageFor(adapter.name);
+      await status({ state: 'error', message: signInMsg });
+      return { ok: false, message: signInMsg, sources, fallbackReason: 'expired', via: 'http', lmsId: adapter.id };
     }
     if (decision.fallback) {
-      console.info(`[HTTP Scanner] Blackboard did not answer over HTTP (${decision.reason}); the tab scanner takes over.`);
-      return { ok: false, message: UNREACHABLE_MESSAGE, sources, needsFallback: true, fallbackReason: decision.reason, via: 'http' };
+      const unreachableMsg = unreachableMessageFor(adapter.name);
+      console.info(`[HTTP Scanner] ${adapter.name} did not answer over HTTP (${decision.reason}); the tab scanner takes over.`);
+      return { ok: false, message: unreachableMsg, sources, needsFallback: true, fallbackReason: decision.reason, via: 'http', lmsId: adapter.id };
     }
 
-    // New courses take the colour Blackboard gives them (courses already set up keep theirs)
-    await autoRegisterDiscoveredCourses(await discoveredCoursesWithColors(getJson)).catch(() => {});
+    // New courses take any color exposed by the LMS (courses already set up keep theirs)
+    if (snap.discoveredCourses && snap.discoveredCourses.length > 0) {
+      await autoRegisterDiscoveredCourses(snap.discoveredCourses).catch(() => {});
+    }
 
-    // Save student profile identity extracted from Blackboard session
-    if (api.userProfile?.studentName || api.userProfile?.studentId) {
+    // Save student profile identity extracted from LMS session
+    if (snap.userProfile?.studentName || snap.userProfile?.studentId) {
       try {
         const currentProf = await getProfile();
         if (currentProf) {
-          const hasNewName = api.userProfile.studentName &&
-            (currentProf.studentName !== api.userProfile.studentName || isGenericPlaceholderName(currentProf.studentName || ''));
-          const hasNewId = api.userProfile.studentId && currentProf.studentId !== api.userProfile.studentId;
+          const hasNewName = snap.userProfile.studentName &&
+            (currentProf.studentName !== snap.userProfile.studentName || isGenericPlaceholderName(currentProf.studentName || ''));
+          const hasNewId = snap.userProfile.studentId && currentProf.studentId !== snap.userProfile.studentId;
           if (hasNewName || hasNewId) {
             await saveProfile({
               ...currentProf,
-              studentName: (api.userProfile.studentName && !isGenericPlaceholderName(api.userProfile.studentName))
-                ? api.userProfile.studentName
+              studentName: (snap.userProfile.studentName && !isGenericPlaceholderName(snap.userProfile.studentName))
+                ? snap.userProfile.studentName
                 : currentProf.studentName,
-              studentId: api.userProfile.studentId || currentProf.studentId,
-              studentEmail: api.userProfile.studentEmail || currentProf.studentEmail
+              studentId: snap.userProfile.studentId || currentProf.studentId,
+              studentEmail: snap.userProfile.studentEmail || currentProf.studentEmail
             });
           }
         } else {
           const uniId = (await detectUniversityFromHost(new URL(origin).hostname)) || 'other';
           await saveProfile({
             universityId: uniId,
-            studentName: (api.userProfile.studentName && !isGenericPlaceholderName(api.userProfile.studentName))
-              ? api.userProfile.studentName
+            studentName: (snap.userProfile.studentName && !isGenericPlaceholderName(snap.userProfile.studentName))
+              ? snap.userProfile.studentName
               : undefined,
-            studentId: api.userProfile.studentId,
-            studentEmail: api.userProfile.studentEmail
+            studentId: snap.userProfile.studentId,
+            studentEmail: snap.userProfile.studentEmail
           });
         }
       } catch {}
@@ -232,32 +263,34 @@ export async function runHttpBlackboardScan(options: HttpScanOptions = {}): Prom
 
     // What each gradebook held on the last scan, kept on this device only, to explain a missing mark
     try {
-      await chrome.storage.local.set({ [GRADEBOOK_REPORT_KEY]: { readAt: new Date().toISOString(), rows: api.gradebookReport } });
+      await chrome.storage.local.set({ [GRADEBOOK_REPORT_KEY]: { readAt: new Date().toISOString(), rows: snap.gradebookReport } });
     } catch {}
 
     if (options.signal?.aborted) {
       console.info('[HTTP Scanner] Scan cancelled by user.');
       await status({ state: 'done', message: 'Scan cancelled.' });
-      return { ok: false, message: 'Scan cancelled.', via: 'http' };
+      return { ok: false, message: 'Scan cancelled.', via: 'http', lmsId: adapter.id };
     }
 
     const result = await runScanPipeline({
-      streamAnnouncements: api.stream.announcements,
-      courseAnnouncements: api.courseAnnouncements,
-      directTasks: api.stream.directTasks,
-      submissionUpdates: [...api.stream.submissionUpdates, ...api.gradebookUpdates],
-      gradebook: { courses: api.courseIds.length, coursesRead: sources.gradebook.ok, skipped: api.skippedGrades },
+      streamAnnouncements: snap.streamAnnouncements,
+      courseAnnouncements: snap.courseAnnouncements,
+      directTasks: snap.directTasks,
+      submissionUpdates: snap.submissionUpdates,
+      discoveredCourses: snap.discoveredCourses,
+      gradebook: { courses: snap.courseIds.length, coursesRead: sources.gradebook.ok, skipped: snap.skippedGrades },
       sources,
       checkpoint: fullRescan ? emptyCheckpoint() : await getLastScanCheckpoint(),
       fullRescan,
       isInteractive: () => run.interactive,
+      lmsName: adapter.name,
       signal: options.signal
     });
 
     if (options.signal?.aborted) {
       console.info('[HTTP Scanner] Scan cancelled by user.');
       await status({ state: 'done', message: 'Scan cancelled.' });
-      return { ok: false, message: 'Scan cancelled.', via: 'http' };
+      return { ok: false, message: 'Scan cancelled.', via: 'http', lmsId: adapter.id };
     }
 
     let finalMessage = result.message;
@@ -266,14 +299,14 @@ export async function runHttpBlackboardScan(options: HttpScanOptions = {}): Prom
       await status({ state: 'running', message: `${result.message} Reading your exam schedule...` });
       const examRes = await refreshExamSchedule(fullRescan).catch(() => null);
       if (options.signal?.aborted) {
-        return { ok: false, message: 'Scan cancelled.', via: 'http' };
+        return { ok: false, message: 'Scan cancelled.', via: 'http', lmsId: adapter.id };
       }
       finalNewCount += examRes?.state === 'read' ? examRes.added || 0 : 0;
       finalMessage += examRefreshNote(examRes);
     }
 
     if (options.signal?.aborted) {
-      return { ok: false, message: 'Scan cancelled.', via: 'http' };
+      return { ok: false, message: 'Scan cancelled.', via: 'http', lmsId: adapter.id };
     }
 
     await status({ state: 'done', message: finalMessage, newCount: finalNewCount });
@@ -283,7 +316,7 @@ export async function runHttpBlackboardScan(options: HttpScanOptions = {}): Prom
       await options.onSync().catch(() => {});
     }
 
-    return { ok: true, newCount: finalNewCount, message: finalMessage, sources, via: 'http' };
+    return { ok: true, newCount: finalNewCount, message: finalMessage, sources, via: 'http', lmsId: adapter.id };
   } catch (err: any) {
     if (err?.name === 'AbortError' || options.signal?.aborted) {
       console.info('[HTTP Scanner] Scan cancelled by user.');
@@ -297,3 +330,5 @@ export async function runHttpBlackboardScan(options: HttpScanOptions = {}): Prom
     httpScanRunning = false;
   }
 }
+
+export const runHttpBlackboardScan = runHttpPortalScan;

@@ -273,7 +273,7 @@ public class TrayApplicationContext : ApplicationContext
         {
             Process.Start(new ProcessStartInfo
             {
-                FileName = "https://blackboarder.pages.dev/companion/",
+                FileName = "https://courseboarder.pages.dev/companion/",
                 UseShellExecute = true
             });
         }

@@ -32,7 +32,7 @@ export function generateUniqueSyncKey(): string {
   for (let i = 0; i < bytes.length; i++) {
     rand += chars.charAt(bytes[i] % chars.length);
   }
-  return `BBS-${rand}`;
+  return `CBD-${rand}`;
 }
 
 export function getCachedSettingsSync(): UserSettings {

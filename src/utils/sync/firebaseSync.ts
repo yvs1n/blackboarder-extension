@@ -10,6 +10,9 @@ import { saveQuickLinks, saveUserCourses } from '../storage/index';
 import { isExtensionContextValid, safeGetLocalStorage, safeSetLocalStorage } from '../storage/env';
 import { mergeForCloudWrite, readCloudSide } from './syncMerge';
 import { wrapCloudVault, unwrapCloudVault } from './vaultCrypto';
+import { getSiteRecipes, getSiteRecipesUpdatedAt, sanitizeSiteRecipesList, saveSiteRecipesList } from '../../adapters/recipes';
+import { syncLoadedRecipesToRegistry } from '../../adapters/recipeAdapter';
+import type { SiteRecipe } from '../../adapters/types';
 
 export const FIREBASE_CONFIG = {
   authDomain: 'blackboard-sidekick.firebaseapp.com',
@@ -33,11 +36,11 @@ export function extractSyncKey(raw?: string): string {
     try {
       let urlStr = text;
       if (text.startsWith('?') || text.startsWith('#')) {
-        urlStr = `https://blackboarder.pages.dev/${text}`;
+        urlStr = `https://courseboarder.pages.dev/${text}`;
       } else if (!text.includes('://') && !text.startsWith('//')) {
         urlStr = `https://${text}`;
       }
-      const url = new URL(urlStr, 'https://blackboarder.pages.dev');
+      const url = new URL(urlStr, 'https://courseboarder.pages.dev');
       const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''));
       const key = url.searchParams.get('key') || url.searchParams.get('sync') || url.searchParams.get('code') || hashParams.get('key') || hashParams.get('sync') || hashParams.get('code') || '';
       if (key) return key.trim().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -142,6 +145,8 @@ export interface FirebaseSyncPayload {
   semestersUpdatedAt?: string;
   payments?: PaymentItem[];
   paymentsUpdatedAt?: string;
+  recipes?: SiteRecipe[];
+  recipesUpdatedAt?: string;
   preferences?: SharedPreferences;
   scanRequest?: CloudScanRequest;
   backupEpoch?: string;
@@ -190,6 +195,8 @@ export async function pushTasksToFirebase(
     const semestersUpdatedAt = await getStoredSemestersUpdatedAt();
     const payments = await getStoredPayments();
     const paymentsUpdatedAt = await getStoredPaymentsUpdatedAt();
+    const localRecipes = await getSiteRecipes().catch(() => [] as SiteRecipe[]);
+    const localRecipesUpdatedAt = await getSiteRecipesUpdatedAt().catch(() => '');
     const localPreferences = await getLocalSharedPreferences().catch(() => undefined);
     const localBackupEpoch = await readBackupEpochDirect().catch(() => undefined);
     for (let attempt = 0; ; attempt++) {
@@ -201,6 +208,7 @@ export async function pushTasksToFirebase(
       const rawCloud = await cloudRes.json().catch(() => null);
       const unwrappedCloud = await unwrapCloudVault(rawCloud, cleanKey);
       const cloud = readCloudSide(unwrappedCloud);
+      const hasLocalRecipes = localRecipes.length > 0 || Boolean(localRecipesUpdatedAt);
       const merged = mergeForCloudWrite({
         tasks,
         tombstones,
@@ -213,6 +221,7 @@ export async function pushTasksToFirebase(
         semestersUpdatedAt,
         payments,
         paymentsUpdatedAt: paymentsUpdatedAt || undefined,
+        ...(hasLocalRecipes ? { recipes: localRecipes, recipesUpdatedAt: localRecipesUpdatedAt || undefined } : {}),
         preferences: localPreferences,
         backupEpoch: localBackupEpoch
       }, cloud);
@@ -231,6 +240,10 @@ export async function pushTasksToFirebase(
       }
       if (merged.paymentsFromCloud && merged.payments) {
         await saveStoredPayments(merged.payments, merged.paymentsUpdatedAt);
+      }
+      if (merged.recipesFromCloud && Array.isArray(merged.recipes)) {
+        await saveSiteRecipesList(merged.recipes, merged.recipesUpdatedAt).catch(() => []);
+        await syncLoadedRecipesToRegistry(merged.recipes).catch(() => []);
       }
       if (merged.preferencesFromCloud && merged.preferences) {
         await applyCloudSharedPreferences(merged.preferences).catch(() => {});
@@ -255,6 +268,12 @@ export async function pushTasksToFirebase(
         semestersUpdatedAt: merged.semestersUpdatedAt,
         payments: merged.payments,
         paymentsUpdatedAt: merged.paymentsUpdatedAt,
+        ...(Array.isArray(merged.recipes) && (merged.recipes.length > 0 || merged.recipesUpdatedAt)
+          ? {
+              recipes: merged.recipes,
+              ...(merged.recipesUpdatedAt ? { recipesUpdatedAt: merged.recipesUpdatedAt } : {})
+            }
+          : {}),
         preferences: merged.preferences,
         // And so does the phone's scan request, or the extension would never see it
         scanRequest: merged.scanRequest,
@@ -304,6 +323,8 @@ export interface CloudOverrideSnapshot {
   semestersUpdatedAt?: string;
   payments?: PaymentItem[];
   paymentsUpdatedAt?: string;
+  recipes?: SiteRecipe[];
+  recipesUpdatedAt?: string;
   preferences?: SharedPreferences | null;
   backupEpoch?: string;
 }
@@ -338,6 +359,8 @@ export async function overwriteCloudVault(
     const cleanLinks = sanitizeCloudQuickLinks(snapshot.quickLinks || []) || [];
     const cleanPayments = Array.isArray(snapshot.payments) ? snapshot.payments : [];
     const cleanSemesters = Array.isArray(snapshot.semesters) ? snapshot.semesters : [];
+    const cleanRecipes = Array.isArray(snapshot.recipes) ? sanitizeSiteRecipesList(snapshot.recipes) : [];
+    const hasRecipesField = Array.isArray(snapshot.recipes) && (cleanRecipes.length > 0 || Boolean(snapshot.recipesUpdatedAt));
     const cleanTombstones = snapshot.tombstones && typeof snapshot.tombstones === 'object' ? snapshot.tombstones : {};
     const cleanPreferences = sanitizeSharedPreferences(snapshot.preferences);
 
@@ -357,6 +380,7 @@ export async function overwriteCloudVault(
       semestersUpdatedAt: snapshot.semestersUpdatedAt || epoch,
       payments: cleanPayments,
       paymentsUpdatedAt: snapshot.paymentsUpdatedAt || epoch,
+      ...(hasRecipesField ? { recipes: cleanRecipes, recipesUpdatedAt: snapshot.recipesUpdatedAt || epoch } : {}),
       ...(cleanPreferences ? { preferences: cleanPreferences } : {}),
       ...(existingScanRequest ? { scanRequest: existingScanRequest } : {}),
       backupEpoch: epoch
@@ -413,6 +437,8 @@ export async function fetchTasksFromFirebase(
   semestersUpdatedAt?: string;
   payments?: PaymentItem[];
   paymentsUpdatedAt?: string;
+  recipes?: SiteRecipe[];
+  recipesUpdatedAt?: string;
   preferences?: SharedPreferences;
   scanRequest?: CloudScanRequest;
   backupEpoch?: string;
@@ -466,12 +492,24 @@ export async function fetchTasksFromFirebase(
 
     const decodedTombstones = decodeCloudKeys(data?.tombstones) || {};
     const cloudPrefs = sanitizeSharedPreferences(data?.preferences);
+    const cloudRecipes = Array.isArray(data?.recipes) ? sanitizeSiteRecipesList(data.recipes) : undefined;
     if (!options?.skipLocalMerge) {
       await mergeCloudProfile(data?.profile).catch(() => false);
       await mergeCloudSemesters(data?.semesters, data?.semestersUpdatedAt, decodedTombstones).catch(() => false);
       await mergeCloudPaymentsStorage(data?.payments, data?.paymentsUpdatedAt, decodedTombstones).catch(() => false);
       if (cloudPrefs) {
         await applyCloudSharedPreferences(cloudPrefs).catch(() => {});
+      }
+      if (cloudRecipes) {
+        const localRecipes = await getSiteRecipes().catch(() => [] as SiteRecipe[]);
+        const localRecipesAt = await getSiteRecipesUpdatedAt().catch(() => '');
+        const localMs = Date.parse(localRecipesAt) || 0;
+        const cloudMs = Date.parse(data?.recipesUpdatedAt || '') || 0;
+        const takeCloud = cloudMs > localMs || (cloudMs === localMs && localRecipes.length === 0 && cloudRecipes.length > 0);
+        if (takeCloud && JSON.stringify(cloudRecipes) !== JSON.stringify(localRecipes)) {
+          await saveSiteRecipesList(cloudRecipes, data?.recipesUpdatedAt || undefined).catch(() => []);
+          await syncLoadedRecipesToRegistry(cloudRecipes).catch(() => []);
+        }
       }
     }
     const quickLinks = sanitizeCloudQuickLinks(data?.quickLinks);
@@ -492,6 +530,7 @@ export async function fetchTasksFromFirebase(
         semestersUpdatedAt: data?.semestersUpdatedAt,
         payments: data?.payments,
         paymentsUpdatedAt: data?.paymentsUpdatedAt,
+        ...(cloudRecipes ? { recipes: cloudRecipes, recipesUpdatedAt: data?.recipesUpdatedAt } : {}),
         preferences: cloudPrefs,
         scanRequest: sanitizeScanRequest(data?.scanRequest),
         backupEpoch: typeof data?.backupEpoch === 'string' ? data.backupEpoch : undefined
@@ -513,6 +552,7 @@ export async function fetchTasksFromFirebase(
       semestersUpdatedAt: data.semestersUpdatedAt,
       payments: data.payments,
       paymentsUpdatedAt: data.paymentsUpdatedAt,
+      ...(cloudRecipes ? { recipes: cloudRecipes, recipesUpdatedAt: data.recipesUpdatedAt } : {}),
       preferences: cloudPrefs,
       scanRequest: sanitizeScanRequest(data.scanRequest),
       backupEpoch: typeof data.backupEpoch === 'string' ? data.backupEpoch : undefined

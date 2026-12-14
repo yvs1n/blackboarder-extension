@@ -154,8 +154,8 @@ if (manifestVersion !== pkgVersion) {
 
 if (!HAS_WEB) {
   pass('landing page not present; skipping its version check');
-} else if (!landingHtml.includes(`Blackboarder v${pkgVersion}`)) {
-  fail(`mobile-web/index.html (landing page) does not display current version (expected "Blackboarder v${pkgVersion}")`);
+} else if (!landingHtml.includes(`Courseboarder v${pkgVersion}`)) {
+  fail(`mobile-web/index.html (landing page) does not display current version (expected "Courseboarder v${pkgVersion}")`);
 } else {
   pass(`mobile-web/index.html (landing page) displays matching version (v${pkgVersion})`);
 }
@@ -250,7 +250,7 @@ if (!HAS_WEB) {
   fail('mobile-web/robots.txt is missing');
 } else {
   const robotsTxt = fs.readFileSync(robotsPath, 'utf8');
-  if (robotsTxt.includes('Sitemap: https://blackboarder.pages.dev/sitemap.xml')) {
+  if (robotsTxt.includes('Sitemap: https://courseboarder.pages.dev/sitemap.xml')) {
     pass('mobile-web/robots.txt exists and references valid sitemap');
   } else {
     fail('mobile-web/robots.txt is missing sitemap reference');
@@ -263,7 +263,7 @@ if (!HAS_WEB) {
   fail('mobile-web/sitemap.xml is missing');
 } else {
   const sitemapXml = fs.readFileSync(sitemapPath, 'utf8');
-  if (sitemapXml.includes('<urlset') && sitemapXml.includes('https://blackboarder.pages.dev/')) {
+  if (sitemapXml.includes('<urlset') && sitemapXml.includes('https://courseboarder.pages.dev/')) {
     pass('mobile-web/sitemap.xml exists and defines canonical URLs');
   } else {
     fail('mobile-web/sitemap.xml is missing valid urlset schema');

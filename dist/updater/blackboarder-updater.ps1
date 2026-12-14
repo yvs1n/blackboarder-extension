@@ -20,7 +20,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
 $HostName = 'com.blackboarder.updater'
-$ZipUrl = 'https://github.com/yvs1n/blackboarder-extension/archive/refs/heads/main.zip'
+$ZipUrl = 'https://github.com/yvs1n/courseboarder-extension/archive/refs/heads/main.zip'
 $ScriptParent = Split-Path -Parent $PSScriptRoot
 # Run from a git clone's own updater/ folder, the browser loads dist/ next to it
 $ExtDir = $ScriptParent

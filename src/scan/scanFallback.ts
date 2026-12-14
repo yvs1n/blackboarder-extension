@@ -15,8 +15,16 @@ export interface FallbackDecision {
   reason: FallbackReason | null;
 }
 
-export const SIGN_IN_MESSAGE = 'Sign in to Blackboard first, then click Scan.';
-export const UNREACHABLE_MESSAGE = 'Could not reach Blackboard. Check your connection or sign in to Blackboard.';
+export function signInMessageFor(lmsName: string = 'Blackboard'): string {
+  return `Sign in to ${lmsName} first, then click Scan.`;
+}
+
+export function unreachableMessageFor(lmsName: string = 'Blackboard'): string {
+  return `Could not reach ${lmsName}. Check your connection or sign in to ${lmsName}.`;
+}
+
+export const SIGN_IN_MESSAGE = signInMessageFor('Blackboard');
+export const UNREACHABLE_MESSAGE = unreachableMessageFor('Blackboard');
 
 export function decideFallback(sources: ScanSourceOutcomes): FallbackDecision {
   if (sources.session === 'expired') return { fallback: false, reason: 'expired' };

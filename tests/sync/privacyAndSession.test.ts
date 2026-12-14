@@ -68,7 +68,7 @@ describe('Sync keys', () => {
     const keys = new Set<string>();
     for (let i = 0; i < 200; i++) {
       const key = generateUniqueSyncKey();
-      expect(key).toMatch(/^BBS-[A-HJ-NP-Z2-9]{26}$/);
+      expect(key).toMatch(/^CBD-[A-HJ-NP-Z2-9]{26}$/);
       keys.add(key);
     }
     expect(keys.size).toBe(200);

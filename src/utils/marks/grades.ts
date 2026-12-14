@@ -320,7 +320,7 @@ export function gradesHtml(
           <div class="gpa-guide-step" style="margin-bottom: 7px;">
             <div class="gpa-guide-step-title" style="font-weight: 700; color: var(--text-main); font-size: 10.5px; margin-bottom: 2px;">${lbl.isAr ? '3. حساب الدرجات المطلوبة عكسياً' : '3. Reverse-Engineering Required Grades'}</div>
             <div class="gpa-guide-step-body" style="font-size: 10px; color: var(--text-muted); line-height: 1.4;">
-              ${lbl.isAr ? 'عند اختيار المعدل التراكمي المستهدف، يحسب التطبيق المعدل الفصلي المطلوب ثم يوزع الدرجات المتوقعة على المهام المتبقية.' : 'When in <strong>Cumulative CGPA</strong> mode (e.g. 3.60 for your scholarship), Blackboarder calculates the exact semester <strong>Term SGPA</strong> needed, then solves for the required marks on all upcoming assessments.'}
+              ${lbl.isAr ? 'عند اختيار المعدل التراكمي المستهدف، يحسب التطبيق المعدل الفصلي المطلوب ثم يوزع الدرجات المتوقعة على المهام المتبقية.' : 'When in <strong>Cumulative CGPA</strong> mode (e.g. 3.60 for your scholarship), Courseboarder calculates the exact semester <strong>Term SGPA</strong> needed, then solves for the required marks on all upcoming assessments.'}
             </div>
           </div>
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Blackboarder</title>
+  <title>Courseboarder</title>
   <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./popup.css">
@@ -230,15 +230,15 @@
   <!-- App Header -->
   <header class="header">
     <div class="header-top">
-      <div class="brand" title="Blackboarder (Shortcut: Alt+B)">
+      <div class="brand" title="Courseboarder (Shortcut: Alt+B)">
         <div class="brand-icon">
           <svg class="ui-icon" style="width: 16px; height: 16px;"><use href="#icon-bolt"></use></svg>
         </div>
-        <div class="brand-title">Blackboarder <span class="brand-badge">UOS</span></div>
+        <div class="brand-title">Courseboarder <span class="brand-badge hidden" hidden></span></div>
       </div>
       <div class="header-actions">
-        <button class="btn-scan-main" id="btn-scan-tab" title="Scan Current Blackboard Page (Shortcut: Alt+B)" aria-label="Scan Current Blackboard Page">
-          <svg class="ui-icon mr-1"><use href="#icon-bolt"></use></svg>
+        <button class="btn-scan-main" id="btn-scan-tab" title="Scan Current LMS Page (Shortcut: Alt+B)" aria-label="Scan Current LMS Page">
+          <svg class="ui-icon"><use href="#icon-bolt"></use></svg>
           <span>Scan</span>
         </button>
         <!-- Only everyday actions live here; courses and quick links are in the Courses tab, sync, calendar link and theme in Settings -->
@@ -314,7 +314,7 @@
       <button type="button" class="eub-close-btn" id="btn-cws-banner-dismiss" aria-label="Dismiss migration notice">&times;</button>
     </div>
     <div class="eub-content">
-      <h4 class="eub-title">Blackboarder is now on the Chrome Web Store</h4>
+      <h4 class="eub-title">Courseboarder is now on the Chrome Web Store</h4>
       <p class="eub-desc">Switch for automatic Chrome updates: 1) Export Backup or copy your Sync Key, 2) Add from Chrome Web Store, 3) Restore data &amp; remove this old unpacked copy.</p>
     </div>
     <div class="eub-actions">
@@ -337,7 +337,7 @@
     <div class="eub-top-row">
       <div class="eub-badge-group">
         <span class="eub-pill">Update</span>
-        <span class="eub-commit" id="eub-commit-badge">v1.8.59</span>
+        <span class="eub-commit" id="eub-commit-badge">v2.0.0</span>
       </div>
       <button type="button" class="eub-close-btn" id="btn-ext-update-dismiss" aria-label="Dismiss update">&times;</button>
     </div>
@@ -586,6 +586,18 @@
       </button>
       <div class="grade-tracker-breakdown" id="syllabus-tracker-breakdown" hidden></div>
     </div>
+
+    <!-- Empty State when no courses, marks, or archived terms exist yet -->
+    <div id="marks-empty-state" class="settings-card" style="text-align: center; padding: 22px 14px;">
+      <div style="font-size: 13px; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">No marks or courses yet</div>
+      <p style="font-size: 11.5px; color: var(--text-muted); margin: 0 0 12px; line-height: 1.45;">
+        Scan your university portal, add your courses, or import your academic transcript to track your GPA and grades.
+      </p>
+      <div style="display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;">
+        <button type="button" class="btn-primary" id="btn-marks-empty-courses" style="font-size: 11.5px; padding: 6px 12px;">Add Courses</button>
+        <button type="button" class="btn-secondary" id="btn-marks-empty-transcript" style="font-size: 11.5px; padding: 6px 12px;">Import Transcript</button>
+      </div>
+    </div>
   </section>
 
   <!-- VIEW: Courses (same tab as the phone app's Courses) -->
@@ -763,7 +775,7 @@
               </summary>
               <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 8px;">
                 <p class="setting-desc" style="margin: 0;">
-                  If you joined Blackboarder mid-degree, enter your completed credits and cumulative GPA so your total CGPA stays accurate.
+                  If you joined Courseboarder mid-degree, enter your completed credits and cumulative GPA so your total CGPA stays accurate.
                 </p>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                   <div>
@@ -799,7 +811,7 @@
           <div class="form-group" style="margin-bottom: 0;">
             <details class="setting-details" id="details-custom-blackboard" style="font-size: 11.5px;">
               <summary style="cursor: pointer; color: var(--text-muted); font-size: 11px; padding: 4px 0; user-select: none;">
-                Blackboarder not opening on your Blackboard?
+                Courseboarder not opening on your portal?
               </summary>
               <div style="margin-top: 8px;">
                 <label class="form-label" for="setting-blackboard-url">Custom Blackboard address</label>
@@ -809,6 +821,9 @@
                 </div>
                 <span class="setting-desc">Addresses ending in blackboard.com and built-in UAE universities (including UOS and BUiD) work already. Your browser asks you to allow just this one site.</span>
                 <div id="blackboard-sites-list" class="blackboard-sites-list"></div>
+                <button type="button" class="btn-secondary" id="btn-open-lms-wizard-from-general" style="margin-top: 8px; width: 100%; font-size: 11px; padding: 6px 10px; justify-content: center;">
+                  <span>Using another university LMS? Launch Portal Learner</span>
+                </button>
               </div>
             </details>
           </div>
@@ -849,7 +864,7 @@
                 <span class="setting-title" id="sidepanel-label" style="font-weight: 600;">Open in Side Panel</span>
                 <span class="settings-pill pill-blue" style="font-size: 10px;">Sidebar</span>
               </div>
-              <span class="setting-desc" id="sidepanel-desc">Opens Blackboarder pinned in the browser sidebar instead of a floating popup.</span>
+              <span class="setting-desc" id="sidepanel-desc">Opens Courseboarder pinned in the browser sidebar instead of a floating popup.</span>
             </div>
             <label class="switch">
               <input type="checkbox" id="setting-open-sidepanel" aria-label="Open in Side Panel">
@@ -879,14 +894,14 @@
             <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--surface-hover); border: 1px solid var(--surface-border);">
               <div style="display: flex; align-items: center; gap: 6px;">
                 <svg class="ui-icon" style="color: var(--text-muted); width: 14px; height: 14px;"><use href="#icon-terminal"></use></svg>
-                <span style="font-size: 12px; color: var(--text-main); font-weight: 500;">Open Blackboarder</span>
+                <span style="font-size: 12px; color: var(--text-main); font-weight: 500;">Open Courseboarder</span>
               </div>
               <span style="display: inline-flex; gap: 3px; align-items: center;">
                 <kbd class="kbd-badge">Alt</kbd>+<kbd class="kbd-badge">B</kbd>
               </span>
             </div>
             <span style="font-size: 10px; color: var(--text-muted); display: block; margin-top: 4px;">
-              Press anywhere in Chrome to open popup. (Mac: <kbd class="kbd-badge">Alt</kbd>+<kbd class="kbd-badge">Shift</kbd>+<kbd class="kbd-badge">B</kbd>)
+              Press anywhere in Chrome to open popup. <span dir="ltr" style="unicode-bidi: isolate;">(Mac: <kbd class="kbd-badge">Alt</kbd>+<kbd class="kbd-badge">Shift</kbd>+<kbd class="kbd-badge">B</kbd>)</span>
             </span>
           </div>
           <!-- Setup guide (the phone app has the same button in Appearance & Help) -->
@@ -917,7 +932,7 @@
               Standalone desktop &amp; lock screen widget app. Connects using your private Sync Key.
             </p>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <a href="https://github.com/yvs1n/blackboarder-extension/releases/latest/download/BlackboarderWidget.exe" target="_blank" rel="noopener noreferrer" class="btn-outline-action" style="flex: 1; min-width: 140px; text-decoration: none; text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+              <a href="https://github.com/yvs1n/courseboarder-extension/releases/latest/download/BlackboarderWidget.exe" target="_blank" rel="noopener noreferrer" class="btn-outline-action" style="flex: 1; min-width: 140px; text-decoration: none; text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
                 <svg class="ui-icon"><use href="#icon-download"></use></svg>
                 <span>Download Windows App (.exe)</span>
               </a>
@@ -969,7 +984,7 @@
           <div class="settings-panel-box" style="margin-bottom: 10px;">
             <label class="form-label" for="setting-sync-key" style="font-weight: 700; margin-bottom: 6px; display: block;">Personal Sync Key</label>
             <div style="position: relative; width: 100%;">
-              <input type="text" id="setting-sync-key" class="form-input" placeholder="e.g. BBS-9A2K..." maxlength="64" autocomplete="off" spellcheck="false" readonly style="font-family: monospace; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; width: 100%; box-sizing: border-box; cursor: default; padding: 7px 10px; font-size: 11.5px;">
+              <input type="text" id="setting-sync-key" class="form-input" placeholder="e.g. CBD-9A2K..." maxlength="64" autocomplete="off" spellcheck="false" readonly style="font-family: monospace; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; width: 100%; box-sizing: border-box; cursor: default; padding: 7px 10px; font-size: 11.5px;">
             </div>
             <div class="sync-key-btn-row" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px;">
               <button type="button" id="btn-copy-sync-key" class="btn-secondary" style="font-size: 11px; padding: 7px 6px; justify-content: center; display: inline-flex; align-items: center; gap: 4px; width: 100%; box-sizing: border-box;" title="Copy sync key">
@@ -988,7 +1003,7 @@
             <div id="connect-existing-key-panel" hidden style="margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--surface-border);">
               <label class="form-label" for="input-existing-sync-key" style="font-size: 11px; font-weight: 600; margin-bottom: 4px; display: block;">Paste Existing Sync Key or Pairing Link</label>
               <div style="display: flex; gap: 6px;">
-                <input type="text" id="input-existing-sync-key" class="form-input" placeholder="BBS-..." maxlength="512" autocomplete="off" spellcheck="false" style="flex: 1; font-family: monospace; font-size: 11.5px; padding: 6px 8px;">
+                <input type="text" id="input-existing-sync-key" class="form-input" placeholder="CBD-... or legacy BBS-..." maxlength="512" autocomplete="off" spellcheck="false" style="flex: 1; font-family: monospace; font-size: 11.5px; padding: 6px 8px;">
                 <button type="button" id="btn-connect-existing-key" class="btn-primary" style="font-size: 11px; padding: 6px 10px; white-space: nowrap;">Connect</button>
               </div>
               <span id="connect-existing-key-status" style="display: block; font-size: 10.5px; color: var(--text-muted); margin-top: 4px;"></span>
@@ -1022,7 +1037,7 @@
             </button>
             <div id="pairing-qr-panel" class="pairing-qr-panel" hidden>
               <div id="pairing-qr-code" class="pairing-qr-code"></div>
-              <p class="pairing-qr-help">On your phone, open the Blackboarder app (<strong>blackboarder.pages.dev/companion</strong>, a web app, not in the App Store), go to <strong>Settings &gt; Sync</strong> and tap <strong>Scan QR</strong>. It pairs right away, AI included. The code carries your AI pass, so only show it to your own phone.</p>
+              <p class="pairing-qr-help">On your phone, open the Courseboarder app (<strong>courseboarder.pages.dev/companion</strong>, a web app, not in the App Store), go to <strong>Settings &gt; Sync</strong> and tap <strong>Scan QR</strong>. It pairs right away, AI included. The code carries your AI pass, so only show it to your own phone.</p>
             </div>
             <div id="firebase-status-badge" class="firebase-status-badge">
               <div class="fb-status-main">
@@ -1043,7 +1058,7 @@
           <div class="form-group" style="margin-top: 8px; margin-bottom: 0;">
             <label style="display: flex; align-items: center; gap: 8px; font-size: 11.5px; cursor: pointer;">
               <input type="checkbox" id="setting-sync-onscan" checked>
-              <span>Auto-push to mobile after scanning Blackboard</span>
+              <span>Auto-push to mobile after scanning</span>
             </label>
           </div>
         </div>
@@ -1056,8 +1071,8 @@
             <div class="settings-icon-title">
               <span class="card-icon"><svg class="ui-icon"><use href="#icon-calendar"></use></svg></span>
               <div>
-                <h3 class="settings-card-title">Blackboarder Calendar</h3>
-                <p class="settings-card-subtitle">What the calendar in Blackboarder shows</p>
+                <h3 class="settings-card-title">Courseboarder Calendar</h3>
+                <p class="settings-card-subtitle">What the calendar in Courseboarder shows</p>
               </div>
             </div>
           </div>
@@ -1201,7 +1216,7 @@
             <span class="settings-pill pill-blue">Privacy</span>
           </div>
           <p class="settings-card-desc">
-            Blackboarder keeps a copy of your deadlines, courses, quick links, your encrypted AI key and your phone's reminder subscription online so your phone can see them. This deletes all of it from the server, and you get a new sync key. Your deadlines stay on this device, and your phone needs to be paired again.
+            Courseboarder keeps a copy of your deadlines, courses, quick links, your encrypted AI key and your phone's reminder subscription online so your phone can see them. This deletes all of it from the server, and you get a new sync key. Your deadlines stay on this device, and your phone needs to be paired again.
           </p>
           <button type="button" class="btn-outline-action" id="btn-delete-cloud-data" style="justify-content: center;">
             <svg class="ui-icon mr-1"><use href="#icon-trash"></use></svg>
@@ -1218,8 +1233,8 @@
             <div class="settings-icon-title">
               <span class="card-icon"><svg class="ui-icon"><use href="#icon-refresh"></use></svg></span>
               <div>
-                <h3 class="settings-card-title">Updates <span id="ext-version-badge" class="settings-pill pill-blue" style="font-size: 11px; margin-left: 6px;">v1.8.59</span></h3>
-                <p class="settings-card-subtitle">Updates itself from GitHub (yvs1n/blackboarder-extension)</p>
+                <h3 class="settings-card-title">Updates <span id="ext-version-badge" class="settings-pill pill-blue" style="font-size: 11px; margin-left: 6px;">v2.0.0</span></h3>
+                <p class="settings-card-subtitle">Updates itself from GitHub (yvs1n/courseboarder-extension)</p>
               </div>
             </div>
             <span class="settings-pill pill-green" id="ext-update-status-pill">Up to Date</span>
@@ -1243,7 +1258,7 @@
           <div class="toggle-control-row" style="margin-bottom: 10px;">
             <div class="toggle-text-block">
               <span class="toggle-main-label">Show Changelog After Update</span>
-              <span class="toggle-status-desc">Open a summary of main changes the first time you open Blackboarder after an update</span>
+              <span class="toggle-status-desc">Open a summary of main changes the first time you open Courseboarder after an update</span>
             </div>
             <label class="switch">
               <input type="checkbox" id="setting-show-changelog" aria-label="Show Changelog After Update" checked>
@@ -1319,7 +1334,7 @@
           </div>
           <p class="settings-card-desc">
             1. Click <strong>Export Backup</strong> below (or verify your <strong>Sync Key</strong> in Settings &gt; Sync).<br>
-            2. Install Blackboarder from the Chrome Web Store.<br>
+            2. Install Courseboarder from the Chrome Web Store.<br>
             3. Import the backup or Sync Key in the new extension, then remove this old unpacked version in <code style="font-size: 10.5px;">chrome://extensions</code>.
           </p>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px;">
@@ -1421,6 +1436,31 @@
           </div>
         </div>
 
+        <!-- Card 6b: Connect Any Portal (Universal LMS Learner) -->
+        <div class="settings-card" id="card-universal-lms">
+          <div class="settings-card-header">
+            <div class="settings-icon-title">
+              <span class="card-icon"><svg class="ui-icon"><use href="#icon-sparkles"></use></svg></span>
+              <div>
+                <h3 class="settings-card-title">Connect Any Portal (Universal LMS)</h3>
+                <p class="settings-card-subtitle">Teach Courseboarder to read custom university portals</p>
+              </div>
+            </div>
+            <span class="settings-pill pill-blue">Learner</span>
+          </div>
+
+          <p class="settings-card-desc">
+            Open your university portal tab, click Launch Portal Learner, and confirm your courses, deadlines, and marks once so future semesters update automatically.
+          </p>
+
+          <button type="button" class="btn-primary" id="btn-open-lms-wizard" style="width: 100%; font-size: 11.5px; padding: 7px 12px; justify-content: center;">
+            <svg class="ui-icon mr-1"><use href="#icon-bolt"></use></svg>
+            <span>Launch Portal Learner</span>
+          </button>
+
+          <div id="learned-recipes-list" class="lms-learned-list"></div>
+        </div>
+
         <!-- Card 7: Scanner Maintenance & Cache -->
         <div class="settings-card">
           <div class="settings-card-header">
@@ -1435,7 +1475,7 @@
           </div>
 
           <p class="settings-card-desc">
-            Blackboarder caches scanned announcement IDs to make rescans instant. Full Re-scan refreshes all details without resetting completed tasks. Clear Scan Cache forces a clean re-scan of all announcements from scratch.
+            Courseboarder caches scanned announcement IDs to make rescans instant. Full Re-scan refreshes all details without resetting completed tasks. Clear Scan Cache forces a clean re-scan of all announcements from scratch.
           </p>
 
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
@@ -2140,7 +2180,7 @@
         <!-- Tab Content 1: syllabus or schedule file, or pasted text -->
         <div id="tab-content-banner">
           <p class="import-intro">
-            Upload your syllabus or class schedule (PDF, Word or text) or paste its text. Blackboarder finds each course's code, name, credit hours, class times, rooms and mark breakdown. Nothing is saved until you check it below.
+            Upload your syllabus or class schedule (PDF, Word or text) or paste its text. Courseboarder finds each course's code, name, credit hours, class times, rooms and mark breakdown. Nothing is saved until you check it below.
           </p>
           <label class="import-file-drop">
             <input type="file" id="input-import-document" accept=".pdf,.docx,.txt,.md,.csv,.html,.htm,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain">
@@ -2443,7 +2483,7 @@
       </div>
       <div class="modal-footer calibration-footer">
         <button type="button" class="btn-secondary" id="btn-calibration-skip">Skip for Now</button>
-        <button type="button" class="btn-primary" id="btn-calibration-confirm">Confirm &amp; Start Using Blackboarder</button>
+        <button type="button" class="btn-primary" id="btn-calibration-confirm">Confirm &amp; Start Using Courseboarder</button>
       </div>
     </div>
   </div>
@@ -2457,7 +2497,7 @@
             <svg class="ui-icon"><use href="#icon-sparkles"></use></svg>
             <span>Quick Tour</span>
           </div>
-          <h3 id="walkthrough-modal-title" class="modal-title" style="margin: 0; font-size: 14px; font-weight: 700;">Welcome to Blackboarder</h3>
+          <h3 id="walkthrough-modal-title" class="modal-title" style="margin: 0; font-size: 14px; font-weight: 700;">Welcome to Courseboarder</h3>
         </div>
         <button type="button" class="modal-close-btn" id="btn-close-walkthrough" aria-label="Close walkthrough">✕</button>
       </div>
@@ -2635,6 +2675,88 @@
           <button type="submit" class="btn-primary">Save Payment</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Teach Any LMS (Universal Portal Learner Wizard) -->
+  <div id="modal-lms-wizard" class="modal-backdrop hidden" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="lms-wizard-title">
+    <div class="modal-dialog" style="max-width: 400px; width: calc(100% - 24px);">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <svg class="ui-icon" style="width: 16px; height: 16px; color: var(--primary);"><use href="#icon-sparkles"></use></svg>
+          <h3 id="lms-wizard-title" class="modal-title">Teach Any University Portal</h3>
+        </div>
+        <button type="button" class="modal-close-btn" id="btn-close-lms-wizard" aria-label="Close portal learner">✕</button>
+      </div>
+      <div class="walkthrough-stepper" id="lms-wizard-stepper">
+        <div class="walkthrough-step-btn active" data-lms-step="observe">
+          <span class="wt-step-num">1</span>
+          <span>Observe</span>
+        </div>
+        <div class="wt-step-line"></div>
+        <div class="walkthrough-step-btn" data-lms-step="confirm">
+          <span class="wt-step-num">2</span>
+          <span>Confirm</span>
+        </div>
+        <div class="wt-step-line"></div>
+        <div class="walkthrough-step-btn" data-lms-step="done">
+          <span class="wt-step-num">3</span>
+          <span>Save</span>
+        </div>
+      </div>
+      <div class="modal-body" style="padding: 12px 14px;">
+        <div id="lms-wizard-error" style="display: none; margin-bottom: 8px; padding: 7px 9px; border: 1px solid var(--surface-border); background: var(--surface-hover); color: var(--text-main); font-size: 11px; font-weight: 600;"></div>
+
+        <!-- Step 1: Connect Tab & Observe -->
+        <div id="lms-wizard-step-observe">
+          <div class="form-group">
+            <label class="form-label" for="lms-wizard-origin">Portal Address (open logged-in tab first)</label>
+            <input type="url" id="lms-wizard-origin" class="form-input" placeholder="https://portal.youruniversity.edu" autocomplete="off">
+            <span style="font-size: 10.5px; color: var(--text-muted); display: block; margin-top: 3px;">Stays 100% inside your browser. Requests access only to this one site.</span>
+          </div>
+          <button type="button" class="btn-primary" id="btn-lms-start-observe" style="width: 100%; justify-content: center; padding: 7px 12px; font-size: 11.5px;">
+            <span>Start Observing Portal</span>
+          </button>
+          <div id="lms-learn-counters" style="margin-top: 9px; font-size: 11px; color: var(--text-muted); line-height: 1.45;">
+            Ready to connect your open university portal tab.
+          </div>
+          <div class="modal-footer" style="margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--surface-border); justify-content: flex-end;">
+            <button type="button" class="btn-primary" id="btn-lms-analyze" disabled>Review Detected Lists →</button>
+          </div>
+        </div>
+
+        <!-- Step 2: Interactive Confirmation -->
+        <div id="lms-wizard-step-confirm" hidden>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px;">
+            <span id="lms-confirm-role-badge" class="lms-cap-pill">COURSES</span>
+            <span id="lms-confirm-template-pill" class="lms-cap-pill" hidden>Auto-repeats every semester ({courseId})</span>
+          </div>
+          <div id="lms-confirm-question" style="font-size: 12.5px; font-weight: 700; color: var(--text-main); line-height: 1.35;"></div>
+          <div id="lms-confirm-hint" style="font-size: 10.5px; color: var(--text-muted); margin-top: 2px;"></div>
+          <div id="lms-confirm-endpoint" class="lms-wizard-endpoint"></div>
+          <div id="lms-confirm-preview" class="lms-wizard-preview-box"></div>
+          <div style="display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap;">
+            <button type="button" class="btn-primary" id="btn-lms-confirm-yes" style="flex: 1; justify-content: center; font-size: 11.5px;">Yes, Save This</button>
+            <button type="button" class="btn-secondary" id="btn-lms-confirm-next" style="font-size: 11px;">Not This</button>
+            <button type="button" class="btn-secondary" id="btn-lms-confirm-skip" style="font-size: 11px;">Skip</button>
+          </div>
+          <div style="margin-top: 8px;">
+            <button type="button" class="btn-secondary" id="btn-lms-back-observe" style="font-size: 10.5px; padding: 3px 8px;">← Observe More Pages</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Name & Scan -->
+        <div id="lms-wizard-step-done" hidden>
+          <div class="form-group">
+            <label class="form-label" for="input-lms-recipe-name">Portal Label</label>
+            <input type="text" id="input-lms-recipe-name" class="form-input" placeholder="e.g. University Portal">
+          </div>
+          <div id="lms-done-summary" style="font-size: 11px; color: var(--text-main); border: 1px solid var(--surface-border); background: var(--surface-hover); padding: 8px 10px;"></div>
+          <div class="modal-footer" style="margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--surface-border); justify-content: flex-end;">
+            <button type="button" class="btn-primary" id="btn-lms-save-scan" style="font-size: 11.5px; padding: 7px 14px;">Save Portal &amp; Scan Now</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 

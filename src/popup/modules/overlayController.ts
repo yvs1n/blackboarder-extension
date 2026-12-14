@@ -31,6 +31,7 @@ export type PopupOverlayId =
   | 'modal-regen-key-confirm'
   | 'modal-payment'
   | 'modal-changelog'
+  | 'modal-lms-wizard'
   | 'modal-walkthrough';
 
 interface StackEntry {
@@ -57,6 +58,7 @@ const MODAL_DISMISS_ORDER: PopupOverlayId[] = [
   'modal-regen-key-confirm',
   'modal-payment',
   'modal-changelog',
+  'modal-lms-wizard',
   'modal-walkthrough',
   'day-expanded-drawer'
 ];

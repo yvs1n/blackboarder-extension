@@ -20,7 +20,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const r = (...parts) => path.join(ROOT, ...parts);
 
 /** The public repository the extension updates itself from. */
-const EXTENSION_REPO = 'yvs1n/blackboarder-extension';
+const EXTENSION_REPO = 'yvs1n/courseboarder-extension';
 /** The web app is not part of the public copy of the repository; its steps are skipped when absent. */
 const HAS_WEB = fs.existsSync(r('mobile-web', 'companion'));
 
@@ -183,7 +183,7 @@ function versionInfo(buildId, previous, git) {
     commit: git.commit,
     shortCommit: git.shortCommit,
     timestamp: new Date().toISOString(),
-    message: git.message || 'Update Blackboarder',
+    message: git.message || 'Update Courseboarder',
     changelog,
     repo: EXTENSION_REPO,
     branch: 'main'
@@ -268,11 +268,11 @@ async function buildUserscript(version, viteDefines) {
   console.log('Bundling iOS/iPadOS Safari Userscript (mobile-web/blackboarder.user.js)...');
   const header = [
     '// ==UserScript==',
-    '// @name         Blackboarder - Blackboard Scanner & Dark Mode',
-    '// @namespace    https://blackboarder.pages.dev/',
+    '// @name         Courseboarder - Universal LMS Scanner & Dark Mode',
+    '// @namespace    https://courseboarder.pages.dev/',
     `// @version      ${version}`,
-    '// @description  Extract deadlines, exam rooms, and marks directly from Blackboard into your Companion PWA Vault on iPhone, iPad & Safari.',
-    '// @author       Blackboarder',
+    '// @description  Extract deadlines, exam rooms, and marks directly from your university portal into your encrypted Courseboarder Companion Vault on iPhone, iPad & Safari.',
+    '// @author       Courseboarder',
     '// @match        https://elearning.sharjah.ac.ae/*',
     '// @match        https://blackboard.sharjah.ac.ae/*',
     '// @match        https://mylearn.sharjah.ac.ae/*',
@@ -293,8 +293,10 @@ async function buildUserscript(version, viteDefines) {
     '// @grant        GM_setValue',
     '// @grant        GM_xmlhttpRequest',
     '// @connect      blackboard-sidekick-default-rtdb.asia-southeast1.firebasedatabase.app',
-    '// @downloadURL  https://blackboarder.pages.dev/blackboarder.user.js',
-    '// @updateURL    https://blackboarder.pages.dev/blackboarder.user.js',
+    '// @connect      courseboarder.pages.dev',
+    '// @connect      blackboarder.pages.dev',
+    '// @downloadURL  https://courseboarder.pages.dev/blackboarder.user.js',
+    '// @updateURL    https://courseboarder.pages.dev/blackboarder.user.js',
     '// @run-at       document-start',
     '// ==/UserScript=='
   ].join('\n');
@@ -454,9 +456,9 @@ function firefoxManifestText(text) {
 function devManifestText(text) {
   const manifest = JSON.parse(text);
   delete manifest.key;
-  manifest.name = 'Blackboarder [DEV]';
+  manifest.name = 'Courseboarder [DEV]';
   if (manifest.action && typeof manifest.action === 'object') {
-    manifest.action.default_title = 'Blackboarder [DEV] - Debug & Test';
+    manifest.action.default_title = 'Courseboarder [DEV] - Debug & Test';
   }
   return `${JSON.stringify(manifest, null, 2)}\n`;
 }
@@ -596,7 +598,7 @@ function syncAllComponents(version) {
   if (fs.existsSync(landingPath)) {
     let landingHtml = readText(landingPath);
     const updated = landingHtml
-      .replace(/<span[^>]*>Blackboarder v[0-9.]+<\/span>/g, `<span>Blackboarder v${version}</span>`)
+      .replace(/<span[^>]*>(?:Blackboarder|Courseboarder) v[0-9.]+<\/span>/g, `<span>Courseboarder v${version}</span>`)
       .replace(/"softwareVersion": "[0-9.]+"/, `"softwareVersion": "${version}"`);
     if (writeIfChanged(landingPath, updated)) {
       console.log(`  ✓ Synced mobile-web/index.html (landing page) to v${version}`);
@@ -705,7 +707,7 @@ function assembleCompanionAssets() {
 }
 
 async function main() {
-  console.log('Building Blackboarder...');
+  console.log('Building Courseboarder...');
   const git = gitInfo();
   const currentVersion = packageVersion();
 

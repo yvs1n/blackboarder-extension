@@ -133,7 +133,9 @@ describe('New courses take the colour Blackboard gives them', () => {
 describe('Content script wiring', () => {
   it('the scan registers courses with Blackboard colours and the painter starts on Blackboard pages', () => {
     const scraper = fs.readFileSync('src/content/scraper.ts', 'utf8');
-    expect(scraper).toContain('autoRegisterDiscoveredCourses(await discoveredCoursesWithColors(getBlackboardJson))');
+    const bbAdapter = fs.readFileSync('src/adapters/blackboardAdapter.ts', 'utf8');
+    expect(bbAdapter).toContain('discoveredCoursesWithColors');
+    expect(scraper).toContain('autoRegisterDiscoveredCourses(snap.discoveredCourses)');
     expect(scraper).toContain('startCourseColorPainter(getBlackboardJson)');
     const css = fs.readFileSync('src/content/content.css', 'utf8');
     expect(css).toContain('[data-bbs-cc-before~="bg"]::before { background-color: var(--bbs-cc) !important; }');

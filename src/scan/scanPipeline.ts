@@ -53,6 +53,8 @@ export interface ScanPipelineInput {
   fullRescan: boolean;
   /** Read each time progress is written, since a quiet scan can become visible while it runs. */
   isInteractive: () => boolean;
+  /** Human-readable portal name for status messages (defaults to 'Blackboard'). */
+  lmsName?: string;
   signal?: AbortSignal;
 }
 
@@ -264,13 +266,14 @@ export async function runScanPipeline(input: ScanPipelineInput): Promise<ScanPip
   );
 
   const gb = input.gradebook;
+  const portalLabel = input.lmsName || 'Blackboard';
   console.info(
     `[Blackboarder] Gradebook: ${gb.coursesRead > 0 ? `${gb.coursesRead}/${gb.courses} courses read, ${gradebookMarks.length} marks` : 'not readable (signed out?)'}` +
     (unmatchedMarks.length ? `; no matching deadline for: ${unmatchedMarks.map(u => `${u.courseName || '?'}: ${u.title}`).join(' | ')}` : '') +
     (gb.skipped.length ? `; not read: ${gb.skipped.join(' | ')}` : '')
   );
   const gradebookNote = gb.expired
-    ? ' Your Blackboard session has ended: sign in again, then scan.'
+    ? ` Your ${portalLabel} session has ended: sign in again, then scan.`
     : gb.coursesRead === 0
       ? ' Marks: gradebook not readable.'
       : ` Marks: ${gradebookMarks.length - unmatchedMarks.length} of ${gradebookMarks.length} matched${

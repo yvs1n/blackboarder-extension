@@ -1,8 +1,8 @@
-# Installing Blackboarder in Your Browser (60 Seconds)
+# Installing Courseboarder in Your Browser (60 Seconds)
 
-Blackboarder works with **Google Chrome**, **Microsoft Edge**, **Brave**, **Opera**, **Vivaldi**, and **Mozilla Firefox**.
+Courseboarder works with **Google Chrome**, **Microsoft Edge**, **Brave**, **Opera**, **Vivaldi**, and **Mozilla Firefox**.
 
-- **Fastest (Automatic Updates):** Install from the **[Chrome Web Store](https://blackboarder.pages.dev/chrome-extension)** (live and current; also installs cleanly in Brave, desktop Edge, Opera, and Vivaldi) or **[Firefox Add-ons](https://blackboarder.pages.dev/firefox-extension)** (live at `v1.8.54+` for desktop Firefox and Firefox for Android). Microsoft Edge Add-ons currently hosts older `v1.8.34` while store review catches up, and manual GitHub Release ZIPs (`blackboarder-extension.zip` / `blackboarder-android-firefox.zip`) remain available below.
+- **Fastest (Automatic Updates):** Install from the **[Chrome Web Store](https://courseboarder.pages.dev/chrome-extension)** (live and current; also installs cleanly in Brave, desktop Edge, Opera, and Vivaldi) or **[Firefox Add-ons](https://courseboarder.pages.dev/firefox-extension)** (live at `v1.8.54+` for desktop Firefox and Firefox for Android). Microsoft Edge Add-ons currently hosts older `v1.8.34` while store review catches up, and manual GitHub Release ZIPs (`blackboarder-extension.zip` / `blackboarder-android-firefox.zip`) remain available below.
 - **Manual / Developer ZIP:** Follow the steps below if installing an unpacked GitHub Release ZIP. You do not need to install Node.js, code editors, or developer tools.
 
 ---
@@ -39,24 +39,24 @@ In Chromium browsers (Chrome, Edge, Brave, Opera, Vivaldi), look in the top-righ
 
 ### Step 4: Load the Extension
 - **Chrome, Edge, Brave, Opera, Vivaldi:** Click the **"Load unpacked"** button in the top toolbar, select the extracted folder (the folder containing `manifest.json`), and click **Select Folder**.
-- **Turn on automatic updates (recommended, once):** Double-click `update.bat` (Windows) or run `sh update.sh` (Mac/Linux) inside that folder once, then click the **Reload** arrow on Blackboarder so future updates download and install on their own without re-downloading ZIPs.
+- **Turn on automatic updates (recommended, once):** Double-click `update.bat` (Windows) or run `sh update.sh` (Mac/Linux) inside that folder once, then click the **Reload** arrow on Courseboarder so future updates download and install on their own without re-downloading ZIPs.
 - **Firefox:** Click **"Load Temporary Add-on..."** and select `manifest.json` inside the extracted folder.
 
 ---
 
 ### Step 5: Pin to Toolbar, Calibrate & Start Using
 1. Click the puzzle-piece icon in your browser toolbar (top right).
-2. Find **Blackboarder** and click the **Pin** icon.
+2. Find **Courseboarder** and click the **Pin** icon.
 3. Optional: switch **App Language** between **English** and **العربية** under **Settings > General**.
 4. Open your university Blackboard stream:
    - For UOS: [https://elearning.sharjah.ac.ae/ultra/stream](https://elearning.sharjah.ac.ae/ultra/stream)
-5. A floating **Scan Blackboard** button (a lightning bolt) will appear on the bottom-right. Click it (or press **Alt+B**) to triage your quizzes, assignments, and exams. On your first scan, Blackboarder checks course syllabi automatically and opens a **Calibration Wizard** to confirm your courses, weekly meeting times, quiz counts, "best N of M" drop rules, and optional API key setup.
+5. A floating **Scan Blackboard** button (a lightning bolt) will appear on the bottom-right. Click it (or press **Alt+B**) to triage your quizzes, assignments, and exams. On your first scan, Courseboarder checks course syllabi automatically and opens a **Calibration Wizard** to confirm your courses, weekly meeting times, quiz counts, "best N of M" drop rules, and optional API key setup.
 
 ---
 
 ## Syncing with Your Phone and Calendar
 
-1. Click the Blackboarder extension icon in your browser.
+1. Click the Courseboarder extension icon in your browser.
 2. Open **Settings** (the gear) and go to **Sync**.
 3. Notice your unique **Personal Sync Key** (`BBS-` plus 26 characters, such as `BBS-7K2QX9M4PAH8RT3WNCD5VEFJ6G`).
 4. Click **"Show Pairing QR Code"** and scan it with **Scan QR** in the phone app (or click **"Copy Phone Pairing Link"** and open that link on your smartphone) to see your deadlines on your phone.
@@ -64,15 +64,15 @@ In Chromium browsers (Chrome, Edge, Brave, Opera, Vivaldi), look in the top-righ
 
 ---
 
-## Updating Blackboarder (Zero Data Loss)
+## Updating Courseboarder (Zero Data Loss)
 
 Your deadlines, courses, custom syllabus weights, and Personal Sync Key are **permanently preserved** during updates across all devices.
 
 ### Managing updates in Settings > Updates
-1. Open the Blackboarder extension and click the **Settings** gear icon, then select **Updates**.
-2. Blackboarder checks GitHub every 15 minutes over lightweight HTTP and shows a banner whenever a newer build is available.
+1. Open the Courseboarder extension and click the **Settings** gear icon, then select **Updates**.
+2. Courseboarder checks GitHub every 15 minutes over lightweight HTTP and shows a banner whenever a newer build is available.
 3. Keep **Automatic Updates** turned **ON** (enabled by default): on git clones on clean `main` or unpacked Chromium folders where the optional helper below is registered, new builds replace files cleanly on disk and reload immediately when you click **Update Now** (or automatically once idle).
-4. Keep **Show Changelog After Update** turned **ON** to view a **What's New** summary the first time you open Blackboarder after an update, or expand the latest changelog inside **Settings > Updates** anytime.
+4. Keep **Show Changelog After Update** turned **ON** to view a **What's New** summary the first time you open Courseboarder after an update, or expand the latest changelog inside **Settings > Updates** anytime.
 
 ### Manual ZIP or optional in-place helper
 - **Manual ZIP refresh:** Download `blackboarder-extension.zip` from **Settings > Updates** or GitHub Releases, extract it over your existing extension folder, and click **Reload** on your browser extensions page.
@@ -86,15 +86,15 @@ Your deadlines, courses, custom syllabus weights, and Personal Sync Key are **pe
 
 ### Android (Firefox for Android, Edge, Quetta)
 Google Chrome for Android does not allow extensions, so open Blackboard in **Firefox for Android**, **Microsoft Edge**, or **Quetta**:
-1. Install from **[Firefox Add-ons](https://blackboarder.pages.dev/firefox-extension)** inside Firefox for Android (`v1.8.54+`), or download `blackboarder-android-firefox.zip` (Firefox for Android) / `blackboarder-extension.zip` (Chromium browsers like Quetta/Lemur) from GitHub Releases.
-2. Sign into Blackboard in that browser and tap **Scan Blackboard** in the Blackboarder popup or floating lightning button.
+1. Install from **[Firefox Add-ons](https://courseboarder.pages.dev/firefox-extension)** inside Firefox for Android (`v1.8.54+`), or download `blackboarder-android-firefox.zip` (Firefox for Android) / `blackboarder-extension.zip` (Chromium browsers like Quetta/Lemur) from GitHub Releases.
+2. Sign into Blackboard in that browser and tap **Scan Blackboard** in the Courseboarder popup or floating lightning button.
 3. Open **Companion App** (`/companion`) and paste your **Sync Key** to check deadlines, push alerts, calendar feeds, and Android widgets anywhere.
 
 ### iPhone & iPad (Free Safari Userscript + Companion PWA)
 Apple requires a paid Developer account for native iOS Safari App Store extensions, so iPhone and iPad run the 100% free open-source **Userscripts** route instead:
 1. Install **Userscripts** (free on the App Store) and enable it under **Settings > Apps > Safari > Extensions** for your Blackboard domain.
-2. Open `https://blackboarder.pages.dev/blackboarder.user.js` in Safari and tap the banner to install the script.
-3. Visit Blackboard in Safari, tap the floating **Blackboarder** button, and tap **Scan Blackboard & Sync**.
+2. Open `https://courseboarder.pages.dev/blackboarder.user.js` in Safari and tap the banner to install the script.
+3. Visit Blackboard in Safari, tap the floating **Courseboarder** button, and tap **Scan Blackboard & Sync**.
 4. Tap **Open Companion App** right inside the scanner drawer (your Sync Key links automatically), then tap **Share > Add to Home Screen** on the Companion PWA.
 
 

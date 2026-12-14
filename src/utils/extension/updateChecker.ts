@@ -10,14 +10,14 @@ export interface RemoteVersionInfo {
   message?: string;
 }
 
-export const GITHUB_REPO_URL = 'https://github.com/yvs1n/blackboarder-extension';
-export const GITHUB_ZIP_URL = 'https://github.com/yvs1n/blackboarder-extension/releases/latest/download/blackboarder-extension.zip';
+export const GITHUB_REPO_URL = 'https://github.com/yvs1n/courseboarder-extension';
+export const GITHUB_ZIP_URL = 'https://github.com/yvs1n/courseboarder-extension/releases/latest/download/blackboarder-extension.zip';
 export const CHROME_WEB_STORE_URL = 'https://chromewebstore.google.com/detail/kciflchaejgedgjookkmnkgjhbhhabjb';
 export const EDGE_ADDONS_URL = 'https://microsoftedge.microsoft.com/addons/detail/blackboarder-academic-ca/ibgabkiphnfkfpkkbljhofagodomfhom';
 export const FIREFOX_ADDONS_URL = 'https://addons.mozilla.org/en-US/firefox/addon/blackboarder/';
-export const PRIVACY_POLICY_URL = 'https://blackboarder.pages.dev/privacy.html';
-export const TERMS_OF_SERVICE_URL = 'https://blackboarder.pages.dev/terms.html';
-export const FEEDBACK_URL = 'https://github.com/yvs1n/blackboarder-extension/issues/new';
+export const PRIVACY_POLICY_URL = 'https://courseboarder.pages.dev/privacy.html';
+export const TERMS_OF_SERVICE_URL = 'https://courseboarder.pages.dev/terms.html';
+export const FEEDBACK_URL = 'https://github.com/yvs1n/courseboarder-extension/issues/new';
 
 /** Returns the browser-appropriate official store listing (Edge, Firefox, or Chrome Web Store). */
 export function storeForBrowser(userAgent?: string): { name: string; shortName: string; url: string } {
@@ -30,7 +30,7 @@ export function storeForBrowser(userAgent?: string): { name: string; shortName: 
   }
   return { name: 'Chrome Web Store', shortName: 'Chrome Web Store', url: CHROME_WEB_STORE_URL };
 }
-const RAW_BASE_URL = 'https://raw.githubusercontent.com/yvs1n/blackboarder-extension/main/';
+const RAW_BASE_URL = 'https://raw.githubusercontent.com/yvs1n/courseboarder-extension/main/';
 // dist/version.json describes the extension; the root copy is the same file for older layouts
 const REMOTE_VERSION_PATHS = ['dist/version.json', 'version.json'];
 

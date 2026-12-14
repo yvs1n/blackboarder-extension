@@ -185,9 +185,11 @@ export function renderGradeTracker(tasks: DeadlineTask[], hooks: MarksController
   const semesters = hooks.getSemesters();
   const gradesCard = document.getElementById('grades-tracker');
   const syllabusCard = document.getElementById('syllabus-tracker');
+  const emptyCard = document.getElementById('marks-empty-state');
   const hasCoursesOrTasks = userCourses.length > 0 || tasks.length > 0 || semesters.length > 0;
   if (gradesCard) gradesCard.style.display = hasCoursesOrTasks ? '' : 'none';
   if (syllabusCard) syllabusCard.style.display = (userCourses.length > 0 || tasks.length > 0) ? '' : 'none';
+  if (emptyCard) emptyCard.style.display = hasCoursesOrTasks ? 'none' : '';
   if (!hasCoursesOrTasks) return;
 
   const gradesBadge = document.getElementById('grades-tracker-badge');
@@ -289,6 +291,13 @@ export function initMarksViewController(hooks: MarksControllerHooks): void {
     },
     showToast: msg => hooks.showToast(msg),
     getLanguage: hooks.getLanguage
+  });
+
+  document.getElementById('btn-marks-empty-courses')?.addEventListener('click', () => {
+    document.getElementById('tab-nav-courses')?.click();
+  });
+  document.getElementById('btn-marks-empty-transcript')?.addEventListener('click', () => {
+    void openTranscriptModal();
   });
 
   const gradesBody = document.getElementById('grades-tracker-breakdown');

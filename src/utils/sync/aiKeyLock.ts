@@ -70,7 +70,7 @@ export function aiLockRequest(settings: Partial<LockSettings>) {
 }
 
 export function aiLockServerUrl(): string {
-  return 'https://blackboarder.pages.dev/api/ai/key';
+  return 'https://courseboarder.pages.dev/api/ai/key';
 }
 
 async function fingerprintOf(text: string): Promise<string> {

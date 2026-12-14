@@ -1,6 +1,6 @@
 {
   "name": "blackboarder",
-  "version": "1.8.59",
+  "version": "2.0.0",
   "description": "Blackboarder: Smart Academic Companion and Deadline Intelligence for Blackboard Learn",
   "type": "module",
   "scripts": {
@@ -34,5 +34,5 @@
     "vite": "^8.2.2",
     "vitest": "^5.0.0"
   },
-  "homepage": "https://blackboarder.pages.dev"
+  "homepage": "https://courseboarder.pages.dev"
 }

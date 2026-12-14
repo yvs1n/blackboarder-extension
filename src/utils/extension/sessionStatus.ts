@@ -29,6 +29,6 @@ export function describeSessionBanner(status: SessionStatus | null | undefined):
   if (!status || status.expired !== true) return null;
   return {
     title: 'Blackboard session ended',
-    text: 'Blackboarder cannot read your announcements or marks until you sign in to Blackboard again. Sign in, then scan.'
+    text: 'Courseboarder cannot read your announcements or marks until you sign in to your portal again. Sign in, then scan.'
   };
 }

@@ -7,6 +7,8 @@ import { newerProfile, sanitizeProfile } from '../../core/studentProfile';
 import { sanitizeCloudTasks, sanitizeCloudCourses, sanitizeCloudQuickLinks, sanitizeCloudPayments, decodeCloudKeys, sanitizeScanRequest, pruneExpiredTombstones } from './cloudSanitize';
 import { sanitizeSemesters, mergeArchivedSemesters } from '../../core/semesters';
 import { mergeCloudPayments } from '../../core/payments';
+import { sanitizeSiteRecipesList } from '../../adapters/recipes';
+import type { SiteRecipe } from '../../adapters/types';
 import type { CloudScanRequest } from './cloudSanitize';
 
 /**
@@ -32,6 +34,8 @@ export interface SyncSide {
   semestersUpdatedAt?: string | null;
   payments?: PaymentItem[];
   paymentsUpdatedAt?: string | null;
+  recipes?: SiteRecipe[];
+  recipesUpdatedAt?: string | null;
   preferences?: SharedPreferences | null;
   scanRequest?: CloudScanRequest | null;
   backupEpoch?: string | null;
@@ -49,14 +53,17 @@ export interface MergedSync {
   semestersUpdatedAt?: string;
   payments?: PaymentItem[];
   paymentsUpdatedAt?: string;
+  recipes?: SiteRecipe[];
+  recipesUpdatedAt?: string;
   preferences?: SharedPreferences;
   scanRequest?: CloudScanRequest;
   backupEpoch?: string;
-  /** True when the cloud's courses, quick links, semesters, payments or preferences changed/won */
+  /** True when the cloud's courses, quick links, semesters, payments, recipes or preferences changed/won */
   coursesFromCloud: boolean;
   quickLinksFromCloud: boolean;
   semestersFromCloud: boolean;
   paymentsFromCloud: boolean;
+  recipesFromCloud: boolean;
   preferencesFromCloud: boolean;
 }
 
@@ -193,6 +200,8 @@ export function readCloudSide(data: any): SyncSide {
     semestersUpdatedAt: typeof data.semestersUpdatedAt === 'string' ? data.semestersUpdatedAt : undefined,
     payments: sanitizeCloudPayments(data.payments),
     paymentsUpdatedAt: typeof data.paymentsUpdatedAt === 'string' ? data.paymentsUpdatedAt : undefined,
+    recipes: Array.isArray(data.recipes) ? sanitizeSiteRecipesList(data.recipes) : undefined,
+    recipesUpdatedAt: typeof data.recipesUpdatedAt === 'string' ? data.recipesUpdatedAt : undefined,
     preferences: sanitizeSharedPreferences(data.preferences),
     scanRequest: sanitizeScanRequest(data.scanRequest),
     backupEpoch: typeof data.backupEpoch === 'string' ? data.backupEpoch : undefined
@@ -230,6 +239,14 @@ export function mergeForCloudWrite(local: SyncSide, cloud: SyncSide | null | und
   const mergedPayments = mergeCloudPayments(local.payments || [], c.payments || [], tombstones);
   const payPick = pickNewerList({ items: local.payments, updatedAt: local.paymentsUpdatedAt }, { items: c.payments, updatedAt: c.paymentsUpdatedAt }, false);
   const paymentsUpdatedAt = payPick.updatedAt || (mergedPayments.length > 0 ? (local.paymentsUpdatedAt || c.paymentsUpdatedAt || new Date().toISOString()) : undefined);
+  const cleanLocalRecipes = Array.isArray(local.recipes) ? sanitizeSiteRecipesList(local.recipes) : undefined;
+  const cleanCloudRecipes = Array.isArray(c.recipes) ? sanitizeSiteRecipesList(c.recipes) : undefined;
+  const recipesPick = pickNewerList(
+    { items: cleanLocalRecipes, updatedAt: local.recipesUpdatedAt },
+    { items: cleanCloudRecipes, updatedAt: c.recipesUpdatedAt },
+    false
+  );
+  const hasRecipes = Array.isArray(recipesPick.items) && (recipesPick.items.length > 0 || Boolean(recipesPick.updatedAt));
   const prefsPick = pickNewerSharedPreferences(local.preferences, c.preferences, false);
 
   return {
@@ -244,6 +261,7 @@ export function mergeForCloudWrite(local: SyncSide, cloud: SyncSide | null | und
     semestersUpdatedAt,
     payments: (Array.isArray(local.payments) || Array.isArray(c.payments)) ? mergedPayments : undefined,
     paymentsUpdatedAt,
+    ...(hasRecipes ? { recipes: recipesPick.items, recipesUpdatedAt: recipesPick.updatedAt } : {}),
     preferences: prefsPick.preferences,
     scanRequest: newerScanRequest(local.scanRequest, c.scanRequest),
     backupEpoch: (c.backupEpoch || local.backupEpoch) || undefined,
@@ -251,6 +269,7 @@ export function mergeForCloudWrite(local: SyncSide, cloud: SyncSide | null | und
     quickLinksFromCloud: links.fromCloud,
     semestersFromCloud: semPick.fromCloud || ((c.semesters?.length ?? 0) > (local.semesters?.length ?? 0)),
     paymentsFromCloud: JSON.stringify(mergedPayments) !== JSON.stringify(local.payments || []),
+    recipesFromCloud: hasRecipes && recipesPick.fromCloud,
     preferencesFromCloud: prefsPick.fromCloud
   };
 }

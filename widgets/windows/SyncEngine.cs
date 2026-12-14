@@ -389,7 +389,7 @@ public class SyncEngine : IDisposable
 
         try
         {
-            string url = $"https://blackboarder.pages.dev/api/tasks?key={Uri.EscapeDataString(syncKey.Trim())}";
+            string url = $"https://courseboarder.pages.dev/api/tasks?key={Uri.EscapeDataString(syncKey.Trim())}";
             var response = await Http.GetAsync(url).ConfigureAwait(false);
             if (response.IsSuccessStatusCode)
             {

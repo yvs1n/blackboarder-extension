@@ -1,6 +1,7 @@
 import type { UiLanguage } from '../types';
 
 export type AdminTarget = 'both' | 'extension' | 'companion';
+export type AdminAudience = 'all' | 'legacy';
 export type AdminPriority = 'info' | 'warning' | 'critical';
 export type AdminStatusLevel = 'info' | 'warning' | 'degraded' | 'maintenance';
 
@@ -11,6 +12,7 @@ export interface AdminAnnouncement {
   titleAr?: string;
   bodyAr?: string;
   target: AdminTarget;
+  audience?: AdminAudience;
   priority: AdminPriority;
   university?: string;
   minVersion?: string;
@@ -57,6 +59,7 @@ export interface AdminClientContext {
   surface: 'extension' | 'companion';
   version?: string;
   universityId?: string;
+  isLegacyUser?: boolean;
   nowMs?: number;
 }
 
@@ -102,6 +105,7 @@ export function matchesAdminTarget(item: AdminAnnouncement, ctx: AdminClientCont
     if (!isNaN(exp) && exp <= now) return false;
   }
   if (item.target !== 'both' && item.target !== ctx.surface) return false;
+  if (item.audience === 'legacy' && !ctx.isLegacyUser) return false;
   const uni = String(item.university || 'all').trim().toLowerCase();
   if (uni && uni !== 'all') {
     const userUni = String(ctx.universityId || '').trim().toLowerCase();

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Blackboarder: Academic Calendar & Deadlines",
-  "version": "1.8.59",
-  "description": "Extracts assignments, quizzes, and course deadlines from Blackboard Learn with calendar sync, syllabus weighting, and quick links.",
+  "name": "Courseboarder: Universal LMS Calendar, Deadlines & GPA",
+  "version": "2.0.0",
+  "description": "Syncs deadlines, marks, announcements, and GPA across Blackboard, Canvas, Moodle, Brightspace, and any custom university portal.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -11,7 +11,7 @@
   },
   "action": {
     "default_popup": "src/popup/index.html",
-    "default_title": "Blackboarder",
+    "default_title": "Courseboarder",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -136,7 +136,7 @@
         "default": "Alt+B",
         "mac": "Alt+Shift+B"
       },
-      "description": "Open Blackboarder"
+      "description": "Open Courseboarder"
     }
   }
 }

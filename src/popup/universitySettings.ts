@@ -4,7 +4,7 @@
  * Blackboard addresses that are not built in. The walkthrough has the same university picker.
  */
 import type { StudentProfile } from '../types';
-import { UNIVERSITY_PRESETS, getUniversity, normalizeGradeScale, GradeRow } from '../core/universities';
+import { UNIVERSITY_PRESETS, GLOBAL_SCALE_PRESETS, getUniversity, normalizeGradeScale, GradeRow } from '../core/universities';
 import { profileUniversity, profileGradeScale, profileLowestPass } from '../core/studentProfile';
 import { isGenericPlaceholderName } from '../scan/blackboardApi';
 import { getProfile, saveProfile, PROFILE_KEY } from '../utils/storage/profile';
@@ -30,9 +30,18 @@ export function getCachedProfile(): StudentProfile | null {
 function fillUniversitySelect(select: HTMLSelectElement | null, profile: StudentProfile | null) {
   if (!select) return;
   if (!select.options.length) {
-    select.innerHTML = UNIVERSITY_PRESETS
-      .map(u => `<option value="${esc(u.id)}">${esc(u.name)}${u.id === 'other' ? '' : ` (${esc(u.shortName)})`}</option>`)
+    const unisHtml = UNIVERSITY_PRESETS
+      .filter(u => u.id !== 'other')
+      .map(u => `<option value="${esc(u.id)}">${esc(u.name)} (${esc(u.shortName)})</option>`)
       .join('');
+    const scalesHtml = GLOBAL_SCALE_PRESETS
+      .map(u => `<option value="${esc(u.id)}">${esc(u.name)} (${esc(u.shortName)})</option>`)
+      .join('');
+    const other = getUniversity('other');
+    select.innerHTML =
+      `<optgroup label="Universities">${unisHtml}</optgroup>` +
+      `<optgroup label="Global Grading Scales">${scalesHtml}</optgroup>` +
+      `<option value="${esc(other.id)}">${esc(other.name)}</option>`;
   }
   select.value = profileUniversity(profile).id;
 }
@@ -66,7 +75,7 @@ function renderScaleEditor(profile: StudentProfile | null) {
     note.textContent = profile?.gradeScale
       ? (isAr ? 'سلمك المخصص. اضغط "استخدام سلم الجامعة" للعودة إلى السلم الرسمي.' : 'Your own scale. Use University Scale goes back to the published one.')
       : uni.cutoffsFromSyllabus
-        ? (isAr ? `الحد الأدنى للنجاح: ${lowestPass}. يمكنك التعديل بما يوافق خطة المساق.` : `${uni.shortName === 'Other' ? 'This is a common UAE scale.' : `${uni.shortName} publishes grade points / bands;`} Lowest pass: ${lowestPass}. Edit to match your syllabus.`)
+        ? (isAr ? `الحد الأدنى للنجاح: ${lowestPass}. يمكنك التعديل بما يوافق خطة المساق.` : `${uni.shortName === 'Other' ? 'This is a standard 4.0 scale.' : `${uni.shortName} grade bands:`} Lowest pass: ${lowestPass}. Edit to match your syllabus.`)
         : (isAr ? `السلم الرسمي لـ ${uni.name}${isPg ? ' (دراسات عليا)' : ''}. الحد الأدنى للنجاح: ${lowestPass}.` : `${uni.name}${isPg ? ' Postgraduate' : ''}'s published scale. Lowest pass: ${lowestPass}.`);
   }
 }
@@ -120,15 +129,24 @@ async function addSite(input: string, hooks: UniversitySettingsHooks) {
   try { await chrome.storage?.local?.remove?.(SESSION_STATUS_KEY); } catch {}
   await renderSites();
   hooks.toast(granted
-    ? 'Added. Reload your Blackboard tab and Blackboarder will scan it.'
+    ? 'Added. Reload your portal tab and Courseboarder will scan it.'
     : 'Saved, but the browser did not allow it. Press Allow to try again.');
 }
 
 function refresh() {
   const badge = document.querySelector<HTMLElement>('.brand-badge');
   if (badge) {
-    const uni = profileUniversity(cached);
-    badge.textContent = uni.shortName || 'UOS';
+    if (!cached?.universityId || cached.universityId === 'other') {
+      badge.textContent = '';
+      badge.hidden = true;
+      badge.classList.add('hidden');
+    } else {
+      const uni = profileUniversity(cached);
+      const label = (uni.shortName && uni.shortName !== 'Other') ? uni.shortName : '';
+      badge.textContent = label;
+      badge.hidden = !label;
+      badge.classList.toggle('hidden', !label);
+    }
   }
   fillUniversitySelect(document.getElementById('setting-university') as HTMLSelectElement | null, cached);
   fillUniversitySelect(document.getElementById('wt-university') as HTMLSelectElement | null, cached);

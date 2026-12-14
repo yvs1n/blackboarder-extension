@@ -1,9 +1,18 @@
 # Changelog
 
-All notable changes to the Blackboarder project are documented in this file.
+All notable changes to the Courseboarder (formerly Blackboarder) project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [2.0.0] - 2026-12-14
+
+### Highlights
+- **Meet Courseboarder (Universal LMS Support):** Blackboarder is now Courseboarder! Works out of the box with Blackboard, Canvas, Moodle, and Brightspace, with zero changes required for existing students (your `BBS-` sync key, deadlines, courses, and grades keep working automatically).
+- **Teach Any University Portal Wizard:** On a custom or regional campus portal? Open Settings > Scanning > Launch Portal Learner to passively detect your courses, deadlines, grades, and announcements, confirm them once, and scan automatically every semester.
+- **Global Grading Scale Presets:** Added built-in US 4.0, Canada Ontario 4.0, UK Honours, Europe ECTS, and Australia HD-P scales alongside UAE universities, plus a cleaner Marks empty state and sharper Dark Mode modal contrast.
 
 ---
 

@@ -90,7 +90,7 @@ export async function initWalkthroughModal() {
     if (currentStep < totalSteps) setStep(currentStep + 1);
     else {
       closeModal(true);
-      popupActions.showToast('Welcome to Blackboarder! Ready to scan your courses.');
+      popupActions.showToast('Welcome to Courseboarder! Ready to scan your courses.');
     }
   });
   btnBack?.addEventListener('click', () => { if (currentStep > 1) setStep(currentStep - 1); });

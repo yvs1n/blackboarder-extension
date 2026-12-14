@@ -13,7 +13,7 @@
 set -uo pipefail
 
 HOST_NAME="com.blackboarder.updater"
-ZIP_URL="https://github.com/yvs1n/blackboarder-extension/archive/refs/heads/main.zip"
+ZIP_URL="https://github.com/yvs1n/courseboarder-extension/archive/refs/heads/main.zip"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 EXT_DIR="$(cd "$SCRIPT_DIR/.." && pwd -P)"
 # Run from a git clone's own updater/ folder, the browser loads dist/ next to it

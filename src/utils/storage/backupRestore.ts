@@ -9,6 +9,9 @@ import { sanitizePayments } from '../../core/payments';
 import { sanitizeSemesters } from '../../core/semesters';
 import { sanitizeProfile } from '../../core/studentProfile';
 import { saveExtraSites } from '../extension/blackboardSites';
+import { sanitizeSiteRecipesList, saveSiteRecipesList } from '../../adapters/recipes';
+import { syncLoadedRecipesToRegistry } from '../../adapters/recipeAdapter';
+import type { SiteRecipe } from '../../adapters/types';
 import { extractSyncKey, overwriteCloudVault } from '../sync/firebaseSync';
 import { clearProfile, saveProfile } from './profile';
 import {
@@ -40,6 +43,8 @@ export interface CloudSnapshotData {
   paymentsUpdatedAt?: string;
   semesters?: ArchivedSemester[];
   semestersUpdatedAt?: string;
+  recipes?: SiteRecipe[];
+  recipesUpdatedAt?: string;
   tombstones?: Record<string, string>;
   profile?: StudentProfile | null;
   preferences?: SharedPreferences | null;
@@ -52,6 +57,7 @@ export interface AppliedSnapshotState {
   quickLinks: QuickLink[];
   payments: PaymentItem[];
   semesters: ArchivedSemester[];
+  recipes?: SiteRecipe[];
   tombstones: Record<string, string>;
   profile: StudentProfile | null;
   backupEpoch: string;
@@ -113,6 +119,7 @@ export async function applyCloudSnapshotAuthoritatively(snapshot: CloudSnapshotD
   const quickLinks = sanitizeCloudQuickLinks(Array.isArray(snapshot.quickLinks) ? snapshot.quickLinks : []) || [];
   const payments = sanitizePayments(Array.isArray(snapshot.payments) ? snapshot.payments : []);
   const semesters = sanitizeSemesters(Array.isArray(snapshot.semesters) ? snapshot.semesters : []);
+  const recipes = Array.isArray(snapshot.recipes) ? sanitizeSiteRecipesList(snapshot.recipes) : [];
   const tombstones = snapshot.tombstones && typeof snapshot.tombstones === 'object' && !Array.isArray(snapshot.tombstones)
     ? { ...snapshot.tombstones }
     : {};
@@ -124,6 +131,13 @@ export async function applyCloudSnapshotAuthoritatively(snapshot: CloudSnapshotD
   await saveQuickLinks(quickLinks, snapshot.quickLinksUpdatedAt || nowIso);
   await saveStoredPayments(payments, snapshot.paymentsUpdatedAt || nowIso);
   await saveStoredSemesters(semesters, snapshot.semestersUpdatedAt || nowIso);
+  if (Array.isArray(snapshot.recipes) || recipes.length > 0) {
+    await saveSiteRecipesList(recipes, snapshot.recipesUpdatedAt || nowIso);
+    await syncLoadedRecipesToRegistry(recipes).catch(() => []);
+  } else {
+    await saveSiteRecipesList([], nowIso);
+    await syncLoadedRecipesToRegistry([]).catch(() => []);
+  }
   await setStorageTombstones(tombstones);
   if (cleanProfile) {
     await saveProfile(cleanProfile);
@@ -153,6 +167,7 @@ export async function applyCloudSnapshotAuthoritatively(snapshot: CloudSnapshotD
     quickLinks,
     payments,
     semesters,
+    recipes,
     tombstones,
     profile: cleanProfile,
     backupEpoch
@@ -196,6 +211,7 @@ export async function applyBackupAuthoritatively(
     : [];
   const payments = Array.isArray(data.payments) ? sanitizePayments(data.payments) : [];
   const semesters = Array.isArray(data.semesters) ? sanitizeSemesters(data.semesters) : [];
+  const recipes = Array.isArray(data.recipes) ? sanitizeSiteRecipesList(data.recipes) : [];
   const tombstones: Record<string, string> =
     data.tombstones && typeof data.tombstones === 'object' && !Array.isArray(data.tombstones)
       ? { ...data.tombstones }
@@ -233,6 +249,8 @@ export async function applyBackupAuthoritatively(
   await saveQuickLinks(quickLinks, nowIso);
   await saveStoredPayments(payments, nowIso);
   await saveStoredSemesters(semesters, nowIso);
+  await saveSiteRecipesList(recipes, nowIso);
+  await syncLoadedRecipesToRegistry(recipes).catch(() => []);
   await setStorageTombstones(tombstones);
 
   if (Array.isArray(data.extraSites)) {
@@ -278,6 +296,7 @@ export async function applyBackupAuthoritatively(
         semestersUpdatedAt: nowIso,
         payments,
         paymentsUpdatedAt: nowIso,
+        ...(recipes.length > 0 ? { recipes, recipesUpdatedAt: nowIso } : {}),
         ...(restoredPrefs ? { preferences: { ...restoredPrefs, updatedAt: nowIso } } : {}),
         backupEpoch: nowIso
       },
@@ -293,6 +312,7 @@ export async function applyBackupAuthoritatively(
       quickLinks,
       payments,
       semesters,
+      recipes,
       tombstones,
       profile: rawProfile,
       backupEpoch: nowIso

@@ -1,5 +1,5 @@
 import type { StudentProfile } from '../types';
-import { DEFAULT_UNIVERSITY_ID, getUniversity, normalizeGradeScale, GradeRow, UniversityPreset, UNIVERSITY_PRESETS } from './universities';
+import { ALL_UNIVERSITY_AND_SCALE_PRESETS, DEFAULT_UNIVERSITY_ID, getUniversity, normalizeGradeScale, GradeRow, UniversityPreset } from './universities';
 import { isGenericPlaceholderName } from '../scan/blackboardApi';
 
 /** A profile read from storage or the cloud, cleaned; null when it is not usable. */
@@ -7,7 +7,7 @@ export function sanitizeProfile(raw: unknown): StudentProfile | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const id = typeof r.universityId === 'string' ? r.universityId : '';
-  if (!UNIVERSITY_PRESETS.some(u => u.id === id)) return null;
+  if (!ALL_UNIVERSITY_AND_SCALE_PRESETS.some(u => u.id === id)) return null;
   const updatedAt = typeof r.updatedAt === 'string' && !isNaN(Date.parse(r.updatedAt)) ? r.updatedAt : new Date(0).toISOString();
   const profile: StudentProfile = { universityId: id, updatedAt };
   if (typeof r.studentName === 'string' && r.studentName.trim() && !isGenericPlaceholderName(r.studentName.trim())) {

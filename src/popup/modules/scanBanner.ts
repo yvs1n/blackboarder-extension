@@ -1,6 +1,8 @@
 import { createStateMachine } from '../../core/stateMachine';
 import { isFinancePortalPage } from '../../core/financePageParser';
 import { isBuiltInBlackboardHost, isLikelyBlackboardUrl, originPattern } from '../../utils/extension/blackboardSites';
+import { resolveLmsAdapter } from '../../adapters/registry';
+import { syncLoadedRecipesToRegistry } from '../../adapters/recipeAdapter';
 import { getScanStatus, setScanStatus, SCAN_STALE_MS, type ScanStatus } from '../../utils/storage/index';
 import { getSvgIcon } from '../../utils/ui/uiCommon';
 import { maybeRunFirstScanCalibration } from './calibrationModal';
@@ -332,16 +334,21 @@ export async function scanActiveTab(fullRescan: boolean = false, refreshDataInBa
       return;
     }
 
-    if (activeTab?.id && activeTab?.url && isLikelyBlackboardUrl(activeTab.url)) {
+    await syncLoadedRecipesToRegistry().catch(() => {});
+    const tabOrigin = activeTab?.url ? (() => { try { return new URL(activeTab.url).origin; } catch { return ''; } })() : '';
+    const matchedAdapter = tabOrigin ? resolveLmsAdapter(tabOrigin, activeTab?.url) : null;
+    const isPortalTab = Boolean(activeTab?.id && activeTab?.url && (isLikelyBlackboardUrl(activeTab.url) || matchedAdapter));
+    if (isPortalTab && activeTab?.id && activeTab?.url) {
       activeBbTab = { id: activeTab.id, url: activeTab.url };
       const parsed = new URL(activeTab.url);
       if (!isBuiltInBlackboardHost(parsed.hostname)) {
         const hasPerm = await chrome.permissions?.contains?.({ origins: [originPattern(parsed.origin)] }).catch(() => false);
         if (!hasPerm) {
-          // Scan an un-added custom Blackboard tab immediately via activeTab access
+          // Scan an un-added LMS portal tab immediately via activeTab access
+          const label = matchedAdapter?.name || 'Portal';
           runDirectTabScan(
             activeTab.id,
-            'Scanning Blackboard page for deadlines...',
+            `Scanning ${label} page for deadlines & marks...`,
             'Scan complete.'
           );
           return;
