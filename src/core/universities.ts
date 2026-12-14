@@ -28,10 +28,24 @@ export interface QuickLinkPreset {
   category: 'attendance' | 'study_plan' | 'marks' | 'portal' | 'other';
 }
 
+export type UniversityLmsType = 'blackboard' | 'canvas' | 'moodle' | 'brightspace';
+
+export interface PopularLmsUniversity {
+  id: string;
+  name: string;
+  shortName: string;
+  lms: UniversityLmsType;
+  region: string;
+  scaleId: string;
+  portalHint?: string;
+}
+
 export interface UniversityPreset {
   id: string;
   name: string;
   shortName: string;
+  /** Primary built-in LMS platform for this university preset, when known. */
+  lms?: UniversityLmsType;
   /** Home domains; any Blackboard address ending in one of these belongs to this university */
   domains: string[];
   gradeScale: GradeRow[];
@@ -470,6 +484,43 @@ export function swapUniversityQuickLinks<T extends { id: string; url: string; ti
   const add = (to.quickLinks || []).filter(p => !kept.some(l => l.id === p.id || l.url === p.url)).map(makeLink);
   return [...kept, ...add];
 }
+
+/**
+ * Verified popular global universities organized by LMS platform (used for LMS directories,
+ * popular campus setup pages, and dependent LMS -> University broadcast targeting in Admin).
+ */
+export const POPULAR_LMS_UNIVERSITIES: PopularLmsUniversity[] = [
+  // Canvas LMS
+  { id: 'mit', name: 'Massachusetts Institute of Technology (MIT)', shortName: 'MIT', lms: 'canvas', region: 'United States', scaleId: 'global-us-4', portalHint: 'canvas.mit.edu' },
+  { id: 'stanford', name: 'Stanford University', shortName: 'Stanford', lms: 'canvas', region: 'United States', scaleId: 'global-us-4', portalHint: 'canvas.stanford.edu' },
+  { id: 'harvard', name: 'Harvard University', shortName: 'Harvard', lms: 'canvas', region: 'United States', scaleId: 'global-us-4', portalHint: 'canvas.harvard.edu' },
+  { id: 'princeton', name: 'Princeton University', shortName: 'Princeton', lms: 'canvas', region: 'United States', scaleId: 'global-us-4' },
+  { id: 'yale', name: 'Yale University', shortName: 'Yale', lms: 'canvas', region: 'United States', scaleId: 'global-us-4' },
+  { id: 'upenn', name: 'University of Pennsylvania', shortName: 'UPenn', lms: 'canvas', region: 'United States', scaleId: 'global-us-4' },
+  { id: 'duke', name: 'Duke University', shortName: 'Duke', lms: 'canvas', region: 'United States', scaleId: 'global-us-4' },
+  { id: 'asu', name: 'Arizona State University (ASU)', shortName: 'ASU', lms: 'canvas', region: 'United States', scaleId: 'global-us-4' },
+  { id: 'oxford', name: 'University of Oxford', shortName: 'Oxford', lms: 'canvas', region: 'United Kingdom', scaleId: 'global-uk-honours' },
+  { id: 'liverpool', name: 'University of Liverpool', shortName: 'Liverpool', lms: 'canvas', region: 'United Kingdom', scaleId: 'global-uk-honours' },
+  { id: 'cityu-hk', name: 'City University of Hong Kong', shortName: 'CityU HK', lms: 'canvas', region: 'Hong Kong', scaleId: 'global-us-4' },
+  { id: 'up-ph', name: 'University of the Philippines', shortName: 'UP', lms: 'canvas', region: 'Philippines', scaleId: 'global-us-4' },
+  // Moodle LMS
+  { id: 'open-uk', name: 'The Open University', shortName: 'Open Uni', lms: 'moodle', region: 'United Kingdom', scaleId: 'global-uk-honours' },
+  { id: 'cambridge', name: 'University of Cambridge', shortName: 'Cambridge', lms: 'moodle', region: 'United Kingdom', scaleId: 'global-uk-honours' },
+  { id: 'vienna', name: 'University of Vienna', shortName: 'UniWien', lms: 'moodle', region: 'Austria / EU', scaleId: 'global-europe-ects' },
+  { id: 'polimi', name: 'Politecnico di Milano (WeBeep)', shortName: 'Polimi', lms: 'moodle', region: 'Italy / EU', scaleId: 'global-europe-ects' },
+  { id: 'athabasca', name: 'Athabasca University', shortName: 'Athabasca', lms: 'moodle', region: 'Canada', scaleId: 'global-canada-4' },
+  { id: 'umontreal', name: 'Université de Montréal', shortName: 'UdeM', lms: 'moodle', region: 'Canada', scaleId: 'global-canada-4' },
+  { id: 'dcu', name: 'Dublin City University (DCU)', shortName: 'DCU', lms: 'moodle', region: 'Ireland / EU', scaleId: 'global-europe-ects' },
+  { id: 'ajman', name: 'Ajman University', shortName: 'Ajman', lms: 'moodle', region: 'UAE', scaleId: 'global-us-4' },
+  // D2L Brightspace
+  { id: 'purdue', name: 'Purdue University', shortName: 'Purdue', lms: 'brightspace', region: 'United States', scaleId: 'global-us-4' },
+  { id: 'snhu', name: 'Southern New Hampshire University (SNHU)', shortName: 'SNHU', lms: 'brightspace', region: 'United States', scaleId: 'global-us-4' },
+  { id: 'wisconsin', name: 'University of Wisconsin System', shortName: 'UW System', lms: 'brightspace', region: 'United States', scaleId: 'global-us-4' },
+  { id: 'suny', name: 'State University of New York (SUNY)', shortName: 'SUNY', lms: 'brightspace', region: 'United States', scaleId: 'global-us-4' },
+  { id: 'carleton', name: 'Carleton University', shortName: 'Carleton', lms: 'brightspace', region: 'Canada', scaleId: 'global-canada-4' },
+  { id: 'ulimerick', name: 'University of Limerick', shortName: 'UL', lms: 'brightspace', region: 'Ireland / EU', scaleId: 'global-europe-ects' },
+  { id: 'bentley', name: 'Bentley University', shortName: 'Bentley', lms: 'brightspace', region: 'United States', scaleId: 'global-us-4' }
+];
 
 /** "A 90+ · B+ 85+ · ... · F below 60", for the GPA card. */
 export function describeGradeScale(scale: GradeRow[]): string {

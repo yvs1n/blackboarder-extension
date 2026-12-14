@@ -1,7 +1,8 @@
-import type { DeadlineTask, TaskSubmissionUpdate } from '../types';
+import type { Announcement, DeadlineTask, TaskSubmissionUpdate } from '../types';
 import type { CourseMeta } from '../scan/blackboardApi';
 import type { SiteRecipe } from './types';
 import type { LearnedCandidate } from './lmsLearner';
+import { extractDeadlinesLocally } from '../engine/localExtractor';
 import { inferRecipeTaskType, normalizeLearnedDate, parseScoreAndMax } from './recipeRunner';
 
 const COURSE_CODE_IN_TEXT = /\b([A-Z]{2,6}[\s-]?\d{3,4}[A-Z]?|\d{4}[\s-]?\d{3})\b/;
@@ -254,5 +255,97 @@ export function extractDomRecipeData(
   }
 
   return { courses, directTasks, submissionUpdates };
+}
+
+function inferPortalCourseFromDoc(doc: Document, host: string): { code: string; name: string } {
+  const titleEl = doc.querySelector('h1, [data-course-name], .course-title, .header-breadcrumbs a:last-child, header h2');
+  const raw = (titleEl?.textContent || doc.title || '').replace(/\s+/g, ' ').trim();
+  const codeMatch = raw.match(COURSE_CODE_IN_TEXT);
+  const code = codeMatch ? codeMatch[1].replace(/\s+/g, '') : '';
+  const cleaned = raw.replace(/\s*[|\-·].*$/, '').trim();
+  return {
+    code,
+    name: cleaned && cleaned.length >= 3 && cleaned.length <= 80 ? cleaned : `${host} Course`
+  };
+}
+
+/**
+ * Automatic page-source DOM + text-regex fallback when HTTP LMS APIs fail, are blocked by the
+ * institution, or return no data. Works without a saved SiteRecipe on Canvas, Moodle, Brightspace,
+ * or unknown university portals.
+ */
+export function extractUniversalDomFallback(
+  doc: Document,
+  pageUrl: string
+): {
+  courses: Array<{ id: string; code: string; name: string }>;
+  directTasks: DeadlineTask[];
+  submissionUpdates: TaskSubmissionUpdate[];
+} {
+  if (!doc || typeof doc.querySelectorAll !== 'function') {
+    return { courses: [], directTasks: [], submissionUpdates: [] };
+  }
+  let parsedUrl: URL | null = null;
+  try { parsedUrl = new URL(pageUrl); } catch {}
+  const host = parsedUrl?.hostname || 'portal';
+  const pathname = parsedUrl?.pathname || '/';
+
+  const candidates = discoverDomCandidates(doc, pathname);
+  const tempRecipe: SiteRecipe = {
+    schemaVersion: 1,
+    id: `fallback_${host}`,
+    host,
+    name: host,
+    kind: 'dom',
+    confirmedByUser: false,
+    ...(candidates.courses[0]?.spec ? { courses: { ...candidates.courses[0].spec, map: { idField: '0', nameField: '0' } } } : {}),
+    ...(candidates.deadlines[0]?.spec ? { deadlines: { ...candidates.deadlines[0].spec, map: { titleField: '0', dueDateField: '1' } } } : {}),
+    ...(candidates.grades[0]?.spec ? { grades: { ...candidates.grades[0].spec, map: { titleField: '0', scoreField: '1' } } } : {}),
+    createdAt: '',
+    updatedAt: ''
+  };
+  const structured = extractDomRecipeData(doc, pathname, tempRecipe);
+
+  const taskByKey = new Map<string, DeadlineTask>();
+  for (const t of structured.directTasks) {
+    taskByKey.set(`${t.title.toLowerCase()}_${t.dueDate.slice(0, 10)}`, t);
+  }
+
+  // Scan rendered announcement / assignment / table blocks with the offline NLP extractor
+  const fallbackCourse = structured.courses[0]
+    ? { code: structured.courses[0].code, name: structured.courses[0].name }
+    : inferPortalCourseFromDoc(doc, host);
+  const nowIso = new Date().toISOString();
+  const textBlocks = Array.from(
+    doc.querySelectorAll('article, [role="article"], [class*="announcement"], [class*="assignment"], [class*="upcoming"], [class*="planner"], main tr')
+  ).slice(0, 50);
+
+  for (let i = 0; i < textBlocks.length; i++) {
+    const block = textBlocks[i];
+    const text = (block.textContent || '').replace(/\s+/g, ' ').trim();
+    if (text.length < 16 || text.length > 2200) continue;
+    const heading = (block.querySelector('h1, h2, h3, h4, strong, a')?.textContent || text.slice(0, 90)).trim();
+    const syntheticAnn: Announcement = {
+      id: `dom_txt_${host}_${i}`,
+      courseCode: fallbackCourse.code,
+      courseName: fallbackCourse.name,
+      title: heading,
+      contentText: text,
+      sourceUrl: pageUrl,
+      postedAt: nowIso,
+      scannedAt: nowIso
+    };
+    const extracted = extractDeadlinesLocally(syntheticAnn);
+    for (const t of extracted) {
+      const k = `${t.title.toLowerCase()}_${t.dueDate.slice(0, 10)}`;
+      if (!taskByKey.has(k)) taskByKey.set(k, t);
+    }
+  }
+
+  return {
+    courses: structured.courses,
+    directTasks: Array.from(taskByKey.values()),
+    submissionUpdates: structured.submissionUpdates
+  };
 }
 

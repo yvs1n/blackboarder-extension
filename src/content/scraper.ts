@@ -23,7 +23,7 @@ import { fetchCourseAnnouncements, isGenericPlaceholderName } from '../scan/blac
 import { resolveLmsAdapter, resolveLmsAdapterWithDefault } from '../adapters/registry';
 import { syncLoadedRecipesToRegistry } from '../adapters/recipeAdapter';
 import { getSiteRecipeForOrigin } from '../adapters/recipes';
-import { extractDomRecipeData } from '../adapters/domLearner';
+import { extractDomRecipeData, extractUniversalDomFallback } from '../adapters/domLearner';
 import { initLearnObserver } from './learnObserver';
 import { runScanPipeline, emptyCheckpoint } from '../scan/scanPipeline';
 import { claimAutoScan } from '../scan/autoScan';
@@ -373,6 +373,16 @@ async function runBlackboardScan(run: ScanRun) {
         recipeDomTasks = extractedDom.directTasks;
         recipeDomUpdates = extractedDom.submissionUpdates;
       }
+      // Automatic page-source DOM fallback whenever HTTP APIs returned nothing or failed
+      const httpProducedItems = snap.directTasks.length + snap.streamAnnouncements.length + snap.courseAnnouncements.length;
+      if (httpProducedItems === 0 && recipeDomTasks.length === 0) {
+        const fallbackDom = extractUniversalDomFallback(document, window.location.href);
+        if (!recipeDomCourses.length && fallbackDom.courses.length) {
+          recipeDomCourses = fallbackDom.courses.map(c => ({ courseName: c.name, courseCode: c.code }));
+        }
+        recipeDomTasks = fallbackDom.directTasks;
+        if (!recipeDomUpdates.length) recipeDomUpdates = fallbackDom.submissionUpdates;
+      }
     }
 
     const { sources } = snap;
@@ -460,15 +470,23 @@ async function runBlackboardScan(run: ScanRun) {
     }
 
     if (run.interactive || totalNewCount > 0) {
-      const msg = totalNewCount > 0
-        ? `Found <strong>${totalNewCount}</strong> new deadline${totalNewCount > 1 ? 's' : ''} (Quizzes & Assignments) from Blackboard!`
-        : `All deadlines up to date. (${result.pendingCount} pending tasks in dashboard)`;
-      showSidekickToast('Scan Complete', msg, totalNewCount, false, () => scanGate.abort());
+      if (result.identified === false) {
+        showSidekickToast('Portal Not Recognized', result.message, 0, false, () => scanGate.abort());
+      } else {
+        const msg = totalNewCount > 0
+          ? `Found <strong>${totalNewCount}</strong> new deadline${totalNewCount > 1 ? 's' : ''} (${adapter.name})!`
+          : `All deadlines up to date. (${result.pendingCount} pending tasks in dashboard)`;
+        showSidekickToast('Scan Complete', msg, totalNewCount, false, () => scanGate.abort());
+      }
       lastTabScanToastAt = Date.now();
     }
     if (run.interactive) {
       run.reported = true;
-      await setScanStatus({ state: 'done', message: result.message, newCount: totalNewCount });
+      await setScanStatus({
+        state: result.identified === false ? 'error' : 'done',
+        message: result.message,
+        newCount: totalNewCount
+      });
     }
   } catch (error: any) {
     if (error?.message?.includes('Extension context invalidated')) {

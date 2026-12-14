@@ -111,7 +111,7 @@ export async function syncAdminState(force = false): Promise<PublicAdminSnapshot
 
 export async function notifyPendingAdminAnnouncements(
   snapshot: PublicAdminSnapshot | null,
-  options: { lang?: UiLanguage; universityId?: string; isLegacyUser?: boolean } = {}
+  options: { lang?: UiLanguage; universityId?: string; lms?: string; isLegacyUser?: boolean } = {}
 ): Promise<AdminAnnouncement[]> {
   if (!snapshot || typeof chrome === 'undefined' || !chrome.notifications?.create) return [];
   const [dismissed, detectedLegacy] = await Promise.all([
@@ -124,6 +124,7 @@ export async function notifyPendingAdminAnnouncements(
       surface: 'extension',
       version: BUILD_INFO.version,
       universityId: options.universityId,
+      lms: options.lms,
       isLegacyUser: detectedLegacy
     },
     dismissed

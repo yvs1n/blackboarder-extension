@@ -21,7 +21,7 @@ import { fetchCloudScanRequest, isScanRequestStale, SCAN_REQUEST_EXPIRED_MESSAGE
 import { notifyPendingAdminAnnouncements, syncAdminState } from '../utils/extension/adminSync';
 import { getProfile } from '../utils/storage/profile';
 import { syncSidePanelBehaviorFromSettings } from '../utils/extension/sidePanel';
-import { profileUniversity } from '../core/studentProfile';
+import { profileLmsType, profileUniversity } from '../core/studentProfile';
 import { normalizeUiLanguage } from '../core/i18n';
 import { startTabLearnSession, stopTabLearnSession } from './learnController';
 
@@ -524,7 +524,8 @@ async function syncAdminAnnouncementsInBackground(force = false) {
     ]);
     const lang = normalizeUiLanguage((stored?.bbs_settings as UserSettings | undefined)?.language);
     const universityId = profile ? profileUniversity(profile).id : '';
-    await notifyPendingAdminAnnouncements(snap, { lang, universityId });
+    const lms = profileLmsType(profile);
+    await notifyPendingAdminAnnouncements(snap, { lang, universityId, lms });
   } catch {}
 }
 

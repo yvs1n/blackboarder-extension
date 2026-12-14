@@ -4,6 +4,7 @@ import {
   getSettings,
   getTasks,
   getAnnouncements,
+  getUserCourses,
   saveTasksMergingLatest,
   saveAnnouncements,
   saveLastScanCheckpoint,
@@ -65,6 +66,8 @@ export interface ScanPipelineResult {
   message: string;
   sources?: ScanSourceOutcomes;
   pendingCount: number;
+  /** False when zero courses, announcements, tasks, and marks could be identified anywhere on the portal. */
+  identified?: boolean;
 }
 
 function markTaskType(title: string): TaskType {
@@ -310,13 +313,25 @@ export async function runScanPipeline(input: ScanPipelineInput): Promise<ScanPip
     ])
   });
 
+  const existingCourses = await getUserCourses().catch(() => []);
   const totalNewCount = newlyAddedDirect.length + extractedTasks.length;
-  const message = (totalNewCount > 0
-    ? `Added ${totalNewCount} new deadline${totalNewCount > 1 ? 's' : ''} to calendar!`
-    : (marksChanged > 0
-      ? `Up to date. Added or updated ${marksChanged} mark${marksChanged > 1 ? 's' : ''}.`
-      : `Up to date. Read ${announcements.length + directStreamTasks.length} items with no new deadlines.`))
-    + gradebookNote + describePartialFailures(input.sources);
+  const nothingIdentified =
+    !gb.expired &&
+    announcements.length === 0 &&
+    directStreamTasks.length === 0 &&
+    gradebookMarks.length === 0 &&
+    (input.discoveredCourses || []).length === 0 &&
+    existingCourses.length === 0 &&
+    finalTasks.length === 0;
+
+  const message = nothingIdentified
+    ? `Could not identify courses or deadlines automatically on this ${portalLabel} page. Open your Courses/Assignments page and scan again, use Teach Portal in Settings > Scanning, or add courses manually.`
+    : ((totalNewCount > 0
+      ? `Added ${totalNewCount} new deadline${totalNewCount > 1 ? 's' : ''} to calendar!`
+      : (marksChanged > 0
+        ? `Up to date. Added or updated ${marksChanged} mark${marksChanged > 1 ? 's' : ''}.`
+        : `Up to date. Read ${announcements.length + directStreamTasks.length} items with no new deadlines.`))
+      + gradebookNote + describePartialFailures(input.sources));
 
   return {
     ok: true,
@@ -324,6 +339,7 @@ export async function runScanPipeline(input: ScanPipelineInput): Promise<ScanPip
     marksChanged,
     message,
     sources: input.sources,
-    pendingCount: finalTasks.filter(t => t.status === 'pending').length
+    pendingCount: finalTasks.filter(t => t.status === 'pending').length,
+    identified: !nothingIdentified
   };
 }

@@ -218,10 +218,25 @@ export async function runHttpPortalScan(options: HttpScanOptions = {}): Promise<
       await status({ state: 'error', message: signInMsg });
       return { ok: false, message: signInMsg, sources, fallbackReason: 'expired', via: 'http', lmsId: adapter.id };
     }
-    if (decision.fallback) {
+    const emptyNonBbHttp =
+      adapter.id !== 'blackboard' &&
+      snap.courseIds.length === 0 &&
+      snap.streamAnnouncements.length === 0 &&
+      snap.courseAnnouncements.length === 0 &&
+      snap.directTasks.length === 0 &&
+      snap.submissionUpdates.length === 0;
+    if (decision.fallback || emptyNonBbHttp) {
       const unreachableMsg = unreachableMessageFor(adapter.name);
-      console.info(`[HTTP Scanner] ${adapter.name} did not answer over HTTP (${decision.reason}); the tab scanner takes over.`);
-      return { ok: false, message: unreachableMsg, sources, needsFallback: true, fallbackReason: decision.reason, via: 'http', lmsId: adapter.id };
+      console.info(`[HTTP Scanner] ${adapter.name} returned no HTTP data (${decision.reason || 'empty'}); falling back to tab DOM scan.`);
+      return {
+        ok: false,
+        message: unreachableMsg,
+        sources,
+        needsFallback: true,
+        fallbackReason: decision.reason || 'no-data',
+        via: 'http',
+        lmsId: adapter.id
+      };
     }
 
     // New courses take any color exposed by the LMS (courses already set up keep theirs)
@@ -229,37 +244,39 @@ export async function runHttpPortalScan(options: HttpScanOptions = {}): Promise<
       await autoRegisterDiscoveredCourses(snap.discoveredCourses).catch(() => {});
     }
 
-    // Save student profile identity extracted from LMS session
-    if (snap.userProfile?.studentName || snap.userProfile?.studentId) {
-      try {
-        const currentProf = await getProfile();
-        if (currentProf) {
-          const hasNewName = snap.userProfile.studentName &&
-            (currentProf.studentName !== snap.userProfile.studentName || isGenericPlaceholderName(currentProf.studentName || ''));
-          const hasNewId = snap.userProfile.studentId && currentProf.studentId !== snap.userProfile.studentId;
-          if (hasNewName || hasNewId) {
-            await saveProfile({
-              ...currentProf,
-              studentName: (snap.userProfile.studentName && !isGenericPlaceholderName(snap.userProfile.studentName))
-                ? snap.userProfile.studentName
-                : currentProf.studentName,
-              studentId: snap.userProfile.studentId || currentProf.studentId,
-              studentEmail: snap.userProfile.studentEmail || currentProf.studentEmail
-            });
-          }
-        } else {
-          const uniId = (await detectUniversityFromHost(new URL(origin).hostname)) || 'other';
-          await saveProfile({
-            universityId: uniId,
-            studentName: (snap.userProfile.studentName && !isGenericPlaceholderName(snap.userProfile.studentName))
-              ? snap.userProfile.studentName
-              : undefined,
-            studentId: snap.userProfile.studentId,
-            studentEmail: snap.userProfile.studentEmail
-          });
-        }
-      } catch {}
-    }
+    // Save student profile identity + detected LMS type from active scan
+    const detectedLms = (String(adapter.id).startsWith('recipe:') ? 'custom' : adapter.id) as
+      'blackboard' | 'canvas' | 'moodle' | 'brightspace' | 'custom';
+    try {
+      const currentProf = await getProfile();
+      const hasNewName = Boolean(
+        snap.userProfile?.studentName &&
+        !isGenericPlaceholderName(snap.userProfile.studentName) &&
+        (currentProf?.studentName !== snap.userProfile.studentName || isGenericPlaceholderName(currentProf?.studentName || ''))
+      );
+      const hasNewId = Boolean(snap.userProfile?.studentId && currentProf?.studentId !== snap.userProfile.studentId);
+      const hasNewLms = currentProf?.detectedLmsType !== detectedLms;
+      if (currentProf && (hasNewName || hasNewId || hasNewLms)) {
+        await saveProfile({
+          ...currentProf,
+          detectedLmsType: detectedLms,
+          studentName: hasNewName ? snap.userProfile!.studentName : currentProf.studentName,
+          studentId: snap.userProfile?.studentId || currentProf.studentId,
+          studentEmail: snap.userProfile?.studentEmail || currentProf.studentEmail
+        });
+      } else if (!currentProf && (snap.userProfile?.studentName || snap.userProfile?.studentId || detectedLms !== 'blackboard')) {
+        const uniId = (await detectUniversityFromHost(new URL(origin).hostname)) || 'other';
+        await saveProfile({
+          universityId: uniId,
+          detectedLmsType: detectedLms,
+          studentName: (snap.userProfile?.studentName && !isGenericPlaceholderName(snap.userProfile.studentName))
+            ? snap.userProfile.studentName
+            : undefined,
+          studentId: snap.userProfile?.studentId,
+          studentEmail: snap.userProfile?.studentEmail
+        });
+      }
+    } catch {}
 
     // What each gradebook held on the last scan, kept on this device only, to explain a missing mark
     try {
@@ -309,7 +326,11 @@ export async function runHttpPortalScan(options: HttpScanOptions = {}): Promise<
       return { ok: false, message: 'Scan cancelled.', via: 'http', lmsId: adapter.id };
     }
 
-    await status({ state: 'done', message: finalMessage, newCount: finalNewCount });
+    await status({
+      state: result.identified === false ? 'error' : 'done',
+      message: finalMessage,
+      newCount: finalNewCount
+    });
 
     const settings = await getSettings();
     if (settings.autoSyncOnScan !== false && options.onSync && !options.signal?.aborted) {

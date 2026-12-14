@@ -27,6 +27,23 @@ export function getCachedProfile(): StudentProfile | null {
   return cached;
 }
 
+const LMS_OPTIONS: Array<{ value: NonNullable<StudentProfile['lmsType']>; label: string }> = [
+  { value: 'auto', label: 'Auto-detect from Portal (Recommended)' },
+  { value: 'blackboard', label: 'Blackboard Learn / Ultra' },
+  { value: 'canvas', label: 'Canvas LMS' },
+  { value: 'moodle', label: 'Moodle' },
+  { value: 'brightspace', label: 'D2L Brightspace' },
+  { value: 'custom', label: 'Custom University Portal (Portal Learner)' }
+];
+
+function fillLmsSelect(select: HTMLSelectElement | null, profile: StudentProfile | null) {
+  if (!select) return;
+  if (!select.options.length) {
+    select.innerHTML = LMS_OPTIONS.map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');
+  }
+  select.value = profile?.lmsType || 'auto';
+}
+
 function fillUniversitySelect(select: HTMLSelectElement | null, profile: StudentProfile | null) {
   if (!select) return;
   if (!select.options.length) {
@@ -148,6 +165,8 @@ function refresh() {
       badge.classList.toggle('hidden', !label);
     }
   }
+  fillLmsSelect(document.getElementById('setting-lms') as HTMLSelectElement | null, cached);
+  fillLmsSelect(document.getElementById('wt-lms') as HTMLSelectElement | null, cached);
   fillUniversitySelect(document.getElementById('setting-university') as HTMLSelectElement | null, cached);
   fillUniversitySelect(document.getElementById('wt-university') as HTMLSelectElement | null, cached);
   const isPg = cached?.studyLevel === 'postgraduate';
@@ -288,11 +307,23 @@ export async function initUniversitySettings(hooks: UniversitySettingsHooks): Pr
     toggleBtn.textContent = isHidden ? 'Hide Scale' : 'Edit Scale';
   });
 
+  for (const id of ['setting-lms', 'wt-lms']) {
+    document.getElementById(id)?.addEventListener('change', e => {
+      const val = (e.target as HTMLSelectElement).value as NonNullable<StudentProfile['lmsType']>;
+      update(hooks, {
+        universityId: profileUniversity(cached).id,
+        lmsType: val || 'auto',
+        gradeScale: cached?.gradeScale,
+        source: cached?.source || 'picked'
+      }).catch(() => {});
+    });
+  }
+
   for (const id of ['setting-university', 'wt-university']) {
     document.getElementById(id)?.addEventListener('change', e => {
       // A new university starts from its own scale
       const universityId = getUniversity((e.target as HTMLSelectElement).value).id;
-      update(hooks, { universityId, gradeScale: undefined, source: 'picked' }).catch(() => {});
+      update(hooks, { universityId, lmsType: cached?.lmsType, gradeScale: undefined, source: 'picked' }).catch(() => {});
     });
   }
 

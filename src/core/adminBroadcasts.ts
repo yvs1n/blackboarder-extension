@@ -2,6 +2,7 @@ import type { UiLanguage } from '../types';
 
 export type AdminTarget = 'both' | 'extension' | 'companion';
 export type AdminAudience = 'all' | 'legacy';
+export type AdminLmsFilter = 'all' | 'blackboard' | 'canvas' | 'moodle' | 'brightspace' | 'custom';
 export type AdminPriority = 'info' | 'warning' | 'critical';
 export type AdminStatusLevel = 'info' | 'warning' | 'degraded' | 'maintenance';
 
@@ -13,6 +14,7 @@ export interface AdminAnnouncement {
   bodyAr?: string;
   target: AdminTarget;
   audience?: AdminAudience;
+  lms?: AdminLmsFilter;
   priority: AdminPriority;
   university?: string;
   minVersion?: string;
@@ -59,6 +61,7 @@ export interface AdminClientContext {
   surface: 'extension' | 'companion';
   version?: string;
   universityId?: string;
+  lms?: string;
   isLegacyUser?: boolean;
   nowMs?: number;
 }
@@ -106,6 +109,11 @@ export function matchesAdminTarget(item: AdminAnnouncement, ctx: AdminClientCont
   }
   if (item.target !== 'both' && item.target !== ctx.surface) return false;
   if (item.audience === 'legacy' && !ctx.isLegacyUser) return false;
+  const targetLms = String(item.lms || 'all').trim().toLowerCase();
+  if (targetLms && targetLms !== 'all') {
+    const userLms = String(ctx.lms || '').trim().toLowerCase();
+    if (!userLms || userLms !== targetLms) return false;
+  }
   const uni = String(item.university || 'all').trim().toLowerCase();
   if (uni && uni !== 'all') {
     const userUni = String(ctx.universityId || '').trim().toLowerCase();

@@ -44,6 +44,12 @@ export function sanitizeProfile(raw: unknown): StudentProfile | null {
   if (typeof r.currentSemesterName === 'string' && r.currentSemesterName.trim()) {
     profile.currentSemesterName = r.currentSemesterName.trim().slice(0, 50);
   }
+  if (r.lmsType === 'auto' || r.lmsType === 'blackboard' || r.lmsType === 'canvas' || r.lmsType === 'moodle' || r.lmsType === 'brightspace' || r.lmsType === 'custom') {
+    profile.lmsType = r.lmsType;
+  }
+  if (r.detectedLmsType === 'blackboard' || r.detectedLmsType === 'canvas' || r.detectedLmsType === 'moodle' || r.detectedLmsType === 'brightspace' || r.detectedLmsType === 'custom') {
+    profile.detectedLmsType = r.detectedLmsType;
+  }
   return profile;
 }
 
@@ -72,6 +78,8 @@ export function newerProfile(a: StudentProfile | null | undefined, b: StudentPro
     targetCgpa: newer.targetCgpa !== undefined ? newer.targetCgpa : older.targetCgpa,
     targetGpaMode: newer.targetGpaMode || older.targetGpaMode,
     currentSemesterName: newer.currentSemesterName || older.currentSemesterName,
+    lmsType: newer.lmsType || older.lmsType,
+    detectedLmsType: newer.detectedLmsType || older.detectedLmsType,
     studyLevel: newer.studyLevel || older.studyLevel
   };
 }
@@ -101,4 +109,12 @@ export function profileLowestPass(profile: StudentProfile | null | undefined): s
   return profile?.studyLevel === 'postgraduate'
     ? (uni.postgraduateLowestPass || 'C')
     : uni.lowestPass;
+}
+
+/** Resolved LMS platform identifier ('blackboard', 'canvas', 'moodle', 'brightspace', 'custom', or ''). */
+export function profileLmsType(profile: StudentProfile | null | undefined): string {
+  if (profile?.lmsType && profile.lmsType !== 'auto') return profile.lmsType;
+  if (profile?.detectedLmsType) return profile.detectedLmsType;
+  const uni = profileUniversity(profile);
+  return uni.blackboardUrl ? 'blackboard' : '';
 }

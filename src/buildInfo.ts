@@ -14,11 +14,11 @@ export interface BuildInfo {
 
 export const BUILD_INFO: BuildInfo = {
   "version": "2.0.0",
-  "build": "a825813ed8b8",
-  "commit": "41b61b0793798936a34b04a36b6dd8681fa58452",
-  "shortCommit": "41b61b0",
-  "timestamp": "2026-12-14T09:02:47.488Z",
-  "message": "perf(v1.8.59): add Cloudflare D1, CDN routes, edge caching, ETag sync and readable changelog",
+  "build": "ee4465f5de3a",
+  "commit": "cc4a7d07682a195d85d6228419607ced87d86c36",
+  "shortCommit": "cc4a7d0",
+  "timestamp": "2026-12-14T11:02:03.058Z",
+  "message": "feat(web): add interactive Swiss-Grid 404 page with route scanner and deadline arcade",
   "changelog": [
     "Meet Courseboarder (Universal LMS Support): Blackboarder is now Courseboarder! Works out of the box with Blackboard, Canvas, Moodle, and Brightspace, with zero changes required for existing students (your BBS- sync key, deadlines, courses, and grades keep working automatically).",
     "Teach Any University Portal Wizard: On a custom or regional campus portal? Open Settings > Scanning > Launch Portal Learner to passively detect your courses, deadlines, grades, and announcements, confirm them once, and scan automatically every semester.",

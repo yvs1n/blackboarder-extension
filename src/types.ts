@@ -108,6 +108,10 @@ export interface StudentProfile {
   targetGpaMode?: 'cgpa' | 'term';
   /** Current active academic semester name (e.g. "Fall 2026") */
   currentSemesterName?: string;
+  /** Student's explicit LMS platform choice in Settings ('auto' lets scans detect it) */
+  lmsType?: 'auto' | 'blackboard' | 'canvas' | 'moodle' | 'brightspace' | 'custom';
+  /** LMS platform detected automatically from the most recent scan */
+  detectedLmsType?: 'blackboard' | 'canvas' | 'moodle' | 'brightspace' | 'custom';
   updatedAt: string;
 }
 

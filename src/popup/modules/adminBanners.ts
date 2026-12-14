@@ -7,7 +7,7 @@ import {
   sanitizeAdminHttpsUrl,
   type PublicAdminSnapshot
 } from '../../core/adminBroadcasts';
-import { profileUniversity } from '../../core/studentProfile';
+import { profileLmsType, profileUniversity } from '../../core/studentProfile';
 import {
   ADMIN_USER_COHORT_KEY,
   dismissAdminAnnouncement,
@@ -22,6 +22,7 @@ import { popupState } from './state';
 let lastRenderedSnapshot: PublicAdminSnapshot | null = null;
 let lastDismissed: string[] = [];
 let lastUniversityId = '';
+let lastLmsType = '';
 let lastIsLegacyUser = false;
 
 export { ADMIN_USER_COHORT_KEY };
@@ -82,6 +83,7 @@ export function renderAdminBanners(): void {
       surface: 'extension',
       version: BUILD_INFO.version,
       universityId: lastUniversityId,
+      lms: lastLmsType,
       isLegacyUser: lastIsLegacyUser
     },
     lastDismissed
@@ -149,6 +151,7 @@ export async function initAdminBanners(): Promise<void> {
     ]);
     lastDismissed = dismissed;
     lastUniversityId = profile ? profileUniversity(profile).id : '';
+    lastLmsType = profileLmsType(profile);
     lastIsLegacyUser = isLegacy;
     if (cached?.snapshot) {
       lastRenderedSnapshot = cached.snapshot;
