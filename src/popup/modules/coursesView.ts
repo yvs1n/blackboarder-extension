@@ -106,11 +106,19 @@ export function renderUserCoursesManager() {
               const k = String(d).slice(0, 3).toLowerCase();
               return isAr ? (DAY_SHORT_AR[k] || k) : k.toUpperCase();
             }).join('/'));
-            return `<span class="ucc-slot-badge">${daysDisplay} ${escapeHtml(slot.startTime)}–${escapeHtml(slot.endTime)}${slot.room ? ` | ${escapeHtml(slot.room)}` : ''}</span>`;
+            return `<span class="ucc-schedule-badge">${daysDisplay} ${escapeHtml(slot.startTime)}–${escapeHtml(slot.endTime)}${slot.room ? ` | ${escapeHtml(slot.room)}` : ''}</span>`;
           }).join('')
           : '';
-        const sylHtml = fullMatch?.syllabus?.length
-          ? fullMatch.syllabus.map(c => `<span class="ucc-syl-pill">${escapeHtml(c.name)} <b>${Number(c.totalWeight) || 0}%</b></span>`).join('')
+        const sylList = fullMatch?.syllabus || [];
+        const sylTotal = sylList.reduce((acc, c) => acc + (Number(c.totalWeight) || 0), 0);
+        const sylBarHtml = sylList.length > 0
+          ? `<div class="ucc-dist-bar" aria-hidden="true">${sylList.map((comp, ci) => {
+              const w = Math.max(2, Number(comp.totalWeight) || 0);
+              return `<span class="ucc-dist-seg ucc-dist-seg--${ci % 5}" style="flex:${w} 0 0;" title="${escapeHtml(comp.name)}: ${Number(comp.totalWeight) || 0}%"></span>`;
+            }).join('')}</div>`
+          : '';
+        const sylHtml = sylList.length
+          ? sylList.map(c => `<span class="ucc-syllabus-pill"><span>${escapeHtml(c.name)}</span> <span class="weight-bold">${Number(c.totalWeight) || 0}%</span></span>`).join('')
           : '';
         const meta = [
           ac.code ? `<span class="ucc-code">${escapeHtml(ac.code)}</span>` : '',
@@ -132,7 +140,7 @@ export function renderUserCoursesManager() {
             </div>
           </div>
           ${slotsHtml ? `<div class="ucc-schedule-list">${slotsHtml}</div>` : ''}
-          ${sylHtml ? `<div class="ucc-syllabus-section"><div class="ucc-syllabus-pills">${sylHtml}</div></div>` : ''}
+          ${sylHtml ? `<div class="ucc-syllabus-section"><div class="ucc-weight-status"><span>${isAr ? 'توزيع الدرجات' : 'Mark breakdown'}</span><span class="settings-pill pill-green">${isAr ? `الإجمالي: ${sylTotal}%` : `Total: ${sylTotal}%`}</span></div>${sylBarHtml}<div class="ucc-syllabus-pills">${sylHtml}</div></div>` : ''}
         `;
         card.querySelector('.btn-copy-archived-course')?.addEventListener('click', async () => {
           if (!fullMatch) return;
@@ -165,8 +173,8 @@ export function renderUserCoursesManager() {
     container.innerHTML = `
       <div style="text-align: center; padding: 20px 10px; color: var(--text-muted); background: var(--surface-hover); border-radius: var(--radius-sm); border: 1px dashed var(--surface-border);">
         <p style="font-size: 12px; margin-bottom: 8px;">${isAr
-          ? 'لا توجد مساقات بعد. اضغط <b>+ إضافة مساق</b> أو افحص بلاك بورد لاكتشاف مساقاتك تلقائياً.'
-          : 'No courses configured yet. Click <b>+ Add Course</b> or scan Blackboard to detect your courses automatically.'}</p>
+          ? 'لا توجد مساقات بعد. اضغط <b>+ إضافة مساق</b> أو افحص بوابتك الجامعية لاكتشاف مساقاتك تلقائياً.'
+          : 'No courses configured yet. Click <b>+ Add Course</b> or scan your university portal to detect your courses automatically.'}</p>
         <button type="button" class="btn-primary" id="btn-empty-add-course" style="font-size: 11px; padding: 4px 10px;">
           ${isAr ? '+ أضف مساقك الأول' : '+ Add Your First Course'}
         </button>
@@ -204,15 +212,23 @@ export function renderUserCoursesManager() {
       scheduleHtml = `<span style="font-size: 10.5px; color: var(--text-muted); font-style: italic;">${isAr ? 'لا توجد أوقات محاضرات مجدولة' : 'No meeting times scheduled'}</span>`;
     }
 
+    const distBarHtml = (course.syllabus && course.syllabus.length > 0)
+      ? `<div class="ucc-dist-bar" aria-hidden="true">${course.syllabus.map((comp, ci) => {
+          const w = Math.max(2, Number(comp.totalWeight) || 0);
+          return `<span class="ucc-dist-seg ucc-dist-seg--${ci % 5}" style="flex:${w} 0 0;" title="${escapeHtml(comp.name)}: ${comp.totalWeight}%"></span>`;
+        }).join('')}</div>`
+      : '';
+
     let syllabusHtml = '';
     if (course.syllabus && course.syllabus.length > 0) {
       syllabusHtml = course.syllabus.map(comp => {
         const unitText = comp.count && comp.count > 1 && comp.unitWeight !== undefined
-          ? ` (${comp.count}× ${comp.unitWeight}%)`
+          ? `<span class="ucc-unit-meta">(${comp.count}× ${comp.unitWeight}%)</span>`
           : '';
         return `
           <span class="ucc-syllabus-pill" title="${escapeHtml(comp.note || comp.name)}">
-            ${escapeHtml(comp.name)}: <span class="weight-bold">${comp.totalWeight}%</span>${unitText}
+            <span>${escapeHtml(comp.name)}</span>
+            <span class="weight-bold">${comp.totalWeight}%</span>${unitText}
           </span>
         `;
       }).join('');
@@ -267,12 +283,13 @@ export function renderUserCoursesManager() {
         ${scheduleHtml}
       </div>
       <div class="ucc-syllabus-section">
-        <div class="ucc-syllabus-pills">
-          ${syllabusHtml}
-        </div>
         <div class="ucc-weight-status">
           <span>${isAr ? 'توزيع الدرجات' : 'Mark breakdown'}</span>
           ${weightStatusBadge}
+        </div>
+        ${distBarHtml}
+        <div class="ucc-syllabus-pills">
+          ${syllabusHtml}
         </div>
       </div>
     `;
@@ -430,9 +447,9 @@ export function addSyllabusRow(comp?: Partial<CustomSyllabusComponent>) {
   const unitWeight = comp?.unitWeight !== undefined ? `${comp.unitWeight}% each` : '';
 
   row.innerHTML = `
-    <div style="display: flex; gap: 6px; align-items: center;">
-      <input type="text" class="form-input comp-name" placeholder="Component Name (e.g. Quizzes, Midterm)" value="${escapeHtml(comp?.name || '')}" required style="flex: 2; font-size: 11.5px; padding: 4px 6px;">
-      <select class="form-select comp-type" style="flex: 1.2; font-size: 11px; padding: 4px 6px;">
+    <div style="display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(96px, 1fr) 26px; gap: 6px; align-items: center;">
+      <input type="text" class="form-input comp-name" placeholder="e.g. Quizzes, Midterm" aria-label="Component name" value="${escapeHtml(comp?.name || '')}" required style="min-width: 0; font-size: 11.5px; padding: 5px 7px;">
+      <select class="form-select comp-type" aria-label="Component type" style="min-width: 0; font-size: 11px; padding: 5px 6px;">
         <option value="quiz" ${compType === 'quiz' ? 'selected' : ''}>Quiz</option>
         <option value="exam" ${compType === 'exam' ? 'selected' : ''}>Exam</option>
         <option value="assignment" ${compType === 'assignment' ? 'selected' : ''}>Assignment</option>
@@ -440,13 +457,22 @@ export function addSyllabusRow(comp?: Partial<CustomSyllabusComponent>) {
         <option value="lab" ${compType === 'lab' ? 'selected' : ''}>Lab</option>
         <option value="other" ${compType === 'other' ? 'selected' : ''}>Other</option>
       </select>
-      <input type="number" min="0" max="100" class="form-input comp-weight" placeholder="Weight %" value="${totalWeight}" required style="width: 60px; font-size: 11.5px; padding: 4px 6px;">
-      <input type="number" min="1" max="50" class="form-input comp-count" placeholder="Count" value="${count}" title="Optional number of items that count (e.g. 2 for best 2 of 3)" style="width: 52px; font-size: 11.5px; padding: 4px 6px;">
-      <input type="number" min="1" max="50" class="form-input comp-outof" placeholder="Of" value="${outOf}" title="Optional: how many are held when only the best count (e.g. 3 for best 2 of 3)" style="width: 44px; font-size: 11.5px; padding: 4px 6px;">
-      <button type="button" class="ucc-action-btn delete btn-remove-syllabus" title="Remove component" style="width: 22px; height: 22px; flex-shrink: 0;">✕</button>
+      <button type="button" class="ucc-action-btn delete btn-remove-syllabus" title="Remove component" aria-label="Remove component" style="width: 26px; height: 26px; flex-shrink: 0;">✕</button>
     </div>
-    <div class="comp-unit-calc" style="font-size: 10px; color: var(--text-muted); text-align: right; padding-right: 28px;">
-      ${unitWeight}
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 6px; align-items: center;">
+      <label style="display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--text-muted); min-width: 0;">
+        <span style="white-space: nowrap;">Wt %</span>
+        <input type="number" min="0" max="100" class="form-input comp-weight" placeholder="20" value="${totalWeight}" required style="min-width: 0; font-size: 11px; padding: 4px 5px; font-variant-numeric: tabular-nums;">
+      </label>
+      <label style="display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--text-muted); min-width: 0;">
+        <span style="white-space: nowrap;">Count</span>
+        <input type="number" min="1" max="50" class="form-input comp-count" placeholder="-" value="${count}" title="Optional number of items that count (e.g. 2 for best 2 of 3)" style="min-width: 0; font-size: 11px; padding: 4px 5px; font-variant-numeric: tabular-nums;">
+      </label>
+      <label style="display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--text-muted); min-width: 0;">
+        <span style="white-space: nowrap;">Of</span>
+        <input type="number" min="1" max="50" class="form-input comp-outof" placeholder="-" value="${outOf}" title="Optional: how many are held when only the best count (e.g. 3 for best 2 of 3)" style="min-width: 0; font-size: 11px; padding: 4px 5px; font-variant-numeric: tabular-nums;">
+      </label>
+      <span class="comp-unit-calc" style="font-size: 10px; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums;">${unitWeight}</span>
     </div>
   `;
 

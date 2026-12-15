@@ -47,7 +47,8 @@ body {
 }
 
 /* Mobile browser extensions (Firefox for Android, Edge Android, Quetta) open popups in < 480px touch viewports.
-   Requiring (pointer: coarse) prevents Windows DPI scaling or desktop zoom from shrinking desktop popups. */
+   Requiring (pointer: coarse) prevents Windows DPI scaling or desktop zoom from shrinking desktop popups.
+   Side panels and standalone tabs apply .is-standalone in popup.ts for fluid full-window resizing. */
 @media (max-width: 479px) and (pointer: coarse) {
   html,
   body {
@@ -55,7 +56,7 @@ body {
     min-width: 0 !important;
     max-width: 100% !important;
     height: 100dvh !important;
-    min-height: 480px !important;
+    min-height: 0 !important;
     max-height: 100dvh !important;
   }
 }

@@ -232,12 +232,18 @@ export function isExamItem(t: { type?: string; title?: string }): boolean {
 export function dropImpossibleMarks(tasks: DeadlineTask[], nowMs: number = Date.now()): number {
   let cleared = 0;
   // Build map of official gradebook column IDs to courses from gbcol_ tasks
+  const extractBbColId = (id?: string) => {
+    const raw = id || '';
+    if (/(?:canvas_gb|moodle_gb|d2l_gb|recipe_)/.test(raw)) return null;
+    const m = raw.match(/^gbcol_.*(_\d+_\d+)$/);
+    return m ? m[1] : null;
+  };
   const colToCourse = new Map<string, string>();
   for (const t of tasks) {
-    const m = (t.id || '').match(/^gbcol_.*(_\d+_\d+)$/);
+    const col = extractBbColId(t.id);
     const cKey = (t.courseCode || t.courseName || '').toLowerCase().trim();
-    if (m && cKey && cKey !== 'general course' && cKey !== 'uos') {
-      colToCourse.set(m[1], cKey);
+    if (col && cKey && cKey !== 'general course' && cKey !== 'uos') {
+      colToCourse.set(col, cKey);
     }
   }
 
@@ -278,17 +284,17 @@ export function dropImpossibleMarks(tasks: DeadlineTask[], nowMs: number = Date.
       continue;
     }
 
-    // 2. A gbcol_ task whose gradeSourceId points to a different column had a cross-matched mark
-    const colM = (t.id || '').match(/^gbcol_.*(_\d+_\d+)$/);
-    if (colM && t.gradeSourceId) {
+    // 2. A Blackboard gbcol_ task whose gradeSourceId points to a different column had a cross-matched mark
+    const col = extractBbColId(t.id);
+    if (col && t.gradeSourceId) {
       const srcCol = t.gradeSourceId.replace(/^(?:gb:|col_)/, '');
-      if (srcCol !== colM[1]) {
+      if (srcCol !== col) {
         delete t.score;
         delete t.maxScore;
         delete t.scoreDisplay;
         delete t.gradedAt;
         delete t.markProvisional;
-        t.gradeSourceId = `gb:${colM[1]}`;
+        t.gradeSourceId = `gb:${col}`;
         t.submissionStatus = t.status === 'completed' ? 'submitted' : undefined;
         t.updatedAt = new Date(nowMs).toISOString();
         cleared++;
@@ -446,7 +452,8 @@ export function applySubmissionUpdates(tasks: DeadlineTask[], updates: TaskSubmi
       match.gradeSourcesBefore = match.gradeSourcesBefore!.filter(s => s !== src);
     }
     if (update.submissionStatus === 'graded') {
-      if (isExamItem(match)) {
+      const isDirectLmsSubmission = Boolean(src && /^(?:canvas_gb_|moodle_gb_|d2l_gb_|recipe_)/.test(src));
+      if (isExamItem(match) && !isDirectLmsSubmission) {
         const due = dueTime(match);
         const gradedMs = update.gradedAt ? new Date(update.gradedAt).getTime() : nowMs;
         if (!isNaN(due) && gradedMs + MARK_SLACK_MS < due) {

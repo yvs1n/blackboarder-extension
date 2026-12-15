@@ -69,9 +69,9 @@ export function parseMoodleUserGradeTable(
     if (!title || !gradeStr || gradeStr === '-' || /not\s*graded/i.test(gradeStr)) continue;
 
     const rangeMax = rangeMatch ? extractMoodleRangeMax(stripHtmlText(rangeMatch[1])) : undefined;
-    let parsed = parseScoreAndMax(gradeStr, rangeMax);
+    let parsed = parseScoreAndMax(gradeStr.replace(/(\d),(\d)/g, '$1.$2'), rangeMax);
     if (typeof parsed.score !== 'number' && pctMatch) {
-      parsed = parseScoreAndMax(stripHtmlText(pctMatch[1]), 100);
+      parsed = parseScoreAndMax(stripHtmlText(pctMatch[1]).replace(/(\d),(\d)/g, '$1.$2'), 100);
     }
     if (typeof parsed.score !== 'number') continue;
 

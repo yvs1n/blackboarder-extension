@@ -7,11 +7,12 @@ import { createStateMachine } from '../../core/stateMachine';
 import { findCoursesInDocument } from '../../engine/aiCourseImport';
 import { resolveAiEndpoint } from '../../engine/aiProviders';
 import {
-  discoverAndExtractBlackboardSyllabi,
   isFirstSyllabusScanDone,
   markFirstSyllabusScanDone,
   shouldAutoScanSyllabiOnFirstScan
 } from '../../scan/syllabusScanner';
+import { discoverAndExtractPortalSyllabi } from '../../scan/portalSyllabusDiscovery';
+import { resolveLmsAdapter } from '../../adapters/registry';
 import { isLikelyBlackboardUrl, isBuiltInBlackboardHost, originPattern } from '../../utils/extension/blackboardSites';
 import { getSettings, getUserCourses, saveUserCourses } from '../../utils/storage/index';
 import { closeModalEl, openModalEl, registerOverlayCloseHandler } from './overlayController';
@@ -254,8 +255,11 @@ export async function resolveActiveBlackboardScanOrigin(requestPermissionIfNeede
   try {
     const tabs = await chrome.tabs?.query?.({ active: true, currentWindow: true }).catch(() => []) || [];
     const url = tabs[0]?.url;
-    if (url && isLikelyBlackboardUrl(url)) {
-      preferredOrigin = new URL(url).origin;
+    if (url) {
+      const origin = new URL(url).origin;
+      if (isLikelyBlackboardUrl(url) || resolveLmsAdapter(origin, url)) {
+        preferredOrigin = origin;
+      }
     }
   } catch {}
   const origin = await resolveBlackboardOrigin(preferredOrigin).catch(() => '');
@@ -311,7 +315,7 @@ export async function runBlackboardSyllabusScan(options: {
       ? popupState.currentUserCourses
       : await getUserCourses();
 
-    const result = await discoverAndExtractBlackboardSyllabi({
+    const result = await discoverAndExtractPortalSyllabi({
       origin,
       fetchFn,
       ai,

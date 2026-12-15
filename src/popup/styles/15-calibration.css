@@ -363,3 +363,28 @@
   padding: 10px 14px;
   border-top: 1px solid var(--surface-border);
 }
+
+.cal-confirm-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 6px;
+  padding: 1px 6px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  border: 1px solid rgb(0 0 0 / 0.14);
+}
+
+[data-theme="dark"] .cal-confirm-pill {
+  border-color: rgb(255 255 255 / 0.16);
+}
+
+.cal-confirm-pill.is-unverified {
+  color: var(--text-main);
+  background: var(--surface-hover);
+}
+
+.cal-confirm-pill.is-verified {
+  color: var(--text-muted);
+}

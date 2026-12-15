@@ -442,7 +442,7 @@ async function runBlackboardScan(run: ScanRun) {
       courseAnnouncements: tabAnnouncements,
       directTasks: [...domDirectTasks, ...snap.directTasks, ...recipeDomTasks],
       submissionUpdates: [...domSubmissionUpdates, ...domGradesUpdates, ...snap.submissionUpdates, ...recipeDomUpdates],
-      discoveredCourses: isBb ? scrapeEnrolledCourses() : recipeDomCourses,
+      discoveredCourses: isBb ? scrapeEnrolledCourses() : [...(snap.discoveredCourses || []), ...recipeDomCourses],
       gradebook: {
         expired: lastGradebookRead.expired,
         courses: lastGradebookRead.courses,

@@ -335,6 +335,60 @@ input:checked + .slider:before {
    MY COURSES, SCHEDULE & SYLLABUS MANAGER
    ========================================================================== */
 
+.courses-toolbar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.courses-toolbar button {
+  width: 100%;
+  min-width: 0;
+  min-height: 31px;
+  height: 31px;
+  padding: 0 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: 0 !important;
+  box-sizing: border-box;
+}
+
+.courses-toolbar button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.courses-toolbar button svg {
+  width: 12.5px;
+  height: 12.5px;
+  flex-shrink: 0;
+}
+
+.courses-toolbar .courses-reset-btn {
+  color: var(--text-muted);
+  border-color: var(--surface-border);
+  background: transparent;
+}
+
+.courses-toolbar .courses-reset-btn:hover {
+  color: var(--text-main);
+  border-color: var(--surface-border-strong);
+  background: var(--surface-hover);
+}
+
+@media (max-width: 340px) {
+  .courses-toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .user-course-card {
   background: var(--surface);
   border: 1px solid var(--surface-border);
@@ -471,10 +525,46 @@ input:checked + .slider:before {
 .ucc-syllabus-section {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  border-top: 1px dashed var(--surface-border);
-  padding-top: 6px;
+  gap: 6px;
+  border-top: 1px solid var(--surface-border);
+  padding-top: 8px;
 }
+
+.ucc-weight-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ucc-dist-bar {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  height: 5px;
+  gap: 2px;
+  background: var(--surface-hover);
+  border: 1px solid var(--surface-border);
+  overflow: hidden;
+}
+
+.ucc-dist-seg {
+  height: 100%;
+  min-width: 2px;
+  background: var(--text-main);
+}
+
+.ucc-dist-seg--0 { opacity: 0.92; }
+.ucc-dist-seg--1 { opacity: 0.68; }
+.ucc-dist-seg--2 { opacity: 0.48; }
+.ucc-dist-seg--3 { opacity: 0.34; }
+.ucc-dist-seg--4 { opacity: 0.22; }
 
 .ucc-syllabus-pills {
   display: flex;
@@ -483,25 +573,25 @@ input:checked + .slider:before {
 }
 
 .ucc-syllabus-pill {
-  font-size: 10px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  font-size: 10.5px;
   background: var(--surface-hover);
   color: var(--text-main);
-  border-radius: 4px;
-  padding: 2px 6px;
+  border-radius: 0;
+  padding: 2px 7px;
   border: 1px solid var(--surface-border);
+  font-variant-numeric: tabular-nums;
 }
 
 .ucc-syllabus-pill .weight-bold {
   font-weight: 700;
 }
 
-.ucc-weight-status {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 10.5px;
+.ucc-syllabus-pill .ucc-unit-meta {
+  font-size: 9.5px;
   color: var(--text-muted);
-  margin-top: 2px;
 }
 
 /* Modals & Dialogs */

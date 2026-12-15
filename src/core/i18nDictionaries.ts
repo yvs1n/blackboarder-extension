@@ -169,6 +169,7 @@ export const UI_PHRASES_MAIN_AR: Record<string, string> = {
   'Already know your score? Enter it below. Expecting this mark from Blackboard? Skip it — your next scan will fill it in automatically.': 'هل تعرف درجتك بالفعل؟ أدخلها أدناه. إذا كنت بانتظار رصدها في بلاك بورد، تخطَّ هذه الخطوة وسيجلبها الفحص القادم تلقائياً.',
   'Out Of (Max)': 'من أصل (الدرجة القصوى)',
   'Wait for Blackboard': 'انتظار بلاك بورد',
+  'Wait for Portal Sync': 'انتظار مزامنة البوابة',
   'Save Mark': 'حفظ الدرجة',
   'Archive Current Semester': 'أرشفة الفصل الحالي',
   'Conclude your current semester to permanently record your completed courses, credit hours, and final GPA into your academic journey.': 'اختم فصلك الحالي لتسجيل مساقاتك المكتملة وساعاتك المعتمدة ومعدلك النهائي بشكل دائم.',
@@ -183,9 +184,11 @@ export const UI_PHRASES_MAIN_AR: Record<string, string> = {
   'Archive Semester': 'أرشفة الفصل',
 
   // Courses view & editor & importer
+  'Open LMS Portal': 'فتح بوابة الجامعة',
   'My Courses': 'مساقاتي',
   'Class times, rooms, credit hours and mark breakdown': 'أوقات المحاضرات والقاعات والساعات المعتمدة وتوزيع الدرجات',
-  'Deadlines take their weight and room from here. Import File reads a document, or Scan Syllabi finds them on Blackboard (requires an AI key).': 'تستمد المواعيد أوزانها وقاعاتها من هنا. يقرأ «استيراد ملف» مستنداً، أو يبحث «مسح خطط المساقات» عنها في بلاك بورد (يتطلب مفتاح ذكاء اصطناعي).',
+  'Deadlines take their weight and room from here. Import File reads a document, or Scan Syllabi scans your university portal.': 'تستمد المواعيد أوزانها وقاعاتها من هنا. يقرأ «استيراد ملف» مستنداً، أو يفحص «مسح خطط المساقات» بوابتك الجامعية.',
+  'Deadlines take their weight and room from here. Import File reads a document, or Scan Syllabi finds them on Blackboard (requires an AI key).': 'تستمد المواعيد أوزانها وقاعاتها من هنا. يقرأ «استيراد ملف» مستنداً، أو يبحث «مسح خطط المساقات» عنها في بوابتك الجامعية.',
   'Deadlines take their weight and room from here. Tap Edit to change a course\'s name, code, colour, credit hours, meeting times, rooms or mark breakdown; Import File reads your syllabus or class schedule. Changes sync to the extension.': 'تستمد المواعيد أوزانها وقاعاتها من هنا. اضغط «تعديل» لتغيير اسم المساق أو رمزه أو لونه أو ساعاته أو أوقات محاضراته أو قاعاته أو توزيع درجاته، أو استخدم «استيراد ملف» لقراءة الخطة الدراسية أو الجدول.',
   'Add Course': 'إضافة مساق',
   '+ Add Course': '+ إضافة مساق',

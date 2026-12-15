@@ -11,7 +11,8 @@ import {
   renderSyllabusRowHtml,
 } from '../../core/calibrationWizard';
 import { normalizeAiBaseUrl, resolveAiEndpoint, testAiEndpoint } from '../../engine/aiProviders';
-import { discoverAndExtractBlackboardSyllabi, markFirstSyllabusScanDone } from '../../scan/syllabusScanner';
+import { markFirstSyllabusScanDone } from '../../scan/syllabusScanner';
+import { discoverAndExtractPortalSyllabi } from '../../scan/portalSyllabusDiscovery';
 import { getSettings, getUserCourses, saveSettings } from '../../utils/storage/index';
 import { getCachedProfile } from '../universitySettings';
 import { loadPdfJs, resolveActiveBlackboardScanOrigin } from './courseImporter';
@@ -268,8 +269,8 @@ async function runCalibrationSyllabusExtraction(forceOverwriteUntouched = false)
   calibrationScanInFlight = true;
   setCalibrationBanner(
     isAr
-      ? 'جارٍ فحص مقررات بلاك بورد لاستخراج الخطط الدراسية وتوزيع الدرجات تلقائياً...'
-      : 'Checking Blackboard course folders for syllabi, schedules & grade breakdowns...',
+      ? 'جارٍ فحص مقررات بوابتك لاستخراج الخطط الدراسية وتوزيع الدرجات وأوقات المحاضرات تلقائياً...'
+      : 'Checking your LMS courses for syllabi, class timings & grade distributions...',
     'is-scanning'
   );
 
@@ -283,7 +284,7 @@ async function runCalibrationSyllabusExtraction(forceOverwriteUntouched = false)
       ? popupState.currentUserCourses
       : await getUserCourses();
 
-    const result = await discoverAndExtractBlackboardSyllabi({
+    const result = await discoverAndExtractPortalSyllabi({
       origin,
       fetchFn,
       ai,
@@ -299,8 +300,8 @@ async function runCalibrationSyllabusExtraction(forceOverwriteUntouched = false)
       const n = result.courses.length;
       setCalibrationBanner(
         isAr
-          ? `تم استخراج ${n} خطة مادة تلقائياً من بلاك بورد. راجعها وعدّلها ثم اضغط تأكيد.`
-          : `Auto-extracted ${n} course syllabus${n === 1 ? '' : 'es'} from Blackboard. Confirm names, class times, counts & best-of rules below.`,
+          ? `تم استخراج توزيع/بيانات ${n} مادة من البوابة. تأكد من أسماء المواد وأوقات المحاضرات وتوزيع الدرجات ثم اضغط تأكيد.`
+          : `Auto-extracted details for ${n} course${n === 1 ? '' : 's'} from your LMS. Confirm course names, class timings & grade breakdown below.`,
         'is-ready'
       );
       if (ai) await markFirstSyllabusScanDone(true);
@@ -390,6 +391,8 @@ export async function openCalibrationWizard(options: { autoScanSyllabi?: boolean
  */
 export async function maybeRunFirstScanCalibration(scanSucceeded: boolean): Promise<void> {
   if (!scanSucceeded) return;
+  const walkthroughModal = document.getElementById('modal-walkthrough');
+  if (walkthroughModal && !walkthroughModal.classList.contains('hidden')) return;
   const done = await isFirstCalibrationDone();
   if (done) return;
   const courses = popupState.currentUserCourses.length

@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Courseboarder</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23141417'/%3E%3Crect x='14' y='14' width='484' height='484' fill='none' stroke='%23fff' stroke-width='6' stroke-opacity='.18'/%3E%3Crect x='88' y='182' width='336' height='248' fill='%23fff'/%3E%3Crect x='88' y='102' width='336' height='70' fill='%2327272f'/%3E%3Crect x='88' y='172' width='112' height='10' fill='%23dc2626'/%3E%3Crect x='200' y='172' width='112' height='10' fill='%234b99d2'/%3E%3Crect x='312' y='172' width='112' height='10' fill='%23489160'/%3E%3Crect x='158' y='74' width='32' height='52' fill='%23f4f4f6'/%3E%3Crect x='322' y='74' width='32' height='52' fill='%23f4f4f6'/%3E%3Crect x='296' y='286' width='102' height='102' fill='%23141417' stroke='%23fff' stroke-width='6'/%3E%3Cpolyline points='322,337 341,356 376,317' fill='none' stroke='%23fff' stroke-width='11' stroke-linecap='square'/%3E%3C/svg%3E">
   <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./popup.css">
@@ -354,7 +355,7 @@
     <div class="eub-top-row">
       <div class="eub-badge-group">
         <span class="eub-pill">Update</span>
-        <span class="eub-commit" id="eub-commit-badge">v2.1.0</span>
+        <span class="eub-commit" id="eub-commit-badge">v2.1.1</span>
       </div>
       <button type="button" class="eub-close-btn" id="btn-ext-update-dismiss" aria-label="Dismiss update">&times;</button>
     </div>
@@ -433,10 +434,10 @@
         <svg class="ui-icon" style="width: 18px; height: 18px; color: var(--text-main);"><use href="#icon-bolt"></use></svg>
       </div>
       <div style="font-size: 13px; font-weight: 700; margin-bottom: 4px; color: var(--text-main);">No deadlines yet</div>
-      <p style="font-size: 11.5px; line-height: 1.45; color: var(--text-muted); margin: 0 0 14px;">Open Blackboard and click <strong>Scan</strong> to find your quizzes, assignments, and exam dates automatically.</p>
+      <p style="font-size: 11.5px; line-height: 1.45; color: var(--text-muted); margin: 0 0 14px;">Open your university LMS portal and click <strong>Scan</strong> to find your quizzes, assignments, and exam dates automatically.</p>
       <button type="button" class="btn-primary" id="btn-empty-guide-open-bb" style="display: inline-flex; justify-content: center; align-items: center; padding: 7px 16px; font-size: 11.5px; margin: 0 auto;">
         <svg class="ui-icon mr-1"><use href="#icon-bolt"></use></svg>
-        <span>Open Blackboard</span>
+        <span>Open LMS Portal</span>
       </button>
     </div>
 
@@ -643,32 +644,33 @@
         </div>
 
         <p class="settings-card-desc">
-          Deadlines take their weight and room from here. Import File reads a document, or Scan Syllabi finds them on Blackboard (requires an AI key).
+          Deadlines take their weight and room from here. Import File reads a document, or Scan Syllabi scans your university portal.
         </p>
 
         <!-- Course Manager Action Toolbar -->
-        <div class="courses-toolbar" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; align-items: center;">
-          <button type="button" class="btn-primary" id="btn-add-course" style="font-size: 11.5px; padding: 6px 10px; display: inline-flex; align-items: center; gap: 4px;">
+        <div class="courses-toolbar">
+          <button type="button" class="btn-primary" id="btn-add-course">
             <svg class="ui-icon"><use href="#icon-plus"></use></svg>
             <span>Add Course</span>
           </button>
-          <button type="button" class="btn-secondary" id="btn-import-courses" style="font-size: 11.5px; padding: 6px 10px; display: inline-flex; align-items: center; gap: 4px;" title="Read a syllabus or class schedule file, pasted text or a JSON backup">
+          <button type="button" class="btn-secondary" id="btn-import-courses" title="Read a syllabus or class schedule file, pasted text or a JSON backup">
             <svg class="ui-icon"><use href="#icon-upload"></use></svg>
             <span>Import File</span>
           </button>
-          <button type="button" class="btn-secondary" id="btn-scan-syllabi" style="font-size: 11.5px; padding: 6px 10px; display: inline-flex; align-items: center; gap: 4px;" title="Automatically scan Blackboard courses for syllabus files (requires an AI key)">
+          <button type="button" class="btn-secondary" id="btn-scan-syllabi" title="Automatically scan your university portal courses for syllabus weights and distributions">
             <svg class="ui-icon"><use href="#icon-sparkles"></use></svg>
             <span>Scan Syllabi</span>
           </button>
-          <button type="button" class="btn-secondary" id="btn-calibrate-courses" style="font-size: 11.5px; padding: 6px 10px; display: inline-flex; align-items: center; gap: 4px;" title="Review and confirm all course names, schedules, quiz counts, best-of rules & AI key">
+          <button type="button" class="btn-secondary" id="btn-calibrate-courses" title="Review and confirm all course names, schedules, quiz counts, best-of rules & AI key">
             <svg class="ui-icon"><use href="#icon-list-check"></use></svg>
             <span>Calibrate</span>
           </button>
-          <button type="button" class="btn-outline-action" id="btn-export-courses" style="font-size: 11px; padding: 5px 9px; width: auto; min-height: 28px; display: inline-flex; align-items: center; gap: 4px;" title="Download JSON course configuration backup">
+          <button type="button" class="btn-secondary" id="btn-export-courses" title="Download JSON course configuration backup">
             <svg class="ui-icon"><use href="#icon-download"></use></svg>
             <span>Export JSON</span>
           </button>
-          <button type="button" class="btn-secondary" id="btn-reset-courses" style="font-size: 11px; padding: 5px 9px; margin-left: auto; display: inline-flex; align-items: center; gap: 4px;" title="Reset the course list">
+          <button type="button" class="btn-secondary courses-reset-btn" id="btn-reset-courses" title="Reset the course list">
+            <svg class="ui-icon"><use href="#icon-refresh"></use></svg>
             <span>Reset Defaults</span>
           </button>
         </div>
@@ -737,7 +739,7 @@
               <span class="card-icon"><svg class="ui-icon"><use href="#icon-book"></use></svg></span>
               <div>
                 <h3 class="settings-card-title">Your University</h3>
-                <p class="settings-card-subtitle">Grading scale for the GPA, quick links and your Blackboard address</p>
+                <p class="settings-card-subtitle">Grading scale for the GPA, quick links and your portal address</p>
               </div>
             </div>
           </div>
@@ -1275,7 +1277,7 @@
             <div class="settings-icon-title">
               <span class="card-icon"><svg class="ui-icon"><use href="#icon-refresh"></use></svg></span>
               <div>
-                <h3 class="settings-card-title">Updates <span id="ext-version-badge" class="settings-pill pill-blue" style="font-size: 11px; margin-left: 6px;">v2.1.0</span></h3>
+                <h3 class="settings-card-title">Updates <span id="ext-version-badge" class="settings-pill pill-blue" style="font-size: 11px; margin-left: 6px;">v2.1.1</span></h3>
                 <p class="settings-card-subtitle">Updates itself from GitHub (yvs1n/courseboarder-extension)</p>
               </div>
             </div>
@@ -2054,11 +2056,11 @@
         </div>
         <button type="button" class="modal-close-btn" id="btn-close-course-editor" aria-label="Close Course Editor">✕</button>
       </div>
-      <div class="modal-body" style="padding: 12px 14px; max-height: calc(85vh - 110px); overflow-y: auto;">
+      <div class="modal-body" style="padding: 12px 14px;">
         <form id="form-course-editor">
 
           <!-- Basic Course Info -->
-          <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-bottom: 8px;">
+          <div style="display: grid; grid-template-columns: minmax(90px, 1fr) minmax(0, 2fr); gap: 8px; margin-bottom: 8px;">
             <div class="form-group">
               <label class="form-label" for="editor-course-code">Course Code</label>
               <input type="text" id="editor-course-code" class="form-input" placeholder="e.g. MATH 101" required>
@@ -2069,22 +2071,20 @@
             </div>
           </div>
 
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
-            <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-              <div>
-                <label class="form-label" for="editor-course-crn">CRN <span style="font-weight: normal; color: var(--text-muted);">(Optional)</span></label>
-                <input type="text" id="editor-course-crn" class="form-input" placeholder="e.g. 12345">
-              </div>
-              <div>
-                <label class="form-label" for="editor-course-credits">Credit hours</label>
-                <input type="number" id="editor-course-credits" class="form-input" min="0" max="60" step="0.5" placeholder="3 (or 0, 20...)" title="Used for GPA weighting (0 for non-credit courses, or module credits up to 60)">
-              </div>
+          <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr); gap: 8px; margin-bottom: 10px;">
+            <div class="form-group" style="margin-bottom: 0; min-width: 0;">
+              <label class="form-label" for="editor-course-crn">CRN <span style="font-weight: normal; color: var(--text-muted);">(Opt.)</span></label>
+              <input type="text" id="editor-course-crn" class="form-input" placeholder="12345">
             </div>
-            <div class="form-group">
+            <div class="form-group" style="margin-bottom: 0; min-width: 0;">
+              <label class="form-label" for="editor-course-credits">Credits</label>
+              <input type="number" id="editor-course-credits" class="form-input" min="0" max="60" step="0.5" placeholder="e.g. 3" title="Used for GPA weighting (0 for non-credit courses, or module credits up to 60)">
+            </div>
+            <div class="form-group" style="margin-bottom: 0; min-width: 0;">
               <label class="form-label" for="editor-color-hex">Color Theme</label>
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <input type="color" id="editor-color-picker" value="#2563eb" style="width: 28px; height: 28px; padding: 0; border: none; cursor: pointer; background: transparent;">
-                <input type="text" id="editor-color-hex" class="form-input" placeholder="#2563eb" pattern="^#([A-Fa-f0-9]{6})$" required style="font-family: monospace; font-size: 11px;">
+              <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
+                <input type="color" id="editor-color-picker" value="#2563eb" style="width: 28px; height: 28px; flex-shrink: 0; padding: 0; border: none; cursor: pointer; background: transparent;">
+                <input type="text" id="editor-color-hex" class="form-input" placeholder="#2563eb" pattern="^#([A-Fa-f0-9]{6})$" required style="min-width: 0; font-family: monospace; font-size: 11px;">
               </div>
             </div>
           </div>
@@ -2293,7 +2293,7 @@
 
   <!-- MODAL: Add Bonus Mark -->
   <div id="modal-add-bonus" class="modal-backdrop hidden" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="modal-add-bonus-title">
-    <div class="modal-dialog" style="max-width: 370px;">
+    <div class="modal-dialog">
       <div class="modal-header">
         <h3 id="modal-add-bonus-title" class="modal-title" style="display: inline-flex; align-items: center; gap: 6px;">
           <svg class="ui-icon"><use href="#icon-star"></use></svg>
@@ -2380,7 +2380,7 @@
 
   <!-- MODAL: Optional Score Entry on Completing Manual Deadline -->
   <div id="modal-complete-score" class="modal-backdrop hidden" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="modal-complete-score-title">
-    <div class="modal-dialog" style="max-width: 360px;">
+    <div class="modal-dialog">
       <div class="modal-header">
         <h3 id="modal-complete-score-title" class="modal-title" style="display: inline-flex; align-items: center; gap: 6px;">
           <svg class="ui-icon"><use href="#icon-check"></use></svg>
@@ -2389,13 +2389,13 @@
         <button type="button" class="modal-close-btn" id="btn-close-complete-score" aria-label="Close record mark dialog">✕</button>
       </div>
       <form id="form-complete-score">
-        <div class="modal-body" style="padding: 12px 14px; font-size: 12px; color: var(--text-main);">
+        <div class="modal-body" style="padding: 12px 14px 14px; font-size: 12px; color: var(--text-main);">
           <input type="hidden" id="complete-score-task-id">
           <div id="complete-score-task-label" style="font-weight: 700; margin-bottom: 4px; color: var(--text-main);"></div>
           <p style="font-size: 11px; color: var(--text-muted); margin: 0 0 10px; line-height: 1.4;">
-            Already know your score? Enter it below. Expecting this mark from Blackboard? Skip it — your next scan will fill it in automatically.
+            Already know your score? Enter it below. Expecting this mark from your university portal? Skip it and your next scan will fill it in automatically.
           </p>
-          <div class="form-row-2" style="gap: 8px;">
+          <div class="form-row-2" style="gap: 10px; padding-bottom: 2px;">
             <div class="form-group" style="margin-bottom: 0;">
               <label class="form-label" for="complete-score-earned">Score Earned</label>
               <input type="number" id="complete-score-earned" class="form-input" step="0.1" min="0" max="1000" placeholder="e.g. 2" required>
@@ -2407,7 +2407,7 @@
           </div>
         </div>
         <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 6px; padding: 10px 14px; border-top: 1px solid var(--surface-border);">
-          <button type="button" class="btn-secondary" id="btn-skip-complete-score">Wait for Blackboard</button>
+          <button type="button" class="btn-secondary" id="btn-skip-complete-score">Wait for Portal Sync</button>
           <button type="submit" class="btn-primary" style="font-weight: 700;">Save Mark</button>
         </div>
       </form>
@@ -2416,7 +2416,7 @@
 
   <!-- MODAL: Archive Semester -->
   <div id="modal-archive-semester" class="modal-backdrop hidden" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="archive-semester-modal-title">
-    <div class="modal-dialog" style="max-width: 380px;">
+    <div class="modal-dialog">
       <div class="modal-header">
         <h3 id="archive-semester-modal-title" class="modal-title">Archive Current Semester</h3>
         <button type="button" class="modal-close-btn" id="btn-close-archive-modal" aria-label="Close dialog">✕</button>
@@ -2466,7 +2466,7 @@
 
   <!-- MODAL: Generate New Sync Key Confirmation & Data Backup -->
   <div id="modal-regen-key-confirm" class="modal-backdrop hidden" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="regen-key-modal-title">
-    <div class="modal-dialog" style="max-width: 380px;">
+    <div class="modal-dialog">
       <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 8px;">
           <svg class="ui-icon" style="width: 18px; height: 18px; color: var(--amber);"><use href="#icon-urgent"></use></svg>
@@ -2497,7 +2497,7 @@
 
   <!-- MODAL: Post-Update What's New Changelog -->
   <div id="modal-changelog" class="modal-backdrop hidden" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="changelog-modal-title">
-    <div class="modal-dialog" style="max-width: 380px; width: calc(100% - 28px);">
+    <div class="modal-dialog">
       <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 8px;">
           <svg class="ui-icon" style="width: 16px; height: 16px; color: var(--primary);"><use href="#icon-sparkles"></use></svg>
@@ -2523,8 +2523,8 @@
         <div style="display: flex; align-items: center; gap: 8px;">
           <svg class="ui-icon" style="width: 17px; height: 17px; color: var(--primary);"><use href="#icon-list-check"></use></svg>
           <div>
-            <h3 id="calibration-modal-title" class="modal-title">Calibrate Courses &amp; AI Setup</h3>
-            <p class="calibration-subtitle">Confirm course names, class times, quiz counts, best-of rules &amp; optional API key</p>
+            <h3 id="calibration-modal-title" class="modal-title">Confirm Courses, Timings &amp; Breakdown</h3>
+            <p class="calibration-subtitle">Verify scanned course names, weekly class times &amp; rooms, and syllabus weights (%) from your LMS</p>
           </div>
         </div>
         <button type="button" class="modal-close-btn" id="btn-close-calibration" aria-label="Close calibration">✕</button>
@@ -2533,8 +2533,8 @@
         <div id="calibration-scan-banner" class="calibration-scan-banner"></div>
         <div id="calibration-data-check" class="calibration-data-check">
           <div class="cal-check-copy">
-            <strong>Verify Extracted Portal Data</strong>
-            <span id="calibration-scan-summary-text">Does everything from the LMS scan match your portal? If not, scan the open tab directly or teach your portal layout.</span>
+            <strong>Verify Extracted LMS Data</strong>
+            <span id="calibration-scan-summary-text">Check your scanned courses, weekly timings &amp; grade distributions below. If anything is missing, scan your open tab directly or teach your portal layout.</span>
           </div>
           <div class="cal-check-actions">
             <button type="button" class="btn-secondary cal-mini-btn" id="btn-cal-tab-scan" title="Scan visible page DOM on your open portal tab">Looks Wrong? Scan Page</button>
@@ -2543,7 +2543,7 @@
         </div>
         <div id="calibration-ai-container"></div>
         <div class="calibration-section-heading">
-          <span>2. Confirm Courses, Class Times &amp; Grade Breakdown</span>
+          <span>2. Confirm Courses, Class Timings &amp; Grade Distribution</span>
           <button type="button" class="btn-outline-action cal-mini-add-btn" id="btn-calibration-add-course">+ Add Course</button>
         </div>
         <div id="calibration-courses-list" class="calibration-courses-list"></div>
@@ -2756,7 +2756,7 @@
 
   <!-- MODAL: Teach Any LMS (Universal Portal Learner Wizard) -->
   <div id="modal-lms-wizard" class="modal-backdrop hidden" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="lms-wizard-title">
-    <div class="modal-dialog" style="max-width: 400px; width: calc(100% - 24px);">
+    <div class="modal-dialog">
       <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 8px;">
           <svg class="ui-icon" style="width: 16px; height: 16px; color: var(--primary);"><use href="#icon-sparkles"></use></svg>
@@ -2838,7 +2838,7 @@
 
   <!-- MODAL: Report Issue / Privacy-Safe Feedback -->
   <div id="modal-feedback" class="modal-backdrop hidden" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="feedback-modal-title">
-    <div class="modal-dialog" style="max-width: 440px;">
+    <div class="modal-dialog">
       <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 8px;">
           <svg class="ui-icon" style="width: 15px; height: 15px;"><use href="#icon-message"></use></svg>

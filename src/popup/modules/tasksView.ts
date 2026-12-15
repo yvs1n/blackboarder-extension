@@ -285,7 +285,7 @@ export function renderTasks() {
         `;
       } else {
         roomBadgeHtml = `
-          <button type="button" class="room-pill-btn" data-id="${escapeHtml(task.id)}" style="background:#f1f5f9; color:#64748b; border-color:#e2e8f0;" title="${isAr ? 'اضغط لتحديد القاعة' : 'Click to assign room'}">
+          <button type="button" class="room-pill-btn is-empty" data-id="${escapeHtml(task.id)}" title="${isAr ? 'اضغط لتحديد القاعة' : 'Click to assign room'}">
             <span>${getSvgIcon('pin', 'mr-1')} ${isAr ? 'إضافة قاعة' : 'Add Room'}</span>
             <span class="room-edit-hint">${getSvgIcon('plus')}</span>
           </button>

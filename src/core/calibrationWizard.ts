@@ -235,8 +235,10 @@ export function calculateCalibrationCourseTotal(cardEl: ParentNode): number {
 
 export function renderCalibrationCourseCardHtml(course: UserCourseConfig, idx: number, lang: UiLanguage = 'en'): string {
   const isAr = lang === 'ar';
-  const slots = course.scheduleSlots && course.scheduleSlots.length ? course.scheduleSlots : [defaultScheduleSlot()];
-  const syl = course.syllabus && course.syllabus.length ? course.syllabus : [
+  const hasRealSchedule = Boolean(course.scheduleSlots && course.scheduleSlots.length > 0);
+  const hasRealSyllabus = Boolean(course.syllabus && course.syllabus.length > 0);
+  const slots = hasRealSchedule ? course.scheduleSlots! : [defaultScheduleSlot()];
+  const syl = hasRealSyllabus ? course.syllabus! : [
     defaultSyllabusComponent(course.id || `c${idx}`, 1),
     defaultSyllabusComponent(course.id || `c${idx}`, 2),
     defaultSyllabusComponent(course.id || `c${idx}`, 3),
@@ -244,6 +246,12 @@ export function renderCalibrationCourseCardHtml(course: UserCourseConfig, idx: n
   const totalWeight = round2(syl.reduce((s, c) => s + (c.totalWeight || 0), 0));
   const weightOk = Math.abs(totalWeight - 100) <= 0.5;
   const color = course.colorHex || '#2563eb';
+  const timingStatusPill = hasRealSchedule
+    ? `<span class="cal-confirm-pill is-verified">${isAr ? 'مكتشف' : 'Detected'}</span>`
+    : `<span class="cal-confirm-pill is-unverified">${isAr ? 'تأكد من الموعد' : 'Confirm timings'}</span>`;
+  const distStatusPill = hasRealSyllabus
+    ? `<span class="cal-confirm-pill is-verified">${isAr ? 'مكتشف' : 'Detected'}</span>`
+    : `<span class="cal-confirm-pill is-unverified">${isAr ? 'تأكد من التوزيع' : 'Confirm distribution'}</span>`;
 
   return `<div class="cal-course-card" data-course-index="${idx}" data-course-id="${esc(course.id || '')}" data-course-color="${esc(color)}">
     <div class="cal-course-head">
@@ -272,7 +280,7 @@ export function renderCalibrationCourseCardHtml(course: UserCourseConfig, idx: n
 
     <div class="cal-subsec">
       <div class="cal-subsec-head">
-        <span>${isAr ? 'أوقات المحاضرات والقاعات' : 'Class Times & Rooms'}</span>
+        <span>${isAr ? 'أوقات المحاضرات والقاعات' : 'Class Times & Rooms'} ${timingStatusPill}</span>
         <button type="button" class="btn-outline-action cal-mini-add-btn" data-action="add-slot">+ ${isAr ? 'موعد' : 'Class Time'}</button>
       </div>
       <div class="cal-slots-list">${slots.map(s => renderScheduleRowHtml(s, lang)).join('')}</div>
@@ -280,7 +288,7 @@ export function renderCalibrationCourseCardHtml(course: UserCourseConfig, idx: n
 
     <div class="cal-subsec">
       <div class="cal-subsec-head">
-        <span>${isAr ? 'توزيع الدرجات (العدد وأفضل N من M)' : 'Grade Breakdown (Count & Best N of M)'}</span>
+        <span>${isAr ? 'توزيع الدرجات (العدد وأفضل N من M)' : 'Grade Breakdown (Count & Best N of M)'} ${distStatusPill}</span>
         <button type="button" class="btn-outline-action cal-mini-add-btn" data-action="add-syl">+ ${isAr ? 'تقييم' : 'Assessment'}</button>
       </div>
       <div class="cal-syl-col-hints">

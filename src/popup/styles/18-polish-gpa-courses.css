@@ -1,0 +1,462 @@
+/* ==========================================================================
+   GPA Overview, Academic Goal Alignment & Distribution Polish
+   ========================================================================== */
+
+.marks-gpa-overview {
+  margin-bottom: 10px;
+}
+
+.gpa-head-dual {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.gpa-head-dual.is-single {
+  grid-template-columns: 1fr;
+}
+
+.marks-gpa-col {
+  padding: 9px 11px;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.marks-gpa-col.gpa-stat-target {
+  border-top: 2px solid var(--primary);
+}
+
+.marks-gpa-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.marks-gpa-col-title {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.gpa-credits-pill,
+.gpa-delta-pill {
+  font-size: 9.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 5px;
+  border: 1px solid var(--surface-border);
+  background: var(--surface-hover);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.gpa-delta-pill.is-on-track {
+  color: var(--text-main);
+  border-color: var(--surface-border-strong);
+}
+
+.gpa-delta-pill.is-stretch {
+  color: var(--text-main);
+  background: var(--surface-hover);
+}
+
+.marks-gpa-stat-row {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  flex-wrap: nowrap;
+}
+
+.marks-gpa-big {
+  font-size: 25px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+  color: var(--text-main);
+  line-height: 1;
+}
+
+.marks-gpa-big.is-target {
+  color: var(--primary);
+}
+
+.marks-gpa-stat-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.marks-gpa-cgpa-row {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  padding-top: 5px;
+  margin-top: 0;
+  border-top: 1px solid var(--surface-border);
+  line-height: 1.3;
+}
+
+.marks-gpa-goal-bar {
+  margin-top: 6px;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+}
+
+.marks-goal-mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--surface-border);
+  flex-wrap: wrap;
+}
+
+.btn-goal-mode {
+  background: transparent;
+  color: var(--text-muted);
+  border: none;
+  padding: 4px 9px;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-how-it-works {
+  font-size: 10px;
+  padding: 3px 8px;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.marks-target-inputs-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.marks-target-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 7px 9px;
+  background: transparent;
+  border: 1px solid var(--surface-border);
+  opacity: 0.88;
+}
+
+.marks-target-row.is-active-driver {
+  background: var(--surface-hover);
+  border-color: var(--surface-border-strong);
+  opacity: 1;
+}
+
+.marks-target-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.marks-target-row-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.marks-driver-pill {
+  font-size: 8.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 1px 5px;
+  background: var(--text-main);
+  color: var(--bg);
+  flex-shrink: 0;
+}
+
+.marks-target-row-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.marks-target-chip-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.btn-target-chip-val {
+  min-width: 38px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0 7px;
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.marks-target-input {
+  width: 58px !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  padding: 0 5px !important;
+  font-size: 11px !important;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.target-rounding-note,
+.target-plan-unattainable {
+  margin-top: 8px;
+  padding: 7px 9px;
+}
+
+.gpa-progress-wrap {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--surface-border);
+}
+
+.gpa-progress-track {
+  height: 5px;
+  background: var(--surface-hover);
+  border: 1px solid var(--surface-border);
+  width: 100%;
+}
+
+.gpa-progress-bar {
+  height: 100%;
+  background: var(--primary);
+}
+
+.gpa-progress-text {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  margin-top: 4px;
+  display: block;
+}
+
+/* Syllabus Progress Distribution Grid */
+.syl-course-card {
+  gap: 5px;
+}
+
+.syl-done-pill {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-main);
+}
+
+.syl-bar {
+  display: flex;
+  width: 100%;
+  height: 7px;
+  gap: 1px;
+  background: var(--surface-hover);
+  border: 1px solid var(--surface-border);
+  overflow: hidden;
+  margin: 2px 0;
+}
+
+.syl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  font-size: 10px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.syl-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.syl-swatch {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border: 1px solid var(--surface-border-strong);
+}
+
+.syl-swatch.is-done {
+  background: var(--text-main);
+  border-color: var(--text-main);
+}
+
+.syl-swatch.is-pending {
+  background: var(--text-muted);
+  opacity: 0.65;
+}
+
+.syl-swatch.is-unannounced {
+  background: var(--surface-hover);
+}
+
+/* ==========================================================================
+   Unified Modal Dimensions, Anti-Overflow & Accessibility Polish (AX/DX/UX)
+   ========================================================================== */
+:root {
+  --modal-width: min(448px, calc(100vw - 20px));
+  --modal-max-height: min(88dvh, calc(100dvh - 20px));
+}
+
+.marks-cr-nowrap {
+  white-space: nowrap;
+}
+
+.room-pill-btn.is-empty {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px dashed var(--surface-border-strong);
+}
+
+.room-pill-btn.is-empty:hover,
+.room-pill-btn.is-empty:focus-visible {
+  background: var(--surface-hover);
+  color: var(--text-main);
+  border-style: solid;
+  border-color: var(--text-muted);
+}
+
+.modal-backdrop {
+  padding: 10px;
+  box-sizing: border-box;
+}
+
+.modal-dialog,
+.modal-card,
+.reading-sheet-modal-card,
+.course-editor-dialog,
+.course-import-dialog,
+.walkthrough-modal-dialog,
+.calibration-dialog {
+  width: var(--modal-width) !important;
+  max-width: var(--modal-width) !important;
+  max-height: var(--modal-max-height) !important;
+  min-width: 0 !important;
+  margin: auto !important;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden !important;
+  box-sizing: border-box;
+  border-radius: 0 !important;
+}
+
+.modal-dialog > form,
+.modal-card > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.modal-header,
+.modal-footer,
+.walkthrough-header,
+.walkthrough-stepper,
+.walkthrough-footer {
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.modal-body,
+.walkthrough-body,
+.calibration-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  max-height: none !important;
+  overscroll-behavior: contain;
+}
+
+.modal-footer {
+  margin-top: 0;
+}
+
+.modal-close-btn,
+.btn-icon-close {
+  min-width: 30px;
+  min-height: 30px;
+  touch-action: manipulation;
+}
+
+.day-expanded-drawer {
+  width: min(560px, 100vw);
+  max-width: 100vw;
+  max-height: min(82dvh, calc(100dvh - 16px));
+  margin: 0 auto;
+  border-radius: 0 !important;
+}
+
+/* Semester bar & Anti-overflow containment across cards, titles and forms */
+.semester-bar {
+  flex-wrap: wrap;
+}
+
+.semester-bar > div:first-child {
+  flex: 1 1 170px;
+  min-width: 0;
+}
+
+.task-card,
+.user-course-card,
+.marks-course,
+.settings-card,
+.target-course-card,
+.cal-course-card,
+.modal-title,
+.summary-val {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.form-input,
+.form-select,
+.form-textarea {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+  }
+}

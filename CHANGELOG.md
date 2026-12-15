@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.1.1] - 2026-12-16
+
+### Highlights
+- **Canvas, Moodle & Universal LMS Date and Grade Fixes:** Fixed timezone-aware deadline normalization, UK/international course code detection (`4COM1042`, etc.), Canvas dashboard card titles, and full REST/DOM gradebook extraction so courses show proper titles, accurate due dates, and all released marks automatically.
+- **Universal Syllabus & Timetable Confirmation:** Expanded automatic syllabus, weight, and meeting-time discovery across Canvas, Moodle, Brightspace, and Blackboard during onboarding calibration so every course structure can be verified in one place.
+- **UI, GPA & Modal Unification Polish:** Reorganized `My Courses` into a clean 3x2 toolbar grid with segmented mark-breakdown bars, clarified the `Current Standing` vs. `Academic Goal` hierarchy with aligned preset rows, standardized responsive modal and drawer dimensions across the extension and phone companion, and eliminated mobile wrapping/clipping edge cases.
+- **Synced Icons & Architecture Diagrams:** Synced Companion PWA and store PNG icons cleanly from the square Courseboarder logo, added a standalone popup favicon, and added Floorplan system architecture diagrams to the documentation.
+
+### Fixed & Improved
+- **Universal LMS Extraction (`src/adapters/canvasAdapter.ts`, `canvasGradesHelper.ts`, `moodleAdapter.ts`, `adapterUtils.ts`, `recipeRunner.ts`):** Added `/api/v1/dashboard/dashboard_cards` and HTML course-title fallbacks so numeric/opaque LMS course IDs upgrade cleanly to full course titles; respected portal `time_zone` settings and paginated `/submissions`, `/grades`, `/quizzes`, and `/planner/items` endpoints; fixed comma-decimal score parsing in Moodle; and enabled `gbcol_` LMS gradebook matching across all platforms (`src/utils/marks/gradebook.ts`, `gpa.ts`, `marks.ts`, `taskMarkSanitize.ts`).
+- **Extension & Companion Layout Craft (`src/utils/marks/grades.ts`, `syllabusProgress.ts`, `src/popup/styles/18-polish-gpa-courses.css`, `src/mobile/styles/14-polish-gpa-courses.css`):** Unified dialog widths/heights (`--modal-width`, `--modal-max-height`), fixed dark-mode `Add Room` pills, prevented narrow-screen clipping on `Current Term` selects and `Syllabus Progress` legends, and aligned `Edit Course` form rows cleanly.
+
+---
+
 ## [2.1.0] - 2026-12-15
 
 ### Highlights

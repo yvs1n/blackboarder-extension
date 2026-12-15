@@ -218,38 +218,58 @@ export function gradesHtml(
     }
   }
 
-  // SECTION 1: Dual-Column GPA Overview (Clean, balanced & symmetrical)
+  // SECTION 1: Dual-Column GPA Overview (Clean hierarchy, balanced stats & uncramped target controls)
   const termVal = gpa.gpa === undefined ? '-' : gpa.gpa.toFixed(2);
   const cgpaVal = (cumulative?.cgpa !== undefined) ? cumulative.cgpa.toFixed(2) : '-';
   const totalGradedCreds = cumulative?.totalGradedCredits || gpa.gradedCredits || 0;
+  const activeGoalPrimaryVal = trajectoryPlan
+    ? (activeMode === 'cgpa' ? targetCgpaVal : trajectoryPlan.plannedGpa)
+    : 0;
+  const currentRefForGoal = activeMode === 'cgpa'
+    ? (cumulative?.cgpa ?? gpa.gpa)
+    : gpa.gpa;
+  const goalGap = (trajectoryPlan && currentRefForGoal !== undefined)
+    ? activeGoalPrimaryVal - currentRefForGoal
+    : null;
+  const goalStatusPill = goalGap === null
+    ? ''
+    : goalGap <= 0.005
+      ? `<span class="gpa-delta-pill is-on-track">${lbl.isAr ? 'على المسار' : 'On track'}</span>`
+      : `<span class="gpa-delta-pill is-stretch">+${goalGap.toFixed(2)} ${lbl.isAr ? 'مطلوب' : 'to goal'}</span>`;
 
   const progressRow = (cumulative && cumulative.degreeProgressPercent !== undefined)
-    ? `<div class="gpa-progress-wrap" title="${cumulative.totalCompletedCredits} / ${cumulative.targetCredits}" style="margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--surface-border);">
-         <div class="gpa-progress-track" style="height: 4px; background: var(--surface-border); width: 100%; border-radius: 0;"><div class="gpa-progress-bar" style="height: 100%; background: var(--primary); width:${cumulative.degreeProgressPercent}%;"></div></div>
-         <span class="gpa-progress-text" style="font-size: 10px; color: var(--text-muted); margin-top: 3px; display: block;">${lbl.degreeProgress(cumulative.totalCompletedCredits, cumulative.targetCredits ?? 0, cumulative.degreeProgressPercent)}</span>
+    ? `<div class="gpa-progress-wrap" title="${cumulative.totalCompletedCredits} / ${cumulative.targetCredits}">
+         <div class="gpa-progress-track"><div class="gpa-progress-bar" style="width:${cumulative.degreeProgressPercent}%;"></div></div>
+         <span class="gpa-progress-text">${lbl.degreeProgress(cumulative.totalCompletedCredits, cumulative.targetCredits ?? 0, cumulative.degreeProgressPercent)}</span>
        </div>`
     : '';
 
   const gpaOverviewHtml = `
-    <div class="marks-gpa-overview" style="margin-bottom: 8px;">
-      <div class="gpa-head-dual" style="display: grid; grid-template-columns: ${trajectoryPlan ? '1fr 1fr' : '1fr'}; gap: 8px;">
-        <div class="marks-gpa-col gpa-stat-current" style="padding: 8px 10px; background: var(--surface); border: 1px solid var(--surface-border); display: flex; flex-direction: column; justify-content: center;">
-          <span class="marks-gpa-col-title" style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); display: block; margin-bottom: 4px;">${lbl.currentStanding}</span>
-          <div class="marks-gpa-stat-row" style="display: flex; align-items: baseline; gap: 6px; flex-wrap: nowrap; white-space: nowrap;">
-            <span class="marks-gpa-big" style="font-size: 24px; font-weight: 800; color: var(--text-main); line-height: 1;">${termVal}</span>
-            <span class="marks-gpa-stat-label" style="font-size: 10.5px; color: var(--text-muted); line-height: 1.25; white-space: nowrap;">${lbl.termSgpa} (${gpa.gradedCredits}/${gpa.totalCredits} ${lbl.crLabel})</span>
+    <div class="marks-gpa-overview">
+      <div class="gpa-head-dual${trajectoryPlan ? '' : ' is-single'}">
+        <div class="marks-gpa-col gpa-stat-current">
+          <div class="marks-gpa-col-head">
+            <span class="marks-gpa-col-title">${lbl.currentStanding}</span>
+            <span class="gpa-credits-pill">${gpa.gradedCredits}/${gpa.totalCredits} ${lbl.crLabel}</span>
           </div>
-          <div class="marks-gpa-cgpa-row" style="font-size: 10.5px; color: var(--text-muted); margin-top: 2px;">${lbl.cumulativeCgpa}: <strong class="marks-gpa-cgpa-val">${cgpaVal !== '-' ? cgpaVal : termVal}</strong> (${totalGradedCreds > 0 ? totalGradedCreds : gpa.totalCredits} ${lbl.crLabel})</div>
+          <div class="marks-gpa-stat-row">
+            <span class="marks-gpa-big">${termVal}</span>
+            <span class="marks-gpa-stat-label">${lbl.termSgpa}</span>
+          </div>
+          <div class="marks-gpa-cgpa-row">${lbl.cumulativeCgpa}: <strong class="marks-gpa-cgpa-val">${cgpaVal !== '-' ? cgpaVal : termVal}</strong> <span class="marks-cr-nowrap">(${totalGradedCreds > 0 ? totalGradedCreds : gpa.totalCredits} ${lbl.crLabel})</span></div>
         </div>
 
         ${trajectoryPlan ? `
-        <div class="marks-gpa-col gpa-stat-target" style="padding: 8px 10px; background: var(--surface); border: 1px solid var(--surface-border); display: flex; flex-direction: column; justify-content: center;">
-          <span class="marks-gpa-col-title" style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); display: block; margin-bottom: 4px;">${lbl.academicGoal}</span>
-          <div class="marks-gpa-stat-row" style="display: flex; align-items: baseline; gap: 6px; flex-wrap: nowrap; white-space: nowrap;">
-            <span class="marks-gpa-big is-target" style="font-size: 24px; font-weight: 800; color: var(--primary); line-height: 1;">${activeMode === 'cgpa' ? targetCgpaVal.toFixed(2) : trajectoryPlan.plannedGpa.toFixed(2)}</span>
-            <span class="marks-gpa-stat-label" style="font-size: 10.5px; color: var(--text-muted); line-height: 1.25; white-space: nowrap;">${activeMode === 'cgpa' ? lbl.targetCgpa : lbl.plannedSgpa}</span>
+        <div class="marks-gpa-col gpa-stat-target">
+          <div class="marks-gpa-col-head">
+            <span class="marks-gpa-col-title">${lbl.academicGoal}</span>
+            ${goalStatusPill}
           </div>
-          <div class="marks-gpa-cgpa-row" style="font-size: 10.5px; color: var(--text-muted); margin-top: 2px;">
+          <div class="marks-gpa-stat-row">
+            <span class="marks-gpa-big is-target">${activeGoalPrimaryVal.toFixed(2)}</span>
+            <span class="marks-gpa-stat-label">${activeMode === 'cgpa' ? lbl.targetCgpa : lbl.plannedSgpa}</span>
+          </div>
+          <div class="marks-gpa-cgpa-row">
             ${activeMode === 'cgpa'
               ? lbl.requiresPlanned(trajectoryPlan.plannedGpa.toFixed(2))
               : (projCgpaVal !== null ? lbl.projectedCgpa(projCgpaVal.toFixed(2)) : lbl.targetSgpaLabel(targetTermVal.toFixed(2)))}
@@ -259,38 +279,42 @@ export function gradesHtml(
       </div>
 
       ${trajectoryPlan ? `
-      <div class="marks-gpa-goal-bar" style="margin-top: 6px; padding: 6px 10px; background: var(--surface); border: 1px solid var(--surface-border);">
-        <div class="marks-goal-mode-bar" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; padding-bottom: 5px; border-bottom: 1px solid var(--surface-border); flex-wrap: wrap;">
-          <div class="marks-mode-toggle" style="display: inline-flex; border: 1px solid var(--surface-border); background: var(--surface-hover);">
-            <button type="button" class="btn-goal-mode ${activeMode === 'cgpa' ? 'is-active' : ''}" data-mode="cgpa" style="background: ${activeMode === 'cgpa' ? 'var(--text-main)' : 'transparent'}; color: ${activeMode === 'cgpa' ? 'var(--bg)' : 'var(--text-muted)'}; border: none; padding: 2px 7px; font-size: 10px; font-weight: ${activeMode === 'cgpa' ? '700' : '600'}; cursor: pointer;">${lbl.modeCgpa}</button>
-            <button type="button" class="btn-goal-mode ${activeMode === 'term' ? 'is-active' : ''}" data-mode="term" style="background: ${activeMode === 'term' ? 'var(--text-main)' : 'transparent'}; color: ${activeMode === 'term' ? 'var(--bg)' : 'var(--text-muted)'}; border: none; padding: 2px 7px; font-size: 10px; font-weight: ${activeMode === 'term' ? '700' : '600'}; cursor: pointer;">${lbl.modeTerm}</button>
+      <div class="marks-gpa-goal-bar">
+        <div class="marks-goal-mode-bar">
+          <div class="marks-mode-toggle">
+            <button type="button" class="btn-goal-mode ${activeMode === 'cgpa' ? 'is-active' : ''}" data-mode="cgpa">${lbl.modeCgpa}</button>
+            <button type="button" class="btn-goal-mode ${activeMode === 'term' ? 'is-active' : ''}" data-mode="term">${lbl.modeTerm}</button>
           </div>
-          <button type="button" class="btn-xs-manage-links" id="btn-toggle-gpa-guide" aria-expanded="${options?.showGuide ? 'true' : 'false'}" style="font-size: 10px; padding: 2px 7px; min-height: 24px; display: inline-flex; align-items: center; gap: 4px;">
+          <button type="button" class="btn-xs-manage-links btn-how-it-works" id="btn-toggle-gpa-guide" aria-expanded="${options?.showGuide ? 'true' : 'false'}">
             <svg class="ui-icon" style="width: 12px; height: 12px;"><use href="#icon-help-circle"></use></svg>
             <span>${lbl.howItWorks}</span>
           </button>
         </div>
 
-        <div class="marks-target-inputs-grid" style="display: flex; flex-direction: column; gap: 6px;">
-          <div class="marks-target-row ${activeMode === 'cgpa' ? 'is-active-driver' : ''}" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 3px 6px; background: ${activeMode === 'cgpa' ? 'var(--surface-hover)' : 'transparent'}; border-inline-start: 2px solid ${activeMode === 'cgpa' ? 'var(--primary)' : 'transparent'};">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 11px; font-weight: 700; color: var(--text-main);">${lbl.targetCumLabel}</span>
-              ${activeMode === 'cgpa' ? `<span class="settings-pill pill-blue" style="font-size: 8.5px; padding: 1px 4px; text-transform: uppercase;">${lbl.driver}</span>` : ''}
+        <div class="marks-target-inputs-grid">
+          <div class="marks-target-row ${activeMode === 'cgpa' ? 'is-active-driver' : ''}">
+            <div class="marks-target-row-head">
+              <span class="marks-target-row-label">${lbl.targetCumLabel}</span>
+              ${activeMode === 'cgpa' ? `<span class="marks-driver-pill">${lbl.driver}</span>` : ''}
             </div>
-            <div style="display: flex; align-items: center; gap: 4px;">
-              ${presets.chips.map(ch => `<button type="button" class="btn-xs-manage-links btn-target-chip-val ${activeMode === 'cgpa' && Math.abs(displayTargetCgpaVal - ch) < 0.005 ? 'is-active' : ''}" data-target="${ch.toFixed(2)}" data-mode="cgpa" style="padding: 1px 6px; font-size: 10px; height: 22px; min-height: 22px;">${scaleFmt(ch)}</button>`).join('')}
-              <input type="number" id="input-target-gpa-val" data-mode="cgpa" class="form-input" min="${presets.minFloor}" max="${topPoints}" step="${presets.step}" value="${displayTargetCgpaVal.toFixed(presets.decimals)}" style="width: 54px; font-size: 11px; padding: 1px 3px; text-align: center; font-weight: 700; height: 22px; min-height: 22px; box-sizing: border-box;" />
+            <div class="marks-target-row-controls">
+              <div class="marks-target-chip-group">
+                ${presets.chips.map(ch => `<button type="button" class="btn-xs-manage-links btn-target-chip-val ${activeMode === 'cgpa' && Math.abs(displayTargetCgpaVal - ch) < 0.005 ? 'is-active' : ''}" data-target="${ch.toFixed(2)}" data-mode="cgpa">${scaleFmt(ch)}</button>`).join('')}
+              </div>
+              <input type="number" id="input-target-gpa-val" data-mode="cgpa" class="form-input marks-target-input" min="${presets.minFloor}" max="${topPoints}" step="${presets.step}" value="${displayTargetCgpaVal.toFixed(presets.decimals)}" aria-label="${lbl.targetCumLabel}" />
             </div>
           </div>
 
-          <div class="marks-target-row ${activeMode === 'term' ? 'is-active-driver' : ''}" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 3px 6px; background: ${activeMode === 'term' ? 'var(--surface-hover)' : 'transparent'}; border-inline-start: 2px solid ${activeMode === 'term' ? 'var(--primary)' : 'transparent'};">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 11px; font-weight: 700; color: var(--text-main);">${lbl.targetTermLabel}</span>
-              ${activeMode === 'term' ? `<span class="settings-pill pill-blue" style="font-size: 8.5px; padding: 1px 4px; text-transform: uppercase;">${lbl.driver}</span>` : ''}
+          <div class="marks-target-row ${activeMode === 'term' ? 'is-active-driver' : ''}">
+            <div class="marks-target-row-head">
+              <span class="marks-target-row-label">${lbl.targetTermLabel}</span>
+              ${activeMode === 'term' ? `<span class="marks-driver-pill">${lbl.driver}</span>` : ''}
             </div>
-            <div style="display: flex; align-items: center; gap: 4px;">
-              ${presets.chips.slice(1).map(ch => `<button type="button" class="btn-xs-manage-links btn-target-chip-val ${activeMode === 'term' && Math.abs(displayTargetTermVal - ch) < 0.005 ? 'is-active' : ''}" data-target="${ch.toFixed(2)}" data-mode="term" style="padding: 1px 6px; font-size: 10px; height: 22px; min-height: 22px;">${scaleFmt(ch)}</button>`).join('')}
-              <input type="number" id="input-target-term-gpa" data-mode="term" class="form-input" min="${presets.minFloor}" max="${topPoints}" step="${presets.step}" value="${displayTargetTermVal.toFixed(presets.decimals)}" style="width: 54px; font-size: 11px; padding: 1px 3px; text-align: center; font-weight: 700; height: 22px; min-height: 22px; box-sizing: border-box;" />
+            <div class="marks-target-row-controls">
+              <div class="marks-target-chip-group">
+                ${presets.chips.slice(1).map(ch => `<button type="button" class="btn-xs-manage-links btn-target-chip-val ${activeMode === 'term' && Math.abs(displayTargetTermVal - ch) < 0.005 ? 'is-active' : ''}" data-target="${ch.toFixed(2)}" data-mode="term">${scaleFmt(ch)}</button>`).join('')}
+              </div>
+              <input type="number" id="input-target-term-gpa" data-mode="term" class="form-input marks-target-input" min="${presets.minFloor}" max="${topPoints}" step="${presets.step}" value="${displayTargetTermVal.toFixed(presets.decimals)}" aria-label="${lbl.targetTermLabel}" />
             </div>
           </div>
         </div>

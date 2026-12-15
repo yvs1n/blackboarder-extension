@@ -3,6 +3,7 @@ import { resolveTaskTimeWithSchedule, resolveTaskRoom } from '../core/courseSche
 import { isBonusText } from '../core/makeupFilter';
 import { buildTaskArabicMirror } from '../core/arabicTranslator';
 import { sanitizeDoctorAnnouncementText, toEnglishDeadlineTitle } from '../core/courseHelper';
+import { normalizePortalDate } from '../adapters/adapterUtils';
 import { isExtensionContextValid } from '../utils/storage/index';
 import { AiEndpoint, OPENROUTER_CHAT_URL, DEFAULT_OPENROUTER_MODEL, aiRequestHeaders, parseAiJson } from './aiProviders';
 
@@ -178,7 +179,8 @@ function mapAiItemsToTasks(
 ): DeadlineTask[] {
   const combinedText = `${announcement.title || ''}\n${cleanBody}`.trim();
   return validItems.map(item => {
-    const validDate = new Date(item.dueDate);
+    const normalizedIso = normalizePortalDate(item.dueDate, { defaultEndOfDay: !item.hasSpecificTime }) || item.dueDate;
+    const validDate = new Date(normalizedIso);
     const fullDoctorText = cleanBody || announcement.contentText || item.description || announcement.title;
     const explicitTime = Boolean(item.hasSpecificTime);
 

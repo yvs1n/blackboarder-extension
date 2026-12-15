@@ -11,12 +11,12 @@
 
 <p align="center">
   <a href="https://courseboarder.pages.dev/"><img src="https://img.shields.io/badge/Website-courseboarder.pages.dev-18181b?style=flat" alt="Website" /></a>
-  <a href="https://github.com/yvs1n/courseboarder-extension/releases/latest"><img src="https://img.shields.io/badge/Version-v2.1.0-blue?logo=github&logoColor=white" alt="Version v2.1.0" /></a>
+  <a href="https://github.com/yvs1n/courseboarder-extension/releases/latest"><img src="https://img.shields.io/badge/Version-v2.1.1-blue?logo=github&logoColor=white" alt="Version v2.1.1" /></a>
   <a href="https://courseboarder.pages.dev/chrome-extension"><img src="https://img.shields.io/badge/Chrome-Web_Store-18181b?logo=googlechrome&logoColor=white" alt="Chrome Web Store" /></a>
   <a href="https://courseboarder.pages.dev/edge-extension"><img src="https://img.shields.io/badge/Edge-Add--ons-0078D7?logo=microsoftedge&logoColor=white" alt="Microsoft Edge Add-ons" /></a>
   <a href="https://courseboarder.pages.dev/firefox-extension"><img src="https://img.shields.io/badge/Firefox-Add--ons-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox Add-ons" /></a>
   <a href="https://courseboarder.pages.dev/companion/"><img src="https://img.shields.io/badge/PWA-Phone_Companion-18181b?logo=pwa&logoColor=white" alt="Phone Companion PWA" /></a>
-  <a href="#-development"><img src="https://img.shields.io/badge/Tests-777_Passing-success?logo=vitest&logoColor=white" alt="Vitest 777 Passing" /></a>
+  <a href="#-development"><img src="https://img.shields.io/badge/Tests-782_Passing-success?logo=vitest&logoColor=white" alt="Vitest 782 Passing" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-52525b" alt="MIT License" /></a>
 </p>
 
@@ -168,6 +168,25 @@ npx tsc --noEmit -p . # TypeScript verification
 npm run lint          # type, style, 0px CSS border-radius, typography, and version-sync checks
 npm test              # Vitest unit & integration test suite
 ```
+
+### Architecture Map
+
+How the extension popup/side panel, page scrapers, Universal LMS adapters, rulebook engine, phone companion core, and encrypted cloud sync fit together:
+
+<p align="center">
+  <a href="assets/screenshots/architecture-overview.png">
+    <img src="assets/screenshots/architecture-overview.png" alt="Courseboarder System Architecture Overview" width="100%" />
+  </a>
+</p>
+
+<details>
+<summary>Inspect inside the Browser Extension &amp; Userscript module</summary>
+<p align="center">
+  <a href="assets/screenshots/architecture-extension.png">
+    <img src="assets/screenshots/architecture-extension.png" alt="Courseboarder Browser Extension &amp; Userscript Architecture" width="100%" />
+  </a>
+</p>
+</details>
 
 ### Project Structure
 

@@ -5,8 +5,8 @@ export function getGradesLabels(lang: UiLanguage = 'en') {
   return {
     isAr,
     noCourses: isAr
-      ? 'لا توجد مساقات بعد. أضفها في تبويب المساقات أو افحص بلاك بورد.'
-      : 'No courses yet. Add them in the Courses tab or scan Blackboard.',
+      ? 'لا توجد مساقات بعد. أضفها في تبويب المساقات أو افحص بوابتك الجامعية.'
+      : 'No courses yet. Add them in the Courses tab or scan your university portal.',
     noIndividualMarks: isAr
       ? 'لم تُرصد درجات فردية في سجل الدرجات بعد.'
       : 'No individual marks recorded in gradebook yet.',
@@ -18,7 +18,7 @@ export function getGradesLabels(lang: UiLanguage = 'en') {
     waiting: isAr ? 'بانتظار النتيجة' : 'Waiting',
     submitted: isAr ? 'تم التسليم' : 'Submitted',
     enterScoreBtn: isAr ? '+ درجة' : '+ Score',
-    enterScoreTitle: isAr ? 'أدخل درجتك يدوياً (أو اتركها بانتظار بلاك بورد)' : 'Enter your mark manually (or leave Waiting for Blackboard)',
+    enterScoreTitle: isAr ? 'أدخل درجتك يدوياً (أو اتركها بانتظار المزامنة)' : 'Enter your mark manually (or leave Waiting for LMS sync)',
     pts: isAr ? 'نقطة' : 'pts',
     extraCredit: isAr ? 'درجة إضافية' : 'extra credit',
     bonusMark: isAr ? 'درجة بونص' : 'bonus mark',

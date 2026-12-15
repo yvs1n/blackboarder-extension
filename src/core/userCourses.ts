@@ -46,6 +46,10 @@ export function compileCoursePattern(course: UserCourseConfig, siblings: UserCou
     if (noSpaces !== rawCode) {
       parts.push(escapeRegex(noSpaces));
     }
+    const baseCode = noSpaces.replace(/[-_]\d{2,6}(?:[-_]\d{2,6})*$/, '');
+    if (baseCode && baseCode !== noSpaces && baseCode.length >= 4) {
+      parts.push(escapeRegex(baseCode));
+    }
   }
 
   if (course.courseName) {

@@ -20,6 +20,7 @@ import { repairTaskWeightsAndRooms } from '../utils/tasks/taskRepair';
 import { translateTasksToArabicWithAi } from '../engine/aiTranslator';
 import { resolveAiEndpoint } from '../engine/aiProviders';
 import { ensureArabicMirrorsOnTasks } from '../core/arabicTranslator';
+import { looksLikeCourseIdOrCodeOnly } from '../adapters/adapterUtils';
 import { mergeStreamAndCourseAnnouncements } from '../utils/tasks/announcementMerge';
 import { getStorageTombstones, setStorageTombstones } from '../utils/storage/tombstones';
 import type { ScanSourceOutcomes } from './blackboardApi';
@@ -184,15 +185,26 @@ export async function runScanPipeline(input: ScanPipelineInput): Promise<ScanPip
     if (matched && typeof matched === 'object') {
       // Matched an existing task! If user edited it, never overwrite user changes.
       if (!matched.userEdited && matched.extractedBy !== 'manual') {
+        const isAuthoritativeLmsDirect = /^(?:canvas_|moodle_|d2l_|stream_)/.test(dt.id || '') && Boolean(dt.dueDate);
         if (isBareTypeTitle(matched.title || '') && dt.title && !isBareTypeTitle(dt.title)) {
           matched.title = dt.title;
           matched.updatedAt = new Date().toISOString();
         }
-        if (!matched.hasSpecificTime && dt.hasSpecificTime) {
-          matched.dueDate = dt.dueDate;
-          matched.hasSpecificTime = dt.hasSpecificTime;
-          matched.timeSource = dt.timeSource || 'explicit';
+        if (
+          dt.courseName &&
+          !looksLikeCourseIdOrCodeOnly(dt.courseName) &&
+          looksLikeCourseIdOrCodeOnly(matched.courseName)
+        ) {
+          matched.courseName = dt.courseName;
           matched.updatedAt = new Date().toISOString();
+        }
+        if ((!matched.hasSpecificTime && dt.hasSpecificTime) || isAuthoritativeLmsDirect) {
+          if (dt.dueDate && matched.dueDate !== dt.dueDate) {
+            matched.dueDate = dt.dueDate;
+            matched.hasSpecificTime = dt.hasSpecificTime;
+            matched.timeSource = dt.timeSource || (dt.hasSpecificTime ? 'explicit' : 'default');
+            matched.updatedAt = new Date().toISOString();
+          }
         }
         const idx = mergedAnnTasks.indexOf(matched);
         if (idx !== -1) {

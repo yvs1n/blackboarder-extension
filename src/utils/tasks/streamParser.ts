@@ -395,8 +395,10 @@ export function findAllTasksForUpdate(
   const isUpAssign = /assignment|hw|homework|واجب/i.test(update.title);
   for (const t of tasks) {
     if (accept && !accept(t)) continue;
-    // A gradebook column task (gbcol_<course>_<colId>) only accepts gradebook updates from its own column
-    const tColMatch = (t.id || '').match(/^gbcol_.*(_\d+_\d+)$/);
+    // A Blackboard gradebook column task (gbcol_<course>_<colId>) only accepts updates from its own column
+    const tColMatch = /(?:canvas_gb|moodle_gb|d2l_gb|recipe_)/.test(t.id || '')
+      ? null
+      : (t.id || '').match(/^gbcol_.*(_\d+_\d+)$/);
     if (tColMatch && upColId && tColMatch[1] !== upColId) continue;
 
     const res = parseCourseDetails(`${t.courseCode || ''} ${t.courseName || ''}`);

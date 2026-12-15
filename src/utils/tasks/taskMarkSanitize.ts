@@ -49,7 +49,9 @@ export function sanitizeTaskMarks(task: DeadlineTask): DeadlineTask {
   const explicitPts = isWeightPhrase ? null : extractExplicitPoints(task.title);
   const pointsMismatch = explicitPts !== null && typeof task.maxScore === 'number' && Math.abs(explicitPts - task.maxScore) > 0.5;
 
-  const colMatch = (task.id || '').match(/^gbcol_.*(_\d+_\d+)$/);
+  const colMatch = /(?:canvas_gb|moodle_gb|d2l_gb|recipe_)/.test(task.id || '')
+    ? null
+    : (task.id || '').match(/^gbcol_.*(_\d+_\d+)$/);
   const srcCol = task.gradeSourceId ? task.gradeSourceId.replace(/^(?:gb:|col_)/, '') : '';
   const colMismatch = Boolean(colMatch && srcCol && srcCol !== colMatch[1]);
 
@@ -75,7 +77,7 @@ export function sanitizeTaskListMarks(tasks: DeadlineTask[]): DeadlineTask[] {
 
   const colOwnerCourse = new Map<string, string>();
   for (const t of cleaned) {
-    if (!t) continue;
+    if (!t || /(?:canvas_gb|moodle_gb|d2l_gb|recipe_)/.test(t.id || '')) continue;
     const m = (t.id || '').match(/^gbcol_.*(_\d+_\d+)$/);
     if (m) {
       const course = resolveCourseInfo(t).courseName.toLowerCase();

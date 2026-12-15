@@ -160,7 +160,7 @@ export function hasValidAcademicCourseCode(code?: string): boolean {
   const clean = code.trim();
   if (!clean || clean.toUpperCase() === 'UOS') return false;
   if (isBlackboardSystemNoise(clean)) return false;
-  return /^(?:\d{4}\s*\d{3}(?:\s+\d{1,3}[A-Z]?)?|\d{6,9}|[A-Z]{2,6}\s*[-_]?\s*\d{3,5}[A-Z]?)$/i.test(clean);
+  return /^(?:\d{4}\s*\d{3}(?:\s+\d{1,3}[A-Z]?)?|\d{6,9}|[A-Z]{2,6}\s*[-_]?\s*\d{3,5}[A-Z]?(?:[-_][A-Z0-9]{2,6})*|\d[A-Z]{2,5}\s*[-_]?\s*\d{3,5}[A-Z]?(?:[-_][A-Z0-9]{2,6})*)$/i.test(clean);
 }
 
 export function parseCourseDetails(rawText: string): CourseInfo {
@@ -170,10 +170,10 @@ export function parseCourseDetails(rawText: string): CourseInfo {
 
   // Remove common Blackboard UI noise and direct stream due-date metadata
   let clean = rawText
-    .replace(/blackboard\s*(?:learn|ultra)?/gi, '')
-    .replace(/announcements?/gi, '')
-    .replace(/courses?/gi, '')
-    .replace(/stream/gi, '')
+    .replace(/\bblackboard\s*(?:learn|ultra)?\b/gi, '')
+    .replace(/\bannouncements?\b/gi, '')
+    .replace(/(?:[-–|]\s*)?\b(?:my\s+)?courses?\s*$/gi, '')
+    .replace(/\b(?:course\s+)?stream\b/gi, '')
     .replace(/university of sharjah/gi, '')
     .replace(/^(?:Due\s*(?:in|date)?|تسليم|تاريخ\s*الاستحقاق)[:\s-]*/gi, '')
     .replace(/(?:Report)?Due\s*date:.*$/gi, '') // Strip trailing stream card metadata
@@ -183,38 +183,38 @@ export function parseCourseDetails(rawText: string): CourseInfo {
 
   const originalText = clean;
 
-  // Match Blackboard external course prefix:
-  // e.g. "1430116_10708_FALL2026-2027 Physics 1 Lab..." or "CS101_01_FALL2026 Introduction..."
+  // Match Blackboard/Canvas/UK external course prefix:
+  // e.g. "1430116_10708_FALL2026-2027 Physics 1 Lab", "4COM1042-0901-2026 Programming"
   let code = 'UOS';
-  const bbPrefix = clean.match(/^(\d{7}|[A-Za-z]{2,4}\s*\d{3,4})(?:[_\-]+[A-Za-z0-9_\-]+|\s+(?=[A-Za-z0-9_\-]*\d)[A-Za-z0-9_\-]+)+\s+/i);
+  const bbPrefix = clean.match(/^(\d[A-Za-z]{2,5}\d{3,4}[A-Za-z]?|\d{7}|[A-Za-z]{2,4}\s*\d{3,4})(?:[_\-]+[A-Za-z0-9_\-]+|\s+(?=[A-Za-z0-9_\-]*\d)[A-Za-z0-9_\-]+)+\s+/i);
   if (bbPrefix) {
     code = bbPrefix[1].replace(/\s+/g, '').toUpperCase();
     clean = clean.slice(bbPrefix[0].length).trim();
   }
 
-  // Remove semester/term tags like "(Spring 2026)", "Fall 2025", "- Fall 2025/2026", "FALL2026-2027"
+  // Remove semester/term tags like "(Spring 2026)", "Fall 2025", "-0901-2026", "FALL2026-2027"
   clean = clean
     .replace(/\((?:Spring|Fall|Summer|Winter|Term|Semester)[^)]*\)/gi, '')
     .replace(/(?:[-–|]\s*)?(?:Spring|Fall|Summer|Winter|Term|Semester)\s*\d{2,4}(?:[-/]\d{2,4})?\b/gi, '')
     .replace(/\b(?:FALL|SPRING|SUMMER|WINTER)\d{2,4}(?:[-/]\d{2,4})?\b/gi, '')
+    .replace(/(?:[-_]\d{4}){1,2}\b/g, '')
     .trim();
 
-  // Match Course Code if not already set: 7-digit UOS code (e.g. 0401201 or 0202 112) or Letter+Digits (e.g. CS101, MATH201)
+  // Match Course Code if not already set: UK module code (4COM1042), 7-digit UOS (0401201), or CS101
   if (code === 'UOS') {
-    const codeMatch = clean.match(/(?:^|[^0-9A-Za-z])([0-9]{4}\s*[0-9]{3}|[0-9]{7}|[A-Z]{2,4}\s*[0-9]{3,4})(?:[^0-9A-Za-z]|$)/i);
+    const codeMatch = clean.match(/(?:^|[^0-9A-Za-z])(\d[A-Z]{2,5}\s*[-_]?\s*[0-9]{3,4}[A-Z]?|[0-9]{4}\s*[0-9]{3}|[0-9]{7}|[A-Z]{2,4}\s*[0-9]{3,4})(?:[^0-9A-Za-z]|$)/i);
     if (codeMatch) {
-      code = codeMatch[1].replace(/\s+/g, '').toUpperCase();
+      code = codeMatch[1].replace(/[\s_-]+/g, '').toUpperCase();
     }
   }
 
-  // If string contains multiple segments like "Calculus I for Engineering - 02 - حسبان 1 للمهندسين"
-  // or "0401201 - Computer Programming"
-  const parts = clean.split(/\s*[-–|]\s*/).map(p => p.trim()).filter(Boolean);
+  // Split only on spaced separators or wide dashes/pipes so hyphenated words ("Object-Oriented") stay intact
+  const parts = clean.split(/\s+[-–|]\s+|\s*[–|]\s*/).map(p => p.trim()).filter(Boolean);
   let name = '';
 
   for (const part of parts) {
     // Check if this part is just a section number (e.g. "02", "13A", "ALL", "1") or just the code
-    const cleanPart = part.replace(/\s+/g, '');
+    const cleanPart = part.replace(/[\s_-]+/g, '');
     const isSectionOrCode = /^(?:\d{1,7}[A-Z]?|ALL|SEC\b.*)$/i.test(cleanPart) || cleanPart.toUpperCase() === code;
     if (!isSectionOrCode && part.length >= 3) {
       name = part;
@@ -229,8 +229,9 @@ export function parseCourseDetails(rawText: string): CourseInfo {
 
   // Thorough cleaning of the selected name
   const spacedCodePattern = code.length === 7 ? `${code.slice(0, 4)}\\s*${code.slice(4)}` : code;
+  const escapedCodePattern = spacedCodePattern.replace(/[-_]/g, '[\\s_-]*');
   name = name
-    .replace(new RegExp(`(?:\\b${code}\\b|\\b${spacedCodePattern}\\b)`, 'i'), '')
+    .replace(new RegExp(`(?:^|[^A-Za-z0-9])(?:${code}|${escapedCodePattern})(?:[\\s_-]*\\d{2,4})*(?=$|[^A-Za-z0-9])`, 'i'), ' ')
     .replace(/^[-_.]?\d{1,3}[A-Z]?\s+/g, '') // leading section numbers like "01 " or "-01 "
     .replace(/[-_.]\d{1,3}[A-Z]?\b/g, '')
     .replace(/[\[\]]/g, ' ')

@@ -169,8 +169,10 @@ export function buildMarksSummary(tasks: DeadlineTask[], syllabi: MarksSyllabus[
     const isBonus = Boolean(t.isBonus);
     const hasScorePair = typeof t.score === 'number' && !isNaN(t.score) && !!t.maxScore && t.maxScore > 0;
     const isGradebookTask = Boolean(
-      (t.id && (t.id.startsWith('gbcol_') || t.id.startsWith('gb_'))) ||
+      (t.id && (t.id.startsWith('gbcol_') || t.id.startsWith('gb_') || /^(?:canvas_|moodle_|d2l_|recipe_)/.test(t.id))) ||
+      (t.gradeSourceId && /^(?:gb:|col_|canvas_gb_|moodle_gb_|d2l_gb_|recipe_)/.test(t.gradeSourceId)) ||
       t.sourceSnippet === 'gradebook' ||
+      /^(?:Canvas|Moodle|Brightspace)/i.test(t.sourceSnippet || '') ||
       (t.extractedBy as string) === 'gradebook'
     );
     const hasRawGradebookScore = !isBonus && t.submissionStatus === 'graded' && typeof t.score === 'number' && !isNaN(t.score) && isGradebookTask;
@@ -195,8 +197,10 @@ export function buildMarksSummary(tasks: DeadlineTask[], syllabi: MarksSyllabus[
     const bonusEarned = isBonus ? bonusEarnedAmount(t, course.totalWeight, targetComp?.totalWeight) : 0;
     const weight = isBonus ? (bonusBase > 0 ? bonusBase : undefined) : (Number(t.weight) > 0 ? Number(t.weight) : undefined);
     const isGradebook = Boolean(
-      (t.id && (t.id.startsWith('gbcol_') || t.id.startsWith('gb_'))) ||
+      (t.id && (t.id.startsWith('gbcol_') || t.id.startsWith('gb_') || /^(?:canvas_|moodle_|d2l_|recipe_)/.test(t.id))) ||
+      (t.gradeSourceId && /^(?:gb:|col_|canvas_gb_|moodle_gb_|d2l_gb_|recipe_)/.test(t.gradeSourceId)) ||
       t.sourceSnippet === 'gradebook' ||
+      /^(?:Canvas|Moodle|Brightspace)/i.test(t.sourceSnippet || '') ||
       (t.extractedBy as string) === 'gradebook'
     );
     const isIgnored = Boolean(t.ignoreMark);

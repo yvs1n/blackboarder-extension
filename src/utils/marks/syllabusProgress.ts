@@ -74,10 +74,10 @@ export function syllabusProgressHtml(
     const aria = isAr
       ? `${c.completedWeight}% مكتمل، ${c.pendingWeight}% متبقي، ${c.upcomingWeight}% غير معلن`
       : `${c.completedWeight}% done, ${c.pendingWeight}% pending, ${c.upcomingWeight}% not announced yet`;
-    return `<div class="marks-course">
-      <div class="marks-course-head"><span class="marks-dot" style="background:${esc(colorFor(c.courseName))}"></span><span class="marks-course-name">${esc(c.courseName)}</span><span class="marks-course-total">${doneLabel}</span></div>
+    return `<div class="marks-course syl-course-card">
+      <div class="marks-course-head"><span class="marks-dot" style="background:${esc(colorFor(c.courseName))}"></span><span class="marks-course-name">${esc(c.courseName)}</span><span class="marks-course-total syl-done-pill">${doneLabel}</span></div>
       <div class="syl-bar" role="img" aria-label="${aria}"><span class="syl-done" style="width:${c.percentDone}%"></span><span class="syl-pending" style="width:${Math.min(100 - c.percentDone, pendingPct)}%"></span></div>
-      <div class="syl-legend"><span>${isAr ? 'مكتمل' : 'Done'} ${c.completedWeight}%</span><span>${isAr ? 'قيد الانتظار' : 'Pending'} ${c.pendingWeight}%</span><span>${isAr ? 'غير معلن' : 'Not announced'} ${c.upcomingWeight}%</span></div>
+      <div class="syl-legend"><span class="syl-legend-item"><i class="syl-swatch is-done" aria-hidden="true"></i>${isAr ? 'مكتمل' : 'Done'} ${c.completedWeight}%</span><span class="syl-legend-item"><i class="syl-swatch is-pending" aria-hidden="true"></i>${isAr ? 'متبقي' : 'Pending'} ${c.pendingWeight}%</span><span class="syl-legend-item"><i class="syl-swatch is-unannounced" aria-hidden="true"></i>${isAr ? 'غير معلن' : 'Not announced'} ${c.upcomingWeight}%</span></div>
     </div>`;
   }).join('');
 }

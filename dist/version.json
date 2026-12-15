@@ -1,21 +1,21 @@
 {
-  "version": "2.1.0",
-  "build": "74dad64bc51a",
-  "commit": "043619e469a7be7ea18e756ef3c485dd1f8cd608",
-  "shortCommit": "043619e",
-  "timestamp": "2026-12-15T15:34:19.107Z",
-  "message": "Merge branch 'main' of https://github.com/yvs1n/courseboarder",
+  "version": "2.1.1",
+  "build": "922bc8567643",
+  "commit": "d7ea6234d17c98153a56f0acac7fcb4c6d9b8bd5",
+  "shortCommit": "d7ea623",
+  "timestamp": "2026-12-15T21:02:32.086Z",
+  "message": "Merge remote-tracking branch 'origin/main'",
   "changelog": [
-    "14 Global Grading Scales & Auto LMS Scheme Detection: Automatically reads letter cutoffs from Canvas, Blackboard, Brightspace, and Moodle when exposed by your portal, adds 14 global grading scale archetypes (US 4.0, Canada, Saudi 5.0, UK Honours, Europe ECTS, German/GUC, Australia 7.0/4.0, 0-100%, and UAE presets), and adds Paste Scale so you can paste any syllabus table in seconds.",
-    "Type-to-Search University Onboarding & Scan Check: Type your university name during setup to get an instant grading scale and LMS recommendation, then confirm HTTP scan results on your first calibration (or jump straight to page-DOM Tab Scan or the Portal Learner Wizard if anything looks off).",
-    "New Courseboarder Square Logo & Unified Payment Alerts: Updated extension, web, and store branding to the new Courseboarder square calendar icon, and standardized Tuition & Fees badges to a clean white default with a custom color picker in the Payments view.",
-    "Privacy-Safe Report Issue Modal: Report broken screens directly from Settings with a locally rendered, PII-redacted screen preview (never capturing background tabs or passwords) and non-PII diagnostics."
+    "Canvas, Moodle & Universal LMS Date and Grade Fixes: Fixed timezone-aware deadline normalization, UK/international course code detection (4COM1042, etc.), Canvas dashboard card titles, and full REST/DOM gradebook extraction so courses show proper titles, accurate due dates, and all released marks automatically.",
+    "Universal Syllabus & Timetable Confirmation: Expanded automatic syllabus, weight, and meeting-time discovery across Canvas, Moodle, Brightspace, and Blackboard during onboarding calibration so every course structure can be verified in one place.",
+    "UI, GPA & Modal Unification Polish: Reorganized My Courses into a clean 3x2 toolbar grid with segmented mark-breakdown bars, clarified the Current Standing vs. Academic Goal hierarchy with aligned preset rows, standardized responsive modal and drawer dimensions across the extension and phone companion, and eliminated mobile wrapping/clipping edge cases.",
+    "Synced Icons & Architecture Diagrams: Synced Companion PWA and store PNG icons cleanly from the square Courseboarder logo, added a standalone popup favicon, and added Floorplan system architecture diagrams to the documentation."
   ],
   "repo": "yvs1n/courseboarder-extension",
   "branch": "main",
   "files": [
-    "assets/popup-Bt0k0qjZ.js",
-    "assets/popup-IYuPOuCK.css",
+    "assets/popup-C1EdHNOD.css",
+    "assets/popup-Dn51mEVk.js",
     "background.js",
     "blackboard-dark.css",
     "blackboard-dark.js",

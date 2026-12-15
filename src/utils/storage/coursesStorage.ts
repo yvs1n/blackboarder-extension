@@ -1,6 +1,7 @@
 import { DeadlineTask, UserCourseConfig } from '../../types';
 import { filterCleanUserCourses } from '../../core/courseFilter';
-import { hasValidAcademicCourseCode, isBlackboardSystemNoise } from '../../core/courseHelper';
+import { hasValidAcademicCourseCode, isBlackboardSystemNoise, resolveCourseInfo } from '../../core/courseHelper';
+import { looksLikeCourseIdOrCodeOnly } from '../../adapters/adapterUtils';
 import { resolveTaskRoom, resolveTaskTimeWithSchedule } from '../../core/courseSchedule';
 import { resolveTaskWeight } from '../../core/syllabusWeights';
 import { evaluateTaskList } from '../../rulebook';
@@ -176,11 +177,14 @@ export async function autoRegisterDiscoveredCourses(
     const normTargetCode = rawCode.replace(/[\s_-]+/g, '').toLowerCase();
     const tName = rawName.toLowerCase();
 
-    const exists = updatedCourses.some(c => {
+    const existingCourse = updatedCourses.find(c => {
       const cCodeNorm = (c.courseCode || '').replace(/[\s_-]+/g, '').toLowerCase();
       const cName = (c.courseName || '').trim().toLowerCase();
 
-      if (cCodeNorm && normTargetCode && cCodeNorm === normTargetCode) return true;
+      if (cCodeNorm && normTargetCode && (
+        cCodeNorm === normTargetCode ||
+        (cCodeNorm.length >= 6 && normTargetCode.length >= 6 && (cCodeNorm.startsWith(normTargetCode) || normTargetCode.startsWith(cCodeNorm)))
+      )) return true;
       if (cName && tName && (cName === tName || tName.includes(cName) || cName.includes(tName))) return true;
       if (Array.isArray(c.aliases)) {
         return c.aliases.some(a => {
@@ -195,7 +199,18 @@ export async function autoRegisterDiscoveredCourses(
       return false;
     });
 
-    if (!exists) {
+    if (existingCourse) {
+      const curName = (existingCourse.courseName || '').trim();
+      const curCode = (existingCourse.courseCode || '').trim();
+      const curIsPlaceholder = looksLikeCourseIdOrCodeOnly(curName) || (curCode && curName.toLowerCase() === curCode.toLowerCase());
+      if (rawName && !looksLikeCourseIdOrCodeOnly(rawName) && curIsPlaceholder && rawName !== curName) {
+        const prevAliases = Array.isArray(existingCourse.aliases) ? existingCourse.aliases : [];
+        const extraAliases = [curName, curCode, rawCode].filter(Boolean);
+        existingCourse.courseName = rawName;
+        existingCourse.aliases = Array.from(new Set([...prevAliases, ...extraAliases, rawName]));
+        addedCount++;
+      }
+    } else {
       const usedColors = new Set(updatedCourses.map(c => c.colorHex?.toLowerCase()));
       const availableColors = palette.filter(hex => !usedColors.has(hex.toLowerCase()));
       const blackboardColor = (item as { colorHex?: string }).colorHex;
@@ -234,9 +249,22 @@ export async function recalculateTasksWithActiveCourses(): Promise<DeadlineTask[
   const updatedTasks = tasks.map(task => {
     if (task.userEdited || task.extractedBy === 'manual') return task;
 
-    const resolvedWeight = resolveTaskWeight(task);
-    let newWeight = task.weight;
-    let newWeightDisplay = task.weightDisplay;
+    let repairedCourseName = task.courseName;
+    let repairedCourseCode = task.courseCode;
+    if (looksLikeCourseIdOrCodeOnly(task.courseName)) {
+      const resolved = resolveCourseInfo(task);
+      if (resolved.courseName && !looksLikeCourseIdOrCodeOnly(resolved.courseName) && resolved.courseName !== 'General Course') {
+        repairedCourseName = resolved.courseName;
+        if (resolved.courseCode && resolved.courseCode !== 'UOS') repairedCourseCode = resolved.courseCode;
+      }
+    }
+    const baseTask = repairedCourseName !== task.courseName || repairedCourseCode !== task.courseCode
+      ? { ...task, courseName: repairedCourseName, courseCode: repairedCourseCode }
+      : task;
+
+    const resolvedWeight = resolveTaskWeight(baseTask);
+    let newWeight = baseTask.weight;
+    let newWeightDisplay = baseTask.weightDisplay;
 
     if (resolvedWeight.weight !== undefined) {
       newWeight = resolvedWeight.weight;
@@ -274,6 +302,8 @@ export async function recalculateTasksWithActiveCourses(): Promise<DeadlineTask[
     }
 
     if (
+      repairedCourseName !== task.courseName ||
+      repairedCourseCode !== task.courseCode ||
       newWeight !== task.weight ||
       newWeightDisplay !== task.weightDisplay ||
       newRoom !== task.room ||
@@ -282,7 +312,7 @@ export async function recalculateTasksWithActiveCourses(): Promise<DeadlineTask[
     ) {
       changed = true;
       return {
-        ...task,
+        ...baseTask,
         weight: newWeight,
         weightDisplay: newWeightDisplay,
         room: newRoom,

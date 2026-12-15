@@ -206,6 +206,7 @@ export function buildGpaSummary(tasks: DeadlineTask[], syllabi: GpaSyllabus[], s
 
     let bonusWeight = 0;
     const componentBonus = new Map<GpaComponent, number>();
+    const ungroupedPointItems: Array<{ score: number; maxScore: number }> = [];
     for (const t of uniqueMine) {
       if (grouped.consumedIds.has(t.id) || (t.gradeSourceId && grouped.consumedIds.has(t.gradeSourceId))) {
         continue;
@@ -234,6 +235,8 @@ export function buildGpaSummary(tasks: DeadlineTask[], syllabi: GpaSyllabus[], s
         // Not in the syllabus, but the item says what it is worth
         gradedWeight += Number(t.weight);
         earnedWeight += (item.percent / 100) * Number(t.weight);
+      } else if (typeof t.score === 'number' && typeof t.maxScore === 'number' && t.maxScore > 0) {
+        ungroupedPointItems.push({ score: t.score, maxScore: t.maxScore });
       }
     }
 
@@ -283,7 +286,17 @@ export function buildGpaSummary(tasks: DeadlineTask[], syllabi: GpaSyllabus[], s
       });
     }
 
-    gradedWeight = Math.min(gradedWeight, totalWeight);
+    // Points-based LMS fallback (Canvas / Moodle / Brightspace) before weighted syllabus rules are configured
+    if (gradedWeight === 0 && components.length === 0 && ungroupedPointItems.length > 0) {
+      const sumScore = ungroupedPointItems.reduce((s, p) => s + p.score, 0);
+      const sumMax = ungroupedPointItems.reduce((s, p) => s + p.maxScore, 0);
+      if (sumMax > 0) {
+        gradedWeight = Math.min(sumMax, totalWeight);
+        earnedWeight += (sumScore / sumMax) * gradedWeight;
+      }
+    } else {
+      gradedWeight = Math.min(gradedWeight, totalWeight);
+    }
     const course: CourseGrade = {
       courseName: syl.courseName,
       creditHours,

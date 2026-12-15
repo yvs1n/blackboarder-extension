@@ -2,6 +2,7 @@ import type { Announcement, DeadlineTask, TaskSubmissionUpdate, TaskType } from 
 import type { CourseMeta, ScanSourceOutcomes } from '../scan/blackboardApi';
 import type { GradebookReportRow } from '../utils/marks/gradebook';
 import { parseCourseDetails } from '../core/courseHelper';
+import { normalizePortalDate } from './adapterUtils';
 import type { AdapterFetch, AdapterHttpContext, AdapterScanSnapshot, SiteRecipe } from './types';
 
 function normalizeLearnedCourseCode(raw: string): string {
@@ -72,23 +73,8 @@ export function interpolateCoursePath(pathTemplate: string, courseId: string): s
   return replaced.startsWith('/') ? replaced : `/${replaced}`;
 }
 
-export function normalizeLearnedDate(raw: unknown): string {
-  if (raw === null || raw === undefined || raw === '') return '';
-  if (typeof raw === 'number' && Number.isFinite(raw)) {
-    const ms = raw > 0 && raw < 1e11 ? raw * 1000 : raw;
-    const d = new Date(ms);
-    return isNaN(d.getTime()) ? '' : d.toISOString();
-  }
-  const s = String(raw).trim();
-  if (!s) return '';
-  if (/^\d{10,13}$/.test(s)) {
-    const num = Number(s);
-    const ms = s.length === 10 ? num * 1000 : num;
-    const d = new Date(ms);
-    return isNaN(d.getTime()) ? '' : d.toISOString();
-  }
-  const d = new Date(s);
-  return isNaN(d.getTime()) ? '' : d.toISOString();
+export function normalizeLearnedDate(raw: unknown, opts?: { timeZone?: string; defaultEndOfDay?: boolean }): string {
+  return normalizePortalDate(raw, opts);
 }
 
 export function inferRecipeTaskType(title: string): TaskType {

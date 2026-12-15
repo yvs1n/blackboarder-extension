@@ -2,6 +2,7 @@ import { resolveBlackboardLaunchUrl } from '../../utils/extension/blackboardSite
 import { describeSessionBanner, SESSION_STATUS_KEY, type SessionStatus } from '../../utils/extension/sessionStatus';
 import { getSettings } from '../../utils/storage/index';
 import { getCachedProfile } from '../universitySettings';
+import { maybeRunFirstScanCalibration } from './calibrationModal';
 import { closeModalEl, openModalEl, registerOverlayCloseHandler } from './overlayController';
 import { popupActions } from './state';
 
@@ -18,7 +19,7 @@ export async function openConfiguredBlackboard(): Promise<void> {
   if (details) details.open = true;
   const input = document.getElementById('setting-blackboard-url') as HTMLInputElement | null;
   requestAnimationFrame(() => input?.focus());
-  popupActions.showToast('Enter your Blackboard web address to connect.');
+  popupActions.showToast('Enter your LMS portal web address to connect.');
 }
 
 export async function initWalkthroughModal() {
@@ -83,6 +84,7 @@ export async function initWalkthroughModal() {
     closeModalEl('modal-walkthrough', modal);
     if (markSeen) {
       try { localStorage.setItem('bbs_walkthrough_seen', 'true'); } catch {}
+      void maybeRunFirstScanCalibration(true);
     }
   }
 

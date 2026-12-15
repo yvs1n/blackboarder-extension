@@ -212,6 +212,10 @@ export function setupSettingsEvents() {
   settingUseAi?.addEventListener('change', async () => {
     const enabled = settingUseAi.checked;
     await saveSettings({ useAiExtraction: enabled });
+    if (enabled) {
+      // Allow the next scan to re-evaluate announcements with AI
+      saveLastScanCheckpoint({ lastScannedAt: new Date(0).toISOString(), processedAnnouncementIds: [], processedDirectTaskIds: [] }).catch(() => {});
+    }
     if (enabled && !settingApiKey?.value.trim()) {
       popupActions.showToast('AI Deep Extraction on - add your API key above to use it');
     } else {
@@ -219,9 +223,17 @@ export function setupSettingsEvents() {
     }
   });
   settingApiKey?.addEventListener('change', async () => {
+    const key = settingApiKey.value.trim();
     const ui = aiProviderUiText(selectedAiProvider(), popupState.currentLanguage === 'ar');
-    await saveSettings({ [ui.keyField]: settingApiKey.value.trim() });
-    popupActions.showToast('API key saved');
+    if (key) {
+      await saveSettings({ [ui.keyField]: key, useAiExtraction: true });
+      if (settingUseAi) settingUseAi.checked = true;
+      saveLastScanCheckpoint({ lastScannedAt: new Date(0).toISOString(), processedAnnouncementIds: [], processedDirectTaskIds: [] }).catch(() => {});
+      popupActions.showToast('API key saved & AI extraction enabled');
+    } else {
+      await saveSettings({ [ui.keyField]: '' });
+      popupActions.showToast('API key cleared');
+    }
   });
   const settingAiProvider = document.getElementById('setting-ai-provider') as HTMLSelectElement | null;
   settingAiProvider?.addEventListener('change', async () => {
