@@ -12,7 +12,7 @@ import { startStudentProfileBadge } from './studentProfileBadge';
 import { extractStudentFromBlackboardPage } from './studentProfileExtractor';
 import { SESSION_STATUS_KEY } from '../utils/extension/sessionStatus';
 import { ScanGate, ScanRun } from './scanGate';
-import { detectUniversityFromHost } from '../utils/storage/profile';
+import { detectUniversityFromHost, saveDetectedGradeScale } from '../utils/storage/profile';
 import { isExamSchedulePage, scrapeExamScheduleFromDoc, mergeExamScheduleTasks, extractStudentFromExamDoc } from '../core/examSchedule';
 import { isFinancePortalPage, parseFinancePageFromDoc } from '../core/financePageParser';
 import { isTranscriptPage, parseTranscriptFromDoc } from '../core/transcriptParser';
@@ -310,7 +310,7 @@ async function runBlackboardScan(run: ScanRun) {
     if (run.interactive) {
       showExtensionReloadToast();
     } else {
-      console.info('[Blackboarder] Extension was reloaded; refresh this tab to reconnect.');
+      console.info('[Courseboarder] Extension was reloaded; refresh this tab to reconnect.');
     }
     lastTabScanResult = { ok: false, newCount: 0, message: 'Courseboarder was reloaded. Refresh the portal tab and try again.' };
     return;
@@ -411,6 +411,11 @@ async function runBlackboardScan(run: ScanRun) {
         }
       : domProfile;
     saveStudentProfileIfFound(combinedProfile);
+    if (snap.detectedGradeScale && snap.detectedGradeScale.length >= 3) {
+      const detectedLms = (String(adapter.id).startsWith('recipe:') ? 'custom' : adapter.id) as
+        'blackboard' | 'canvas' | 'moodle' | 'brightspace' | 'custom';
+      await saveDetectedGradeScale(snap.detectedGradeScale, window.location.hostname, detectedLms).catch(() => false);
+    }
 
     const tabAnnouncements = isBb
       ? mergeStreamAndCourseAnnouncements(domAnnouncements, snap.courseAnnouncements, scrapeOpenDrawerAnnouncement())
@@ -491,7 +496,7 @@ async function runBlackboardScan(run: ScanRun) {
   } catch (error: any) {
     if (error?.message?.includes('Extension context invalidated')) {
       teardownOrphanedContentScript();
-      console.info('[Blackboarder] Extension was reloaded; refresh this tab to reconnect.');
+      console.info('[Courseboarder] Extension was reloaded; refresh this tab to reconnect.');
       if (run.interactive) showExtensionReloadToast();
       lastTabScanResult = { ok: false, newCount: 0, message: 'Courseboarder was reloaded. Refresh the portal tab and try again.' };
       return;

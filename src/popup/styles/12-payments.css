@@ -388,7 +388,68 @@
 
 .task-card.is-payment-item,
 .day-summary-card.is-payment-item {
-  border-left-color: var(--accent) !important;
+  border-left-width: 4px;
+}
+
+.payments-color-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--surface-border);
+  flex-wrap: wrap;
+}
+
+.payments-color-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.payment-color-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.payment-color-swatch {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid rgb(0 0 0 / 0.28);
+  background: var(--swatch-hex, #ffffff);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .payment-color-swatch {
+  border-color: rgb(255 255 255 / 0.24);
+}
+
+.payment-color-swatch.is-active {
+  outline: 2px solid var(--text-main);
+  outline-offset: 1px;
+}
+
+.payment-color-picker-wrap {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--surface-border);
+  padding: 1px;
+  background: var(--surface-hover);
+  cursor: pointer;
+}
+
+.payment-color-input {
+  width: 22px;
+  height: 18px;
+  border: none;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
 }
 
 .payment-task-pill {

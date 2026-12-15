@@ -394,7 +394,7 @@ export async function extractDeadlinesHybridDetailed(
   }
 
   // Step 3: Generative AI fallback when built-in parser found nothing
-  console.log(`[Blackboarder] Triggering Generative AI parser for announcement: "${announcement.title}"`);
+  console.log(`[Courseboarder] Triggering Generative AI parser for announcement: "${announcement.title}"`);
   const aiTasks = await extractDeadlinesWithAi(
     announcement, aiEndpoint.apiKey, aiEndpoint.model, wordingHint(fullText), aiTransport
   );

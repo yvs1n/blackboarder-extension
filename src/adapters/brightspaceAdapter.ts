@@ -4,6 +4,7 @@ import type { GradebookReportRow } from '../utils/marks/gradebook';
 import { decideFallback } from '../scan/scanFallback';
 import { inferRecipeTaskType, normalizeLearnedDate, parseScoreAndMax } from './recipeRunner';
 import { buildCourseMeta, createDefaultSources, fetchAdapterJson, stripHtmlText } from './adapterUtils';
+import { detectBrightspaceGradeScale } from './gradeSchemeReader';
 import type { AdapterFetch, AdapterHttpContext, AdapterScanSnapshot, LmsAdapter } from './types';
 
 const BRIGHTSPACE_DOM_SELECTOR =
@@ -175,9 +176,12 @@ export const brightspaceAdapter: LmsAdapter = {
       sources.stream = { ok: true };
     }
 
-    // 2. Per-course Dropbox folders, Grades, and News announcements
+    // 2. Per-course Dropbox folders, Grades, News announcements, and Grading Scheme
     const courseEntries = Array.from(courses.entries()).slice(0, MAX_BRIGHTSPACE_COURSES);
-    await Promise.all(courseEntries.map(async ([cid, meta]) => {
+    const courseIdsList = Array.from(courses.keys());
+    const [detectedGradeScale] = await Promise.all([
+      detectBrightspaceGradeScale(ctx.fetchFn, activeLeVer, courseIdsList, ctx.signal).catch(() => null),
+      Promise.all(courseEntries.map(async ([cid, meta]) => {
       if (ctx.signal?.aborted) return;
       const encId = encodeURIComponent(cid);
 
@@ -282,7 +286,7 @@ export const brightspaceAdapter: LmsAdapter = {
         sources.announcements.failed++;
         sources.announcements.failedCourseIds.push(cid);
       }
-    }));
+    }))]);
 
     return {
       lmsId: 'brightspace',
@@ -291,8 +295,9 @@ export const brightspaceAdapter: LmsAdapter = {
       userProfile,
       sources,
       courses,
-      courseIds: Array.from(courses.keys()),
+      courseIds: courseIdsList,
       discoveredCourses,
+      ...(detectedGradeScale ? { detectedGradeScale } : {}),
       streamAnnouncements: [],
       courseAnnouncements,
       directTasks,

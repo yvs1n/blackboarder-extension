@@ -2,6 +2,7 @@ import { discoveredCoursesWithColors } from '../content/courseColorPainter';
 import { readBlackboardApi } from '../scan/blackboardApi';
 import { decideFallback } from '../scan/scanFallback';
 import { isLikelyBlackboardUrl } from '../utils/extension/blackboardSites';
+import { detectBlackboardGradeScale } from './gradeSchemeReader';
 import type { AdapterHttpContext, AdapterScanSnapshot, LmsAdapter } from './types';
 
 const BLACKBOARD_DOM_SELECTOR =
@@ -34,13 +35,17 @@ export const blackboardAdapter: LmsAdapter = {
     });
 
     let discoveredCourses: Array<{ courseName: string; courseCode?: string; color?: string }> = [];
+    let detectedGradeScale = null;
     if (api.sources.session === 'ok' && !ctx.signal?.aborted) {
       const getJson = async (path: string) => {
         const res = await ctx.fetchFn(path);
         if (!res.ok) throw new Error(`Blackboard ${res.status}`);
         return res.json();
       };
-      discoveredCourses = await discoveredCoursesWithColors(getJson).catch(() => []);
+      [discoveredCourses, detectedGradeScale] = await Promise.all([
+        discoveredCoursesWithColors(getJson).catch(() => []),
+        detectBlackboardGradeScale(ctx.fetchFn, api.courseIds, ctx.signal).catch(() => null)
+      ]);
     }
 
     return {
@@ -52,6 +57,7 @@ export const blackboardAdapter: LmsAdapter = {
       courses: api.courses,
       courseIds: api.courseIds,
       discoveredCourses,
+      ...(detectedGradeScale ? { detectedGradeScale } : {}),
       streamAnnouncements: api.stream.announcements,
       courseAnnouncements: api.courseAnnouncements,
       directTasks: api.stream.directTasks,

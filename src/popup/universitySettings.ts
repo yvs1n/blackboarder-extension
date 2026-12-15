@@ -4,7 +4,9 @@
  * Blackboard addresses that are not built in. The walkthrough has the same university picker.
  */
 import type { StudentProfile } from '../types';
-import { UNIVERSITY_PRESETS, GLOBAL_SCALE_PRESETS, getUniversity, normalizeGradeScale, GradeRow } from '../core/universities';
+import { getUniversity, normalizeGradeScale, scaleTargetPresets, universityPresetGroups, GradeRow } from '../core/universities';
+import { formatScaleSummary, recommendScaleForUniversityQuery, searchUniversities, type UniversitySuggestion } from '../core/universitySearch';
+import { parseGradeScaleText } from '../core/gradeScaleParser';
 import { profileUniversity, profileGradeScale, profileLowestPass } from '../core/studentProfile';
 import { isGenericPlaceholderName } from '../scan/blackboardApi';
 import { getProfile, saveProfile, PROFILE_KEY } from '../utils/storage/profile';
@@ -47,18 +49,9 @@ function fillLmsSelect(select: HTMLSelectElement | null, profile: StudentProfile
 function fillUniversitySelect(select: HTMLSelectElement | null, profile: StudentProfile | null) {
   if (!select) return;
   if (!select.options.length) {
-    const unisHtml = UNIVERSITY_PRESETS
-      .filter(u => u.id !== 'other')
-      .map(u => `<option value="${esc(u.id)}">${esc(u.name)} (${esc(u.shortName)})</option>`)
+    select.innerHTML = universityPresetGroups()
+      .map(g => `<optgroup label="${esc(g.label)}">${g.items.map(u => `<option value="${esc(u.id)}">${esc(u.name)} (${esc(u.shortName)})</option>`).join('')}</optgroup>`)
       .join('');
-    const scalesHtml = GLOBAL_SCALE_PRESETS
-      .map(u => `<option value="${esc(u.id)}">${esc(u.name)} (${esc(u.shortName)})</option>`)
-      .join('');
-    const other = getUniversity('other');
-    select.innerHTML =
-      `<optgroup label="Universities">${unisHtml}</optgroup>` +
-      `<optgroup label="Global Grading Scales">${scalesHtml}</optgroup>` +
-      `<option value="${esc(other.id)}">${esc(other.name)}</option>`;
   }
   select.value = profileUniversity(profile).id;
 }
@@ -69,10 +62,10 @@ function renderScaleEditor(profile: StudentProfile | null) {
   const scale = profileGradeScale(profile);
   box.innerHTML = scale.map((g, i) => `
     <div class="grade-scale-row" data-index="${i}">
-      <input type="text" class="form-input grade-scale-letter" value="${esc(g.letter)}" maxlength="4" aria-label="Letter">
+      <input type="text" class="form-input grade-scale-letter" value="${esc(g.letter)}" maxlength="6" aria-label="Letter">
       <input type="number" class="form-input grade-scale-min" value="${g.min}" min="0" max="100" step="0.5" aria-label="Lowest percentage for ${esc(g.letter)}" ${g.min === 0 ? 'disabled' : ''}>
       <span class="grade-scale-unit">%+</span>
-      <input type="number" class="form-input grade-scale-points" value="${g.points}" min="0" max="5" step="0.1" aria-label="Grade points for ${esc(g.letter)}">
+      <input type="number" class="form-input grade-scale-points" value="${g.points}" min="0" max="100" step="any" aria-label="Grade points for ${esc(g.letter)}">
       <span class="grade-scale-unit">pts</span>
       <button type="button" class="grade-scale-remove" aria-label="Remove ${esc(g.letter)}" ${g.min === 0 ? 'disabled' : ''}>✕</button>
     </div>`).join('');
@@ -80,20 +73,25 @@ function renderScaleEditor(profile: StudentProfile | null) {
   const isPg = profile?.studyLevel === 'postgraduate';
   const lowestPass = profileLowestPass(profile);
   const isAr = getSavedUiLanguage() === 'ar';
+  const isDetected = Boolean(profile?.gradeScale && profile.gradeScaleSource === 'detected');
   const summaryText = document.getElementById('grade-scale-summary-text');
   if (summaryText) {
     const top = scale[0];
-    summaryText.textContent = profile?.gradeScale
-      ? (isAr ? `سلم مخصص (${scale.length} تقديرات، ${top?.letter || 'A'} من ${top?.min ?? 90}%)` : `Custom scale (${scale.length} grades, ${top?.letter || 'A'} from ${top?.min ?? 90}%)`)
-      : (isAr ? `سلم ${uni.name}${isPg ? ' (دراسات عليا)' : ''} (${top?.letter || 'A'} من ${top?.min ?? 90}%)` : `${uni.name}${isPg ? ' (Postgraduate)' : ''} scale (${top?.letter || 'A'} from ${top?.min ?? 90}%)`);
+    summaryText.textContent = isDetected
+      ? (isAr ? `سلم مكتشف تلقائياً من المنصة (${scale.length} تقديرات، ${top?.letter || 'A'} من ${top?.min ?? 90}%)` : `Auto-detected LMS scale (${scale.length} grades, ${top?.letter || 'A'} from ${top?.min ?? 90}%)`)
+      : profile?.gradeScale
+        ? (isAr ? `سلم مخصص (${scale.length} تقديرات، ${top?.letter || 'A'} من ${top?.min ?? 90}%)` : `Custom scale (${scale.length} grades, ${top?.letter || 'A'} from ${top?.min ?? 90}%)`)
+        : (isAr ? `سلم ${uni.name}${isPg ? ' (دراسات عليا)' : ''} (${top?.letter || 'A'} من ${top?.min ?? 90}%)` : `${uni.name}${isPg ? ' (Postgraduate)' : ''} scale (${top?.letter || 'A'} from ${top?.min ?? 90}%)`);
   }
   const note = document.getElementById('grade-scale-note');
   if (note) {
-    note.textContent = profile?.gradeScale
-      ? (isAr ? 'سلمك المخصص. اضغط "استخدام سلم الجامعة" للعودة إلى السلم الرسمي.' : 'Your own scale. Use University Scale goes back to the published one.')
-      : uni.cutoffsFromSyllabus
-        ? (isAr ? `الحد الأدنى للنجاح: ${lowestPass}. يمكنك التعديل بما يوافق خطة المساق.` : `${uni.shortName === 'Other' ? 'This is a standard 4.0 scale.' : `${uni.shortName} grade bands:`} Lowest pass: ${lowestPass}. Edit to match your syllabus.`)
-        : (isAr ? `السلم الرسمي لـ ${uni.name}${isPg ? ' (دراسات عليا)' : ''}. الحد الأدنى للنجاح: ${lowestPass}.` : `${uni.name}${isPg ? ' Postgraduate' : ''}'s published scale. Lowest pass: ${lowestPass}.`);
+    note.textContent = isDetected
+      ? (isAr ? 'تم جلبه تلقائياً من نظام درجات المنصة. عدّل أي سطر أو الصق سلمك للتخصيص.' : 'Auto-detected from your LMS grading scheme. Edit any row or paste a scale to customize.')
+      : profile?.gradeScale
+        ? (isAr ? 'سلمك المخصص. اضغط "استخدام سلم الجامعة" للعودة إلى السلم الرسمي.' : 'Your own scale. Use University Scale goes back to the published one.')
+        : uni.cutoffsFromSyllabus
+          ? (isAr ? `الحد الأدنى للنجاح: ${lowestPass}. يمكنك التعديل بما يوافق خطة المساق.` : `${uni.shortName === 'Other' ? 'This is a standard 4.0 scale.' : `${uni.shortName} grade bands:`} Lowest pass: ${lowestPass}. Edit to match your syllabus.`)
+          : (isAr ? `السلم الرسمي لـ ${uni.name}${isPg ? ' (دراسات عليا)' : ''}. الحد الأدنى للنجاح: ${lowestPass}.` : `${uni.name}${isPg ? ' Postgraduate' : ''}'s published scale. Lowest pass: ${lowestPass}.`);
   }
 }
 
@@ -176,7 +174,14 @@ function refresh() {
   }
   renderScaleEditor(cached);
   const note = document.getElementById('university-detect-note');
+  const wtRec = document.getElementById('wt-scale-recommendation');
   const isAr = getSavedUiLanguage() === 'ar';
+  if (wtRec) {
+    const uni = profileUniversity(cached);
+    wtRec.innerHTML = isAr
+      ? `السلم الموصى به: <strong>${esc(formatScaleSummary(uni.id))}</strong>`
+      : `Recommended scale: <strong>${esc(formatScaleSummary(uni.id))}</strong>`;
+  }
   if (note) {
     note.textContent = cached?.source === 'detected'
       ? (isAr ? 'تم التعرف من عنوان بلاك بورد الخاص بك. يمكنك تغييره إذا لزم.' : 'Found from your Blackboard address. Change it if it is wrong.')
@@ -219,17 +224,26 @@ function renderAcademicBaseline(profile: StudentProfile | null) {
   const targetCreditsEl = document.getElementById('setting-target-credits') as HTMLInputElement | null;
   const targetTermGpaEl = document.getElementById('setting-target-term-gpa') as HTMLInputElement | null;
 
+  const presets = scaleTargetPresets(profileGradeScale(profile));
   if (priorCreditsEl && document.activeElement !== priorCreditsEl) {
     priorCreditsEl.value = profile?.priorCredits !== undefined ? String(profile.priorCredits) : '';
   }
-  if (priorGpaEl && document.activeElement !== priorGpaEl) {
-    priorGpaEl.value = profile?.priorGpa !== undefined ? String(profile.priorGpa) : '';
+  if (priorGpaEl) {
+    priorGpaEl.max = String(presets.topPoints);
+    if (document.activeElement !== priorGpaEl) {
+      priorGpaEl.value = profile?.priorGpa !== undefined ? String(profile.priorGpa) : '';
+    }
   }
   if (targetCreditsEl && document.activeElement !== targetCreditsEl) {
     targetCreditsEl.value = profile?.targetCredits !== undefined ? String(profile.targetCredits) : '';
   }
-  if (targetTermGpaEl && document.activeElement !== targetTermGpaEl) {
-    targetTermGpaEl.value = profile?.targetTermGpa !== undefined ? String(profile.targetTermGpa) : '';
+  if (targetTermGpaEl) {
+    targetTermGpaEl.min = String(presets.minFloor);
+    targetTermGpaEl.max = String(presets.topPoints);
+    targetTermGpaEl.step = String(presets.step);
+    if (document.activeElement !== targetTermGpaEl) {
+      targetTermGpaEl.value = profile?.targetTermGpa !== undefined ? String(profile.targetTermGpa) : '';
+    }
   }
 
   renderArchivedSemestersManager();
@@ -323,9 +337,11 @@ export async function initUniversitySettings(hooks: UniversitySettingsHooks): Pr
     document.getElementById(id)?.addEventListener('change', e => {
       // A new university starts from its own scale
       const universityId = getUniversity((e.target as HTMLSelectElement).value).id;
-      update(hooks, { universityId, lmsType: cached?.lmsType, gradeScale: undefined, source: 'picked' }).catch(() => {});
+      update(hooks, { universityId, lmsType: cached?.lmsType, gradeScale: undefined, gradeScaleSource: undefined, source: 'picked' }).catch(() => {});
     });
   }
+
+  initOnboardingUniversityAutocomplete(hooks);
 
   for (const id of ['setting-postgraduate', 'wt-postgraduate']) {
     document.getElementById(id)?.addEventListener('change', e => {
@@ -334,6 +350,7 @@ export async function initUniversitySettings(hooks: UniversitySettingsHooks): Pr
         universityId: profileUniversity(cached).id,
         studyLevel: checked ? 'postgraduate' : 'undergraduate',
         gradeScale: undefined,
+        gradeScaleSource: undefined,
         source: cached?.source || 'picked'
       }).catch(() => {});
     });
@@ -343,7 +360,7 @@ export async function initUniversitySettings(hooks: UniversitySettingsHooks): Pr
   editor?.addEventListener('change', () => {
     const scale = readScaleEditor();
     if (!scale) return;
-    update(hooks, { universityId: profileUniversity(cached).id, gradeScale: scale, source: cached?.source || 'picked' }).catch(() => {});
+    update(hooks, { universityId: profileUniversity(cached).id, gradeScale: scale, gradeScaleSource: 'custom', source: cached?.source || 'picked' }).catch(() => {});
   });
   editor?.addEventListener('click', e => {
     const btn = (e.target as HTMLElement).closest('.grade-scale-remove') as HTMLButtonElement | null;
@@ -359,10 +376,31 @@ export async function initUniversitySettings(hooks: UniversitySettingsHooks): Pr
       min: Math.max(1, (lowest?.min ?? 60) - 3),
       points: Math.max(0, Math.round(((lowest?.points ?? 1) - 0.3) * 10) / 10)
     };
-    update(hooks, { universityId: profileUniversity(cached).id, gradeScale: [...scale, row], source: cached?.source || 'picked' }).catch(() => {});
+    update(hooks, { universityId: profileUniversity(cached).id, gradeScale: [...scale, row], gradeScaleSource: 'custom', source: cached?.source || 'picked' }).catch(() => {});
+  });
+  const pasteBox = document.getElementById('grade-scale-paste-box');
+  const pasteInput = document.getElementById('grade-scale-paste-input') as HTMLTextAreaElement | null;
+  document.getElementById('btn-grade-scale-paste')?.addEventListener('click', () => {
+    if (!pasteBox) return;
+    pasteBox.style.display = pasteBox.style.display === 'none' ? 'block' : 'none';
+    if (pasteBox.style.display === 'block') pasteInput?.focus();
+  });
+  document.getElementById('btn-grade-scale-paste-cancel')?.addEventListener('click', () => {
+    if (pasteBox) pasteBox.style.display = 'none';
+  });
+  document.getElementById('btn-grade-scale-paste-apply')?.addEventListener('click', () => {
+    const parsed = parseGradeScaleText(pasteInput?.value || '');
+    if (!parsed) {
+      hooks.toast('Could not parse scale. Include at least 3 rows like "A 90-100 4.0" or "B+ 85 3.5".');
+      return;
+    }
+    if (pasteBox) pasteBox.style.display = 'none';
+    if (pasteInput) pasteInput.value = '';
+    update(hooks, { universityId: profileUniversity(cached).id, gradeScale: parsed, gradeScaleSource: 'custom', source: cached?.source || 'picked' }).catch(() => {});
+    hooks.toast(`Applied custom scale (${parsed.length} grade bands).`);
   });
   document.getElementById('btn-grade-scale-reset')?.addEventListener('click', () => {
-    update(hooks, { universityId: profileUniversity(cached).id, source: cached?.source || 'picked' }).catch(() => {});
+    update(hooks, { universityId: profileUniversity(cached).id, gradeScale: undefined, gradeScaleSource: undefined, source: cached?.source || 'picked' }).catch(() => {});
   });
 
   document.getElementById('btn-edit-student-name')?.addEventListener('click', () => {
@@ -464,5 +502,91 @@ export async function initUniversitySettings(hooks: UniversitySettingsHooks): Pr
       refresh();
       hooks.onProfileChanged(cached, false, before);
     }).catch(() => {});
+  });
+}
+
+function initOnboardingUniversityAutocomplete(hooks: UniversitySettingsHooks): void {
+  const input = document.getElementById('wt-university-search') as HTMLInputElement | null;
+  const listEl = document.getElementById('wt-university-suggestions');
+  const recEl = document.getElementById('wt-scale-recommendation');
+  if (!input || !listEl) return;
+
+  const applySuggestion = (sug: UniversitySuggestion, typedLabel?: string) => {
+    input.value = typedLabel || sug.name;
+    listEl.hidden = true;
+    listEl.innerHTML = '';
+    const isAr = getSavedUiLanguage() === 'ar';
+    if (recEl) {
+      recEl.innerHTML = sug.matchKind === 'region_inferred'
+        ? (isAr
+          ? `السلم المقترح لـ <strong>${esc(typedLabel || sug.name)}</strong>: <strong>${esc(sug.scaleLabel)}</strong>`
+          : `Suggested scale for <strong>${esc(typedLabel || sug.name)}</strong>: <strong>${esc(sug.scaleLabel)}</strong>`)
+        : (isAr
+          ? `السلم الموصى به لـ <strong>${esc(sug.shortName)}</strong>: <strong>${esc(sug.scaleLabel)}</strong>`
+          : `Recommended scale for <strong>${esc(sug.shortName)}</strong>: <strong>${esc(sug.scaleLabel)}</strong>`);
+    }
+    update(hooks, {
+      universityId: sug.presetId,
+      lmsType: sug.lms || cached?.lmsType || 'auto',
+      gradeScale: undefined,
+      gradeScaleSource: undefined,
+      source: 'picked',
+    }).catch(() => {});
+  };
+
+  const renderSuggestions = (query: string) => {
+    const matches = searchUniversities(query, 8);
+    if (!matches.length) {
+      const inferred = recommendScaleForUniversityQuery(query);
+      listEl.innerHTML = `<button type="button" class="wt-uni-suggestion-btn" data-use-inferred="1">
+        <span class="wt-uni-sug-title">Use "${esc(query.trim())}"</span>
+        <span class="wt-uni-sug-meta">Suggested scale: ${esc(inferred.scaleLabel)}</span>
+      </button>`;
+      listEl.hidden = false;
+      return;
+    }
+    listEl.innerHTML = matches.map((m, idx) => `
+      <button type="button" class="wt-uni-suggestion-btn" role="option" data-sug-idx="${idx}">
+        <span class="wt-uni-sug-title">${esc(m.name)} (${esc(m.shortName)})</span>
+        <span class="wt-uni-sug-meta">${esc(m.region)}${m.lms ? ` · ${esc(m.lms.toUpperCase())}` : ''} · ${esc(m.scaleLabel)}</span>
+      </button>
+    `).join('');
+    listEl.hidden = false;
+  };
+
+  input.addEventListener('focus', () => renderSuggestions(input.value));
+  input.addEventListener('input', () => renderSuggestions(input.value));
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      listEl.hidden = true;
+      return;
+    }
+    if (e.key === 'Enter' && input.value.trim()) {
+      e.preventDefault();
+      applySuggestion(recommendScaleForUniversityQuery(input.value), input.value.trim());
+    }
+  });
+
+  listEl.addEventListener('mousedown', (e) => {
+    // Prevent input blur before click finishes
+    e.preventDefault();
+  });
+  listEl.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.wt-uni-suggestion-btn');
+    if (!btn) return;
+    if (btn.dataset.useInferred === '1') {
+      applySuggestion(recommendScaleForUniversityQuery(input.value), input.value.trim());
+      return;
+    }
+    const idx = parseInt(btn.dataset.sugIdx || '0', 10);
+    const matches = searchUniversities(input.value, 8);
+    const chosen = matches[idx];
+    if (chosen) applySuggestion(chosen);
+  });
+
+  document.addEventListener('click', (e) => {
+    if (e.target !== input && !listEl.contains(e.target as Node)) {
+      listEl.hidden = true;
+    }
   });
 }

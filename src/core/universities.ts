@@ -14,6 +14,9 @@
  * - BUiD: student handbooks (70%+ Distinction/A = 4.0, 50%+ PG / 40%+ UG pass).
  */
 
+import { POPULAR_LMS_UNIVERSITIES, type PopularLmsUniversity, type UniversityLmsType } from './universityDirectory';
+export { POPULAR_LMS_UNIVERSITIES, type PopularLmsUniversity, type UniversityLmsType };
+
 export interface GradeRow {
   letter: string;
   /** Lowest course percentage that earns this letter */
@@ -26,18 +29,6 @@ export interface QuickLinkPreset {
   title: string;
   url: string;
   category: 'attendance' | 'study_plan' | 'marks' | 'portal' | 'other';
-}
-
-export type UniversityLmsType = 'blackboard' | 'canvas' | 'moodle' | 'brightspace';
-
-export interface PopularLmsUniversity {
-  id: string;
-  name: string;
-  shortName: string;
-  lms: UniversityLmsType;
-  region: string;
-  scaleId: string;
-  portalHint?: string;
 }
 
 export interface UniversityPreset {
@@ -213,6 +204,82 @@ const AUSTRALIA_SCALE: GradeRow[] = [
   { letter: 'F', min: 0, points: 0 }
 ];
 
+/** Flat letter scale without +/- (Georgia Tech, US flat 4.0). */
+const FLAT_4_SCALE: GradeRow[] = [
+  { letter: 'A', min: 90, points: 4.0 },
+  { letter: 'B', min: 80, points: 3.0 },
+  { letter: 'C', min: 70, points: 2.0 },
+  { letter: 'D', min: 60, points: 1.0 },
+  { letter: 'F', min: 0, points: 0 }
+];
+
+/** North American / Caribbean 4.3 extended scale (A+ = 4.3). */
+const SCALE_43: GradeRow[] = [
+  { letter: 'A+', min: 97, points: 4.3 },
+  { letter: 'A', min: 93, points: 4.0 },
+  { letter: 'A-', min: 90, points: 3.7 },
+  { letter: 'B+', min: 87, points: 3.3 },
+  { letter: 'B', min: 83, points: 3.0 },
+  { letter: 'B-', min: 80, points: 2.7 },
+  { letter: 'C+', min: 77, points: 2.3 },
+  { letter: 'C', min: 73, points: 2.0 },
+  { letter: 'C-', min: 70, points: 1.7 },
+  { letter: 'D+', min: 67, points: 1.3 },
+  { letter: 'D', min: 63, points: 1.0 },
+  { letter: 'D-', min: 60, points: 0.7 },
+  { letter: 'F', min: 0, points: 0 }
+];
+
+/** Unified Saudi Arabia Ministry of Education 5.0 scale (F = 1.0 in standard bylaws). */
+const SAUDI_5_SCALE: GradeRow[] = [
+  { letter: 'A+', min: 95, points: 5.0 },
+  { letter: 'A', min: 90, points: 4.75 },
+  { letter: 'B+', min: 85, points: 4.5 },
+  { letter: 'B', min: 80, points: 4.0 },
+  { letter: 'C+', min: 75, points: 3.5 },
+  { letter: 'C', min: 70, points: 3.0 },
+  { letter: 'D+', min: 65, points: 2.5 },
+  { letter: 'D', min: 60, points: 2.0 },
+  { letter: 'F', min: 0, points: 1.0 }
+];
+
+/** German / GUC percentage cutoffs (50% pass) mapped monotonically onto 4.0 equivalents. */
+const GERMAN_EQUIV_SCALE: GradeRow[] = [
+  { letter: 'A+', min: 94, points: 4.0 },
+  { letter: 'A', min: 90, points: 3.7 },
+  { letter: 'A-', min: 85, points: 3.3 },
+  { letter: 'B+', min: 80, points: 3.0 },
+  { letter: 'B', min: 75, points: 2.7 },
+  { letter: 'B-', min: 67, points: 2.3 },
+  { letter: 'C+', min: 60, points: 2.0 },
+  { letter: 'C', min: 55, points: 1.7 },
+  { letter: 'C-', min: 50, points: 1.0 },
+  { letter: 'F', min: 0, points: 0 }
+];
+
+/** Australian 7.0 GPA system (HD 85+ = 7.0, P 50+ = 4.0). */
+const AUSTRALIA_7_SCALE: GradeRow[] = [
+  { letter: 'HD', min: 85, points: 7.0 },
+  { letter: 'D', min: 75, points: 6.0 },
+  { letter: 'C', min: 65, points: 5.0 },
+  { letter: 'P', min: 50, points: 4.0 },
+  { letter: 'F', min: 0, points: 0 }
+];
+
+/** Percentage 0-100% grading system (average in percentage points). */
+const PERCENT_100_SCALE: GradeRow[] = [
+  { letter: 'A+', min: 95, points: 100 },
+  { letter: 'A', min: 90, points: 92 },
+  { letter: 'B+', min: 85, points: 87 },
+  { letter: 'B', min: 80, points: 82 },
+  { letter: 'C+', min: 75, points: 77 },
+  { letter: 'C', min: 70, points: 72 },
+  { letter: 'D+', min: 65, points: 67 },
+  { letter: 'D', min: 60, points: 62 },
+  { letter: 'P', min: 50, points: 55 },
+  { letter: 'F', min: 0, points: 0 }
+];
+
 export const GENERIC_UNIVERSITY_ID = 'other';
 
 export const UNIVERSITY_PRESETS: UniversityPreset[] = [
@@ -342,7 +409,7 @@ export const UNIVERSITY_PRESETS: UniversityPreset[] = [
 export const GLOBAL_SCALE_PRESETS: UniversityPreset[] = [
   {
     id: 'global-us-4',
-    name: 'United States / North America (4.0 Standard)',
+    name: 'US / North America 4.0 (+/-, A 93%)',
     shortName: 'US 4.0',
     domains: [],
     gradeScale: US_STANDARD_SCALE,
@@ -353,8 +420,65 @@ export const GLOBAL_SCALE_PRESETS: UniversityPreset[] = [
     timeZone: 'America/New_York'
   },
   {
+    id: 'global-us-plus-minus-90',
+    name: '4.0 Plus/Minus (A 90% · AUC, AUB, ZU)',
+    shortName: '4.0 +/- 90',
+    domains: [],
+    gradeScale: PLUS_MINUS_SCALE,
+    postgraduateScale: pgScaleFrom(PLUS_MINUS_SCALE),
+    cutoffsFromSyllabus: true,
+    lowestPass: 'D',
+    postgraduateLowestPass: 'C',
+    timeZone: 'Asia/Dubai'
+  },
+  {
+    id: 'global-half-step-4',
+    name: '4.0 Half-Step (A 90%, B+ 85% / 3.5 · UOS, QU)',
+    shortName: '4.0 Half',
+    domains: [],
+    gradeScale: HALF_STEP_SCALE,
+    postgraduateScale: pgScaleFrom(HALF_STEP_SCALE),
+    lowestPass: 'D',
+    postgraduateLowestPass: 'C',
+    timeZone: 'Asia/Dubai'
+  },
+  {
+    id: 'global-high-bar-4',
+    name: '4.0 High-Bar (A 95% · AURAK, KFUPM Eq.)',
+    shortName: '4.0 High',
+    domains: [],
+    gradeScale: AURAK_SCALE,
+    postgraduateScale: pgScaleFrom(AURAK_SCALE),
+    lowestPass: 'D',
+    postgraduateLowestPass: 'C',
+    timeZone: 'Asia/Dubai'
+  },
+  {
+    id: 'global-flat-4',
+    name: '4.0 Flat Letters (A 90 / B 80 / C 70 / D 60)',
+    shortName: 'Flat 4.0',
+    domains: [],
+    gradeScale: FLAT_4_SCALE,
+    postgraduateScale: pgScaleFrom(FLAT_4_SCALE),
+    lowestPass: 'D',
+    postgraduateLowestPass: 'C',
+    timeZone: 'America/New_York'
+  },
+  {
+    id: 'global-43',
+    name: '4.3 Extended Scale (A+ 97 -> 4.3)',
+    shortName: '4.3 Scale',
+    domains: [],
+    gradeScale: SCALE_43,
+    postgraduateScale: pgScaleFrom(SCALE_43),
+    cutoffsFromSyllabus: true,
+    lowestPass: 'D-',
+    postgraduateLowestPass: 'C',
+    timeZone: 'America/Toronto'
+  },
+  {
     id: 'global-canada-4',
-    name: 'Canada (Ontario / 4.0 Scale)',
+    name: 'Canada (Ontario / 4.0 Scale, 50% Pass)',
     shortName: 'CA 4.0',
     domains: [],
     gradeScale: CANADA_ONTARIO_SCALE,
@@ -365,9 +489,20 @@ export const GLOBAL_SCALE_PRESETS: UniversityPreset[] = [
     timeZone: 'America/Toronto'
   },
   {
+    id: 'global-saudi-5',
+    name: 'Saudi 5.0 Unified (A+ 95 -> 5.0 · KSU, KAU)',
+    shortName: 'KSA 5.0',
+    domains: [],
+    gradeScale: SAUDI_5_SCALE,
+    postgraduateScale: pgScaleFrom(SAUDI_5_SCALE, 75),
+    lowestPass: 'D',
+    postgraduateLowestPass: 'C+',
+    timeZone: 'Asia/Riyadh'
+  },
+  {
     id: 'global-uk-honours',
-    name: 'United Kingdom (Honours -> 4.0 Eq.)',
-    shortName: 'UK',
+    name: 'UK Honours 70/60/50/40 (UH-GAF, BUE, BUiD)',
+    shortName: 'UK 70+',
     domains: [],
     gradeScale: UK_HONOURS_SCALE,
     postgraduateScale: UK_POSTGRAD_SCALE,
@@ -389,9 +524,32 @@ export const GLOBAL_SCALE_PRESETS: UniversityPreset[] = [
     timeZone: 'Europe/Berlin'
   },
   {
+    id: 'global-german-eq',
+    name: 'German / GUC System (50% Pass -> 4.0 Eq.)',
+    shortName: 'DE / GUC',
+    domains: [],
+    gradeScale: GERMAN_EQUIV_SCALE,
+    postgraduateScale: pgScaleFrom(GERMAN_EQUIV_SCALE, 60),
+    cutoffsFromSyllabus: true,
+    lowestPass: 'C-',
+    postgraduateLowestPass: 'C+',
+    timeZone: 'Africa/Cairo'
+  },
+  {
+    id: 'global-australia-7',
+    name: 'Australia 7.0 GPA (HD 85 -> 7.0, P 50 -> 4.0)',
+    shortName: 'AU 7.0',
+    domains: [],
+    gradeScale: AUSTRALIA_7_SCALE,
+    postgraduateScale: AUSTRALIA_7_SCALE,
+    lowestPass: 'P',
+    postgraduateLowestPass: 'P',
+    timeZone: 'Australia/Sydney'
+  },
+  {
     id: 'global-australia-4',
     name: 'Australia (HD-P -> 4.0 Eq.)',
-    shortName: 'AU',
+    shortName: 'AU 4.0',
     domains: [],
     gradeScale: AUSTRALIA_SCALE,
     postgraduateScale: pgScaleFrom(AUSTRALIA_SCALE, 50),
@@ -399,6 +557,18 @@ export const GLOBAL_SCALE_PRESETS: UniversityPreset[] = [
     lowestPass: 'P',
     postgraduateLowestPass: 'P',
     timeZone: 'Australia/Sydney'
+  },
+  {
+    id: 'global-percent-100',
+    name: 'Percentage 0-100% System (50% Pass)',
+    shortName: '0-100%',
+    domains: [],
+    gradeScale: PERCENT_100_SCALE,
+    postgraduateScale: pgScaleFrom(PERCENT_100_SCALE, 60),
+    cutoffsFromSyllabus: true,
+    lowestPass: 'P',
+    postgraduateLowestPass: 'D',
+    timeZone: 'UTC'
   }
 ];
 
@@ -410,19 +580,82 @@ export const ALL_UNIVERSITY_AND_SCALE_PRESETS: UniversityPreset[] = [
 
 export const DEFAULT_UNIVERSITY_ID = 'uos';
 
-export function getUniversity(id?: string | null): UniversityPreset {
-  return ALL_UNIVERSITY_AND_SCALE_PRESETS.find(u => u.id === id)
+/** Converts a PopularLmsUniversity campus directory entry into a full UniversityPreset using its canonical scale archetype. */
+export function popularUniversityToPreset(p: PopularLmsUniversity): UniversityPreset {
+  const base = ALL_UNIVERSITY_AND_SCALE_PRESETS.find(u => u.id === p.scaleId)
     || UNIVERSITY_PRESETS.find(u => u.id === GENERIC_UNIVERSITY_ID)!;
+  return {
+    id: p.id,
+    name: p.name,
+    shortName: p.shortName,
+    lms: p.lms,
+    domains: p.portalHint ? [p.portalHint] : [],
+    gradeScale: base.gradeScale,
+    postgraduateScale: base.postgraduateScale,
+    cutoffsFromSyllabus: base.cutoffsFromSyllabus,
+    lowestPass: base.lowestPass,
+    postgraduateLowestPass: base.postgraduateLowestPass,
+    timeZone: base.timeZone
+  };
 }
 
-/** The university a Blackboard address belongs to, from its home domain; null when unknown. */
+export function getUniversity(id?: string | null): UniversityPreset {
+  const direct = ALL_UNIVERSITY_AND_SCALE_PRESETS.find(u => u.id === id);
+  if (direct) return direct;
+  const pop = id ? POPULAR_LMS_UNIVERSITIES.find(u => u.id === id) : undefined;
+  if (pop) return popularUniversityToPreset(pop);
+  return UNIVERSITY_PRESETS.find(u => u.id === GENERIC_UNIVERSITY_ID)!;
+}
+
+/** The university an LMS portal address belongs to, from its home domain; null when unknown. */
 export function findUniversityByHost(hostname: string): UniversityPreset | null {
   const host = (hostname || '').toLowerCase().replace(/\.$/, '');
   if (!host) return null;
   for (const u of UNIVERSITY_PRESETS) {
     if (u.domains.some(d => host === d || host.endsWith(`.${d}`))) return u;
   }
+  for (const p of POPULAR_LMS_UNIVERSITIES) {
+    if (p.portalHint && (host === p.portalHint || host.endsWith(`.${p.portalHint}`))) {
+      return popularUniversityToPreset(p);
+    }
+  }
   return null;
+}
+
+/** Returns UI target presets, bounds, and defaults scaled dynamically to top scale points (4.0, 4.3, 5.0, 7.0, 100%). */
+export function scaleTargetPresets(scale: ReadonlyArray<GradeRow>): {
+  topPoints: number;
+  minFloor: number;
+  step: number;
+  decimals: number;
+  chips: number[];
+  defaultTerm: number;
+  defaultCgpa: number;
+} {
+  const top = scale.length > 0 ? Math.max(...scale.map(g => g.points), 0) || 4 : 4;
+  if (top >= 50) {
+    return { topPoints: top, minFloor: 40, step: 1, decimals: 0, chips: [75, 85, 90, top], defaultTerm: Math.min(top, 88), defaultCgpa: Math.min(top, 85) };
+  }
+  if (top >= 6.5) {
+    return { topPoints: top, minFloor: 3.0, step: 0.05, decimals: 2, chips: [5.0, 5.5, 6.0, top], defaultTerm: Math.min(top, 6.0), defaultCgpa: Math.min(top, 5.75) };
+  }
+  if (top >= 4.8) {
+    return { topPoints: top, minFloor: 1.0, step: 0.01, decimals: 2, chips: [4.0, 4.3, 4.6, top], defaultTerm: Math.min(top, 4.6), defaultCgpa: Math.min(top, 4.4) };
+  }
+  if (top > 4.05) {
+    return { topPoints: top, minFloor: 1.0, step: 0.01, decimals: 2, chips: [3.6, 3.8, 4.0, top], defaultTerm: Math.min(top, 3.9), defaultCgpa: Math.min(top, 3.75) };
+  }
+  return { topPoints: top, minFloor: 1.0, step: 0.01, decimals: 2, chips: [3.5, 3.6, 3.8, top], defaultTerm: 3.75, defaultCgpa: 3.6 };
+}
+
+/** Categorized groups for university / grading scale dropdowns. */
+export function universityPresetGroups(): Array<{ label: string; items: UniversityPreset[] }> {
+  return [
+    { label: 'UAE Universities (Built-in)', items: UNIVERSITY_PRESETS.filter(u => u.id !== GENERIC_UNIVERSITY_ID) },
+    { label: 'Global & Regional Grading Scales', items: GLOBAL_SCALE_PRESETS },
+    { label: 'Popular LMS Campuses', items: POPULAR_LMS_UNIVERSITIES.map(popularUniversityToPreset) },
+    { label: 'Custom / Other', items: UNIVERSITY_PRESETS.filter(u => u.id === GENERIC_UNIVERSITY_ID) }
+  ];
 }
 
 /** A cleaned copy of a scale: valid rows only, highest cutoff first, always ending in a 0 row. */
@@ -430,11 +663,11 @@ export function normalizeGradeScale(rows: unknown): GradeRow[] | null {
   if (!Array.isArray(rows)) return null;
   const clean = rows
     .map(r => ({
-      letter: String((r as any)?.letter ?? '').trim().slice(0, 4),
+      letter: String((r as any)?.letter ?? '').trim().slice(0, 6),
       min: Number((r as any)?.min),
       points: Number((r as any)?.points)
     }))
-    .filter(r => r.letter && Number.isFinite(r.min) && r.min >= 0 && r.min <= 100 && Number.isFinite(r.points) && r.points >= 0 && r.points <= 5)
+    .filter(r => r.letter && Number.isFinite(r.min) && r.min >= 0 && r.min <= 100 && Number.isFinite(r.points) && r.points >= 0 && r.points <= 100)
     .sort((a, b) => b.min - a.min);
   if (!clean.length) return null;
   if (clean[clean.length - 1].min !== 0) clean.push({ letter: 'F', min: 0, points: 0 });
@@ -490,41 +723,6 @@ export function swapUniversityQuickLinks<T extends { id: string; url: string; ti
  * (used for LMS directories, campus coverage lists, and dependent LMS -> University filtering in Admin).
  * Every standard Blackboard, Canvas, Moodle, Brightspace, or custom university portal works even if unlisted.
  */
-export const POPULAR_LMS_UNIVERSITIES: PopularLmsUniversity[] = [
-  // Blackboard Learn & Ultra (beyond the 8 UAE presets in UNIVERSITY_PRESETS)
-  { id: 'kfupm', name: 'King Fahd University of Petroleum & Minerals (KFUPM)', shortName: 'KFUPM', lms: 'blackboard', region: 'Saudi Arabia', scaleId: 'global-us-4' },
-  { id: 'ksu', name: 'King Saud University (KSU)', shortName: 'KSU', lms: 'blackboard', region: 'Saudi Arabia', scaleId: 'global-us-4' },
-  { id: 'kau', name: 'King Abdulaziz University (KAU)', shortName: 'KAU', lms: 'blackboard', region: 'Saudi Arabia', scaleId: 'global-us-4' },
-  { id: 'qu', name: 'Qatar University (QU)', shortName: 'QU', lms: 'blackboard', region: 'Qatar', scaleId: 'global-us-4', portalHint: 'elearning.qu.edu.qa' },
-  { id: 'ku', name: 'Khalifa University (KU)', shortName: 'KU', lms: 'blackboard', region: 'UAE', scaleId: 'global-us-4' },
-  { id: 'lau', name: 'Lebanese American University (LAU)', shortName: 'LAU', lms: 'blackboard', region: 'Lebanon', scaleId: 'global-us-4' },
-  { id: 'bue', name: 'The British University in Egypt (BUE)', shortName: 'BUE', lms: 'blackboard', region: 'Egypt (Private)', scaleId: 'global-uk-honours' },
-  // Canvas LMS
-  { id: 'auc', name: 'The American University in Cairo (AUC)', shortName: 'AUC', lms: 'canvas', region: 'Egypt (Private)', scaleId: 'global-us-4' },
-  { id: 'hbku', name: 'Hamad Bin Khalifa University (HBKU)', shortName: 'HBKU', lms: 'canvas', region: 'Qatar', scaleId: 'global-us-4' },
-  { id: 'psu-ksa', name: 'Prince Sultan University (PSU)', shortName: 'PSU', lms: 'canvas', region: 'Saudi Arabia', scaleId: 'global-us-4' },
-  { id: 'mit', name: 'Massachusetts Institute of Technology (MIT)', shortName: 'MIT', lms: 'canvas', region: 'United States', scaleId: 'global-us-4', portalHint: 'canvas.mit.edu' },
-  { id: 'stanford', name: 'Stanford University', shortName: 'Stanford', lms: 'canvas', region: 'United States', scaleId: 'global-us-4', portalHint: 'canvas.stanford.edu' },
-  { id: 'harvard', name: 'Harvard University', shortName: 'Harvard', lms: 'canvas', region: 'United States', scaleId: 'global-us-4', portalHint: 'canvas.harvard.edu' },
-  { id: 'princeton', name: 'Princeton University', shortName: 'Princeton', lms: 'canvas', region: 'United States', scaleId: 'global-us-4' },
-  { id: 'yale', name: 'Yale University', shortName: 'Yale', lms: 'canvas', region: 'United States', scaleId: 'global-us-4' },
-  { id: 'upenn', name: 'University of Pennsylvania', shortName: 'UPenn', lms: 'canvas', region: 'United States', scaleId: 'global-us-4' },
-  { id: 'oxford', name: 'University of Oxford', shortName: 'Oxford', lms: 'canvas', region: 'United Kingdom', scaleId: 'global-uk-honours' },
-  // Moodle LMS
-  { id: 'aub', name: 'American University of Beirut (AUB)', shortName: 'AUB', lms: 'moodle', region: 'Lebanon', scaleId: 'global-us-4', portalHint: 'lms.aub.edu.lb' },
-  { id: 'squ', name: 'Sultan Qaboos University (SQU)', shortName: 'SQU', lms: 'moodle', region: 'Oman', scaleId: 'global-us-4' },
-  { id: 'ajman', name: 'Ajman University', shortName: 'Ajman', lms: 'moodle', region: 'UAE', scaleId: 'global-us-4' },
-  { id: 'just', name: 'Jordan University of Science & Technology (JUST)', shortName: 'JUST', lms: 'moodle', region: 'Jordan', scaleId: 'global-us-4' },
-  { id: 'auk', name: 'American University of Kuwait (AUK)', shortName: 'AUK', lms: 'moodle', region: 'Kuwait', scaleId: 'global-us-4' },
-  { id: 'aou', name: 'Arab Open University (AOU)', shortName: 'AOU', lms: 'moodle', region: 'Arab World', scaleId: 'global-us-4' },
-  { id: 'cambridge', name: 'University of Cambridge', shortName: 'Cambridge', lms: 'moodle', region: 'United Kingdom', scaleId: 'global-uk-honours' },
-  // D2L Brightspace
-  { id: 'nyuad', name: 'New York University Abu Dhabi (NYUAD)', shortName: 'NYUAD', lms: 'brightspace', region: 'UAE', scaleId: 'global-us-4' },
-  { id: 'nyu', name: 'New York University (NYU)', shortName: 'NYU', lms: 'brightspace', region: 'United States', scaleId: 'global-us-4' },
-  { id: 'purdue', name: 'Purdue University', shortName: 'Purdue', lms: 'brightspace', region: 'United States', scaleId: 'global-us-4' },
-  { id: 'waterloo', name: 'University of Waterloo', shortName: 'Waterloo', lms: 'brightspace', region: 'Canada', scaleId: 'global-canada-4' }
-];
-
 /** "A 90+ · B+ 85+ · ... · F below 60", for the GPA card. */
 export function describeGradeScale(scale: GradeRow[]): string {
   const rows = scale.filter(g => g.min > 0);

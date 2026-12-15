@@ -81,7 +81,7 @@ export async function exportJsonBackup() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `blackboarder_backup_${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `courseboarder_backup_${new Date().toISOString().slice(0, 10)}.json`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -423,7 +423,7 @@ export function setupSyncSettingsEvents(): void {
     const url = URL.createObjectURL(new Blob([`${lines.join('\r\n')}\r\n`], { type: 'text/plain' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'blackboarder-recovery-key.txt';
+    a.download = 'courseboarder-recovery-key.txt';
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     popupActions.showToast('Recovery file saved. Keep it somewhere private.');

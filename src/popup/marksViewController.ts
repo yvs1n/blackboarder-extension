@@ -638,7 +638,10 @@ export function initMarksViewController(hooks: MarksControllerHooks): void {
     if (target && (target.id === 'input-target-gpa-val' || target.id === 'input-target-term-gpa')) {
       const val = parseFloat(target.value);
       const mode = (target.dataset.mode || 'term') as 'term' | 'cgpa';
-      if (!isNaN(val) && val >= 1.0 && val <= 4.0) {
+      const curScale = profileGradeScale(hooks.getProfile());
+      const maxPts = curScale.length ? Math.max(...curScale.map(s => s.points), 0) || 4 : 4;
+      const minPts = maxPts >= 50 ? 40 : 1.0;
+      if (!isNaN(val) && val >= minPts && val <= maxPts) {
         const snap = snapTargetGpa(val, mode, hooks);
         const prof = hooks.getProfile() || { universityId: 'uos', updatedAt: new Date().toISOString() };
         if (mode === 'cgpa') {

@@ -13,10 +13,12 @@ import {
 import { normalizeAiBaseUrl, resolveAiEndpoint, testAiEndpoint } from '../../engine/aiProviders';
 import { discoverAndExtractBlackboardSyllabi, markFirstSyllabusScanDone } from '../../scan/syllabusScanner';
 import { getSettings, getUserCourses, saveSettings } from '../../utils/storage/index';
+import { getCachedProfile } from '../universitySettings';
 import { loadPdfJs, resolveActiveBlackboardScanOrigin } from './courseImporter';
 import { closeModalEl, openModalEl, registerOverlayCloseHandler } from './overlayController';
 import { refreshAiKeyLock } from './settingsView';
 import { popupActions, popupState } from './state';
+import { refreshDataInBackground } from './syncController';
 
 let calibrationDirtyByUser = false;
 let calibrationScanInFlight = false;
@@ -334,6 +336,20 @@ export function closeCalibrationModal(markDone = true): void {
   }
 }
 
+function updateCalibrationSummaryStrip(courses: UserCourseConfig[]): void {
+  const summaryEl = document.getElementById('calibration-scan-summary-text');
+  if (!summaryEl) return;
+  const tasksCount = popupState.currentTasks.filter(t => t.visibility !== 'hidden').length;
+  const gradedCount = popupState.currentTasks.filter(t => typeof t.score === 'number' && !t.ignoreMark).length;
+  const profile = getCachedProfile();
+  const lms = profile?.detectedLmsType || profile?.lmsType || 'auto';
+  const lmsLabel = lms === 'auto' ? 'Portal' : lms.charAt(0).toUpperCase() + lms.slice(1);
+  const isAr = popupState.currentLanguage === 'ar';
+  summaryEl.textContent = isAr
+    ? `تم جلب ${courses.length} مادة و${tasksCount} موعد و${gradedCount} علامة عبر ${lmsLabel}. هل البيانات صحيحة؟`
+    : `HTTP scan returned ${courses.length} course${courses.length === 1 ? '' : 's'} · ${tasksCount} deadlines · ${gradedCount} marks (${lmsLabel}). Does this match your portal?`;
+}
+
 export async function openCalibrationWizard(options: { autoScanSyllabi?: boolean } = {}): Promise<void> {
   const modal = document.getElementById('modal-calibration');
   const aiContainer = document.getElementById('calibration-ai-container');
@@ -350,6 +366,7 @@ export async function openCalibrationWizard(options: { autoScanSyllabi?: boolean
   wireAiPanelHandlers(aiContainer, settings);
   bindCalibrationListDelegation(listEl);
   renderCalibrationCourseCards(initialCourses);
+  updateCalibrationSummaryStrip(storedCourses);
 
   const lang = popupState.currentLanguage;
   setCalibrationBanner(
@@ -411,6 +428,52 @@ export function initCalibrationModal(): void {
     renderCalibrationCourseCards([...current, nextCourse]);
     const lastCard = listEl.querySelector('.cal-course-card:last-child');
     lastCard?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+
+  document.getElementById('btn-cal-tab-scan')?.addEventListener('click', async () => {
+    const btn = document.getElementById('btn-cal-tab-scan') as HTMLButtonElement | null;
+    const isAr = popupState.currentLanguage === 'ar';
+    if (btn) btn.disabled = true;
+    setCalibrationBanner(
+      isAr ? 'جارٍ فحص صفحة البوابة المفتوحة مباشرة للتحقق...' : 'Scanning your open university portal tab directly via page fallback...',
+      'is-scanning'
+    );
+    try {
+      const origin = await resolveActiveBlackboardScanOrigin(true).catch(() => '');
+      const queryPatterns = origin ? [`${origin}/*`] : undefined;
+      const tabs = typeof chrome !== 'undefined' && chrome.tabs?.query
+        ? await chrome.tabs.query(queryPatterns ? { url: queryPatterns } : { active: true, currentWindow: true })
+        : [];
+      const tab = tabs.find(t => t.id && t.url?.startsWith('http'));
+      if (tab?.id && chrome.tabs?.sendMessage) {
+        await new Promise<void>((resolve) => {
+          chrome.tabs.sendMessage(tab.id!, { type: 'RUN_TAB_SCAN', fullRescan: true, interactive: true }, () => {
+            void chrome.runtime?.lastError;
+            resolve();
+          });
+        });
+        await refreshDataInBackground();
+        const refreshed = popupState.currentUserCourses.length ? popupState.currentUserCourses : await getUserCourses();
+        renderCalibrationCourseCards(buildCalibrationCourseDrafts(refreshed, []));
+        updateCalibrationSummaryStrip(refreshed);
+        setCalibrationBanner(
+          isAr ? 'تم تحديث البيانات من صفحة البوابة المفتوحة. راجعها ثم أكّد.' : 'Refreshed directly from your open portal tab. Confirm the updated courses & weights below.',
+          'is-ready'
+        );
+      } else {
+        setCalibrationBanner(
+          isAr ? 'افتح بوابة جامعتك في تبويب متصفح ثم اضغط الفحص أو استخدم تعليم البوابة.' : 'Open your logged-in university portal tab first, then click Scan Page or Teach Custom Portal.',
+          'is-ready'
+        );
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+
+  document.getElementById('btn-cal-open-learner')?.addEventListener('click', () => {
+    closeCalibrationModal(false);
+    document.getElementById('btn-open-lms-wizard')?.click();
   });
 
   document.getElementById('btn-calibration-confirm')?.addEventListener('click', async () => {

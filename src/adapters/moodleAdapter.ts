@@ -4,6 +4,7 @@ import type { GradebookReportRow } from '../utils/marks/gradebook';
 import { decideFallback } from '../scan/scanFallback';
 import { inferRecipeTaskType, normalizeLearnedDate, parseScoreAndMax } from './recipeRunner';
 import { buildCourseMeta, createDefaultSources, fetchAdapterJson, fetchAdapterText, stripHtmlText } from './adapterUtils';
+import { detectMoodleGradeScale } from './gradeSchemeReader';
 import type { AdapterHttpContext, AdapterScanSnapshot, LmsAdapter } from './types';
 
 const MOODLE_DOM_SELECTOR =
@@ -268,22 +269,27 @@ export const moodleAdapter: LmsAdapter = {
       }
     }
 
-    // 3. Per-course HTML grade report extraction
+    // 3. Per-course HTML grade report extraction + optional grading letter scheme
     const courseEntries = Array.from(courses.entries()).slice(0, MAX_MOODLE_GRADE_COURSES);
+    const courseIdsList = Array.from(courses.keys());
+    let detectedGradeScale = null;
     if (courseEntries.length > 0 && !ctx.signal?.aborted) {
-      await Promise.all(courseEntries.map(async ([cid, meta]) => {
-        if (ctx.signal?.aborted) return;
-        const gRes = await fetchAdapterText(ctx.fetchFn, `/grade/report/user/index.php?id=${encodeURIComponent(cid)}`, { signal: ctx.signal });
-        if (!gRes.ok) {
-          sources.gradebook.failed++;
-          sources.gradebook.failedCourseIds.push(cid);
-          return;
-        }
-        sources.gradebook.ok++;
-        const parsed = parseMoodleUserGradeTable(gRes.html, meta, cid);
-        submissionUpdates.push(...parsed.updates);
-        gradebookReport.push(...parsed.report);
-      }));
+      [detectedGradeScale] = await Promise.all([
+        detectMoodleGradeScale(ctx.fetchFn, courseIdsList, ctx.signal).catch(() => null),
+        Promise.all(courseEntries.map(async ([cid, meta]) => {
+          if (ctx.signal?.aborted) return;
+          const gRes = await fetchAdapterText(ctx.fetchFn, `/grade/report/user/index.php?id=${encodeURIComponent(cid)}`, { signal: ctx.signal });
+          if (!gRes.ok) {
+            sources.gradebook.failed++;
+            sources.gradebook.failedCourseIds.push(cid);
+            return;
+          }
+          sources.gradebook.ok++;
+          const parsed = parseMoodleUserGradeTable(gRes.html, meta, cid);
+          submissionUpdates.push(...parsed.updates);
+          gradebookReport.push(...parsed.report);
+        }))
+      ]);
     }
 
     return {
@@ -292,8 +298,9 @@ export const moodleAdapter: LmsAdapter = {
       userProfile,
       sources,
       courses,
-      courseIds: Array.from(courses.keys()),
+      courseIds: courseIdsList,
       discoveredCourses,
+      ...(detectedGradeScale ? { detectedGradeScale } : {}),
       streamAnnouncements: [],
       courseAnnouncements: [],
       directTasks,

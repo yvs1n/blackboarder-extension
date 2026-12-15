@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import {
+  DEFAULT_PAYMENT_COLOR,
   buildPresetPaymentsForTerm,
   formatPaymentAmount,
   mergeCloudPayments,
+  normalizePaymentColor,
+  paymentColorTheme,
   paymentsAsDeadlineTasks,
   safePaymentUrl,
   sanitizePayments,
@@ -11,6 +14,11 @@ import {
   summarizePayments,
   universityPaymentGuide,
 } from '../../src/core/payments';
+import {
+  extractSharedPreferencesFromSettings,
+  sanitizeSharedPreferences,
+  sharedPreferencesToSettingsPatch
+} from '../../src/core/sharedPreferences';
 import { isFinancePortalPage, parseFinancePageFromHtml } from '../../src/core/financePageParser';
 import { initPaymentsView, openPaymentModal } from '../../src/popup/modules/paymentsView';
 import { popupState } from '../../src/popup/modules/state';
@@ -274,5 +282,34 @@ describe('finance page parser and vault integration', () => {
     expect(popupState.currentPayments[0].amount).toBe(9500);
     expect(popupState.currentPayments[0].portalUrl).toBe('https://banner.sharjah.ac.ae/');
     expect(document.getElementById('payments-list')?.textContent).toContain('Spring Tuition Installment 1');
+  });
+
+  it('uses crisp white as the default payment color across all fee items with dark/light contrast safety and syncs via sharedPreferences', () => {
+    expect(DEFAULT_PAYMENT_COLOR).toBe('#ffffff');
+    expect(normalizePaymentColor('#FFF')).toBe('#ffffff');
+    expect(normalizePaymentColor('not-a-color')).toBe('#ffffff');
+    expect(normalizePaymentColor('#3B82F6')).toBe('#3b82f6');
+
+    const whiteDark = paymentColorTheme(undefined, true);
+    expect(whiteDark.hex).toBe('#ffffff');
+    expect(whiteDark.badgeText).toBe('#ffffff');
+    expect(whiteDark.cardBorder).toBe('#ffffff');
+    expect(whiteDark.chipBg).toBe('#ffffff');
+    expect(whiteDark.chipText).toBe('#111115');
+
+    const whiteLight = paymentColorTheme('#ffffff', false);
+    expect(whiteLight.dotBg).toBe('#ffffff');
+    expect(whiteLight.badgeText).toBe('#141417');
+    expect(whiteLight.dotBorder).not.toBe('none');
+
+    const blue = paymentColorTheme('#3b82f6', true);
+    expect(blue.cardBorder).toBe('#3b82f6');
+    expect(blue.badgeText).toBe('#3b82f6');
+    expect(blue.chipBg).toBe('#3b82f6');
+
+    const prefs = extractSharedPreferencesFromSettings({ paymentColor: '#10b981' }, 'both', '2026-12-15T12:00:00Z');
+    const clean = sanitizeSharedPreferences(prefs);
+    expect(clean?.paymentColor).toBe('#10b981');
+    expect(sharedPreferencesToSettingsPatch(clean!).paymentColor).toBe('#10b981');
   });
 });

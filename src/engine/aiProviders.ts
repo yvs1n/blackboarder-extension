@@ -106,8 +106,8 @@ export function aiRequestHeaders(provider: AiRoute, apiKey: string): Record<stri
     'Content-Type': 'application/json'
   };
   if (provider === 'openrouter') {
-    headers['HTTP-Referer'] = 'https://blackboarder.local';
-    headers['X-Title'] = 'Blackboarder Extension';
+    headers['HTTP-Referer'] = 'https://courseboarder.pages.dev';
+    headers['X-Title'] = 'Courseboarder Extension';
   }
   return headers;
 }

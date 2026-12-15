@@ -2,6 +2,7 @@ import type { DeadlineTask } from '../../types';
 import { localizedTaskView } from '../../core/arabicTranslator';
 import { localizeTaskTypeLabel } from '../../core/i18n';
 import { getCourseColorTheme } from '../../core/courseColors';
+import { getPopupPaymentTheme } from './paymentsView';
 import { getAllCourseSchedules } from '../../core/courseSchedule';
 import { profileGradeScale } from '../../core/studentProfile';
 import { bonusTargetOptionsForCourse, getAllSyllabi } from '../../core/syllabusWeights';
@@ -118,9 +119,13 @@ export function openReadingSheet(task: DeadlineTask) {
 
   const lang = popupState.currentLanguage;
   const isAr = lang === 'ar';
+  const isPayment = Boolean(task.isPayment);
   const resolved = resolveCourseInfo(task);
   const view = localizedTaskView({ ...task, courseName: resolved.courseName }, lang);
-  const courseTheme = getCourseColorTheme(resolved.courseName, resolved.courseCode, task.title);
+  const payTheme = isPayment ? getPopupPaymentTheme() : null;
+  const courseTheme = payTheme
+    ? { hex: payTheme.dotBg, bgLight: payTheme.badgeBg, border: payTheme.badgeBorder, textDark: payTheme.badgeText }
+    : getCourseColorTheme(resolved.courseName, resolved.courseCode, task.title);
   const isHwOrProject = task.type === 'assignment' || (task.type as string) === 'hw' || task.type === 'project';
   const countdown = formatCountdown(task.dueDate, task.hasSpecificTime, task.status, lang);
 
@@ -128,20 +133,21 @@ export function openReadingSheet(task: DeadlineTask) {
   const scale = profileGradeScale(profile);
   const syllabi = getAllSyllabi();
   const gpa = buildGpaSummary(popupState.currentTasks, syllabi, scale);
+  const topPts = scale.length ? Math.max(...scale.map(s => s.points), 0) || 4 : 4;
   const targetGpa = (typeof profile?.targetTermGpa === 'number' && profile.targetTermGpa > 0)
     ? profile.targetTermGpa
-    : (gpa.gpa !== undefined ? Math.min(4.0, Math.round((Math.max(2.0, gpa.gpa) + 0.25) * 20) / 20) : 3.75);
+    : (gpa.gpa !== undefined ? Math.min(topPts, Math.round((Math.max(topPts >= 50 ? 40 : 2.0, gpa.gpa) + (topPts >= 50 ? 2 : 0.25)) * 20) / 20) : Math.min(topPts, 3.75));
   const trajectoryPlan = calculateTrajectoryTargetPlan(gpa, targetGpa, popupState.currentTasks, scale);
-  const targetBadgeHtml = getTaskTargetBadgeHtml(task, trajectoryPlan, targetGpa);
+  const targetBadgeHtml = isPayment ? '' : getTaskTargetBadgeHtml(task, trajectoryPlan, targetGpa);
 
   badgeGroup.innerHTML = `
-    <div class="course-badge-main reading-course-badge" title="${escapeHtml(view.courseName)}${resolved.courseCode && resolved.courseCode !== 'UOS' ? ` (${escapeHtml(resolved.courseCode)})` : ''}">
-      <span class="course-color-dot" style="background: ${courseTheme.hex};"></span>
-      <span class="course-name-text">${escapeHtml(view.courseName)}</span>
+    <div class="course-badge-main reading-course-badge" style="background: ${courseTheme.bgLight}; border: 1px solid ${courseTheme.border}; color: ${courseTheme.textDark};" title="${escapeHtml(view.courseName)}${resolved.courseCode && resolved.courseCode !== 'UOS' ? ` (${escapeHtml(resolved.courseCode)})` : ''}">
+      <span class="course-color-dot" style="background: ${courseTheme.hex};${payTheme ? ` border: ${payTheme.dotBorder};` : ''}"></span>
+      <span class="course-name-text">${isPayment ? (isAr ? 'رسوم دراسية' : 'FINANCIAL DEADLINE') : escapeHtml(view.courseName)}</span>
     </div>
     <span class="type-pill type-${escapeHtml(task.type || 'assignment')}">
-      <span>${getTaskTypeIcon(task.type)}</span>
-      <span>${localizeTaskTypeLabel(task.type, lang, true)}</span>
+      <span>${isPayment ? getSvgIcon('credit-card') : getTaskTypeIcon(task.type)}</span>
+      <span>${isPayment ? (isAr ? 'رسوم' : 'PAYMENT') : localizeTaskTypeLabel(task.type, lang, true)}</span>
     </span>
   `;
 

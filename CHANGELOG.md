@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.1.0] - 2026-12-15
+
+### Highlights
+- **14 Global Grading Scales & Auto LMS Scheme Detection:** Automatically reads letter cutoffs from Canvas, Blackboard, Brightspace, and Moodle when exposed by your portal, adds 14 global grading scale archetypes (US 4.0, Canada, Saudi 5.0, UK Honours, Europe ECTS, German/GUC, Australia 7.0/4.0, 0-100%, and UAE presets), and adds Paste Scale so you can paste any syllabus table in seconds.
+- **Type-to-Search University Onboarding & Scan Check:** Type your university name during setup to get an instant grading scale and LMS recommendation, then confirm HTTP scan results on your first calibration (or jump straight to page-DOM Tab Scan or the Portal Learner Wizard if anything looks off).
+- **New Courseboarder Square Logo & Unified Payment Alerts:** Updated extension, web, and store branding to the new Courseboarder square calendar icon, and standardized Tuition & Fees badges to a clean white default with a custom color picker in the Payments view.
+- **Privacy-Safe Report Issue Modal:** Report broken screens directly from Settings with a locally rendered, PII-redacted screen preview (never capturing background tabs or passwords) and non-PII diagnostics.
+
+### Added & Changed
+- **Universal University Search & Global Scale Engine (`src/core/universitySearch.ts`, `src/core/universities.ts`, `src/core/universityDirectory.ts`, `src/core/gradeScaleParser.ts`, `src/adapters/gradeSchemeReader.ts`):** Added 14 global scale archetypes, expanded campus presets across MENA and international institutions, added `recommendScaleForUniversityQuery()` autocomplete in onboarding, and added automatic REST/DOM grading scheme readers across LMS adapters.
+- **First-Scan Calibration Verification & Privacy-First Feedback (`src/popup/modules/calibrationModal.ts`, `src/popup/modules/feedbackModal.ts`, `src/worker/04b-contact.js`):** Added `#calibration-data-check` (`Scan Page` + `Teach Custom Portal` fallbacks) and `#modal-feedback` (`Report Issue`) with automatic redaction of student names, IDs, sync keys, emails, and API tokens before optional attachment to `/api/contact`.
+- **Unified Tuition & Fees Color + Refreshed Branding & Documentation (`src/core/payments.ts`, `src/popup/modules/paymentsView.ts`, `src/mobile/app/17-payments.js`, `assets/branding/`, `assets/icons/`, `assets/screenshots/`, `README.md`, `export/extension/README.md`):** Unified all payment cards under one customizable badge/border color (`#ffffff` default), rolled out Courseboarder square Option B icons, and updated both READMEs with refreshed live captures.
+
+---
+
 ## [2.0.0] - 2026-12-14
 
 ### Highlights

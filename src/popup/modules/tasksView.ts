@@ -2,6 +2,7 @@ import type { DeadlineTask } from '../../types';
 import { localizedTaskView } from '../../core/arabicTranslator';
 import { localizeTaskTypeLabel } from '../../core/i18n';
 import { getCourseColorTheme } from '../../core/courseColors';
+import { getPopupPaymentTheme } from './paymentsView';
 import { compareTasksByTime, formatCountdown } from '../../utils/tasks/calendar';
 import { resolveCourseInfo } from '../../core/courseHelper';
 import { escapeHtml, getSvgIcon, getTaskTypeIcon } from '../../utils/ui/uiCommon';
@@ -68,7 +69,7 @@ export async function shareTask(task: DeadlineTask) {
     hour: task.hasSpecificTime ? '2-digit' : undefined,
     minute: task.hasSpecificTime ? '2-digit' : undefined,
   });
-  const text = `📌 ${task.title}\n📚 ${task.courseCode || task.courseName}\n⏰ Due: ${dueFormatted}${task.room ? '\n📍 Room: ' + task.room : ''}${task.weightDisplay ? '\n⚖️ ' + task.weightDisplay : ''}\n\nManaged with Blackboarder`;
+  const text = `📌 ${task.title}\n📚 ${task.courseCode || task.courseName}\n⏰ Due: ${dueFormatted}${task.room ? '\n📍 Room: ' + task.room : ''}${task.weightDisplay ? '\n⚖️ ' + task.weightDisplay : ''}\n\nManaged with Courseboarder`;
 
   if (navigator.share) {
     try {
@@ -265,7 +266,10 @@ export function renderTasks() {
     const isCompleted = task.status === 'completed';
     const resolved = resolveCourseInfo(task);
     const view = localizedTaskView({ ...task, courseName: resolved.courseName }, lang);
-    const courseTheme = getCourseColorTheme(resolved.courseName, resolved.courseCode, task.title);
+    const payTheme = isPayment ? getPopupPaymentTheme() : null;
+    const courseTheme = payTheme
+      ? { hex: payTheme.cardBorder, bgLight: payTheme.badgeBg, border: payTheme.badgeBorder, textDark: payTheme.badgeText }
+      : getCourseColorTheme(resolved.courseName, resolved.courseCode, task.title);
 
     const targetBadgeHtml = isPayment ? '' : getTaskTargetBadgeHtml(task, trajectoryPlan, targetGpa);
 
@@ -321,15 +325,15 @@ export function renderTasks() {
 
     const card = document.createElement('div');
     card.className = `task-card urgency-${countdown.urgency} status-${task.status}${isPayment ? ' is-payment-item' : ''}`;
-    card.style.borderLeft = `4px solid ${isPayment ? 'var(--accent)' : courseTheme.hex}`;
-    card.style.setProperty('border-left-color', isPayment ? 'var(--accent)' : courseTheme.hex, 'important');
+    card.style.borderLeft = `4px solid ${courseTheme.hex}`;
+    card.style.setProperty('border-left-color', courseTheme.hex, 'important');
     card.setAttribute('data-id', task.id);
 
     card.innerHTML = `
       <div class="task-course-banner">
         <div class="course-badge-main" style="background: ${courseTheme.bgLight} !important; border: 1px solid ${courseTheme.border} !important; color: ${courseTheme.textDark} !important;" title="${escapeHtml(view.courseName)}${resolved.courseCode && resolved.courseCode !== 'UOS' ? ` (${escapeHtml(resolved.courseCode)})` : ''}">
-          <span class="course-color-dot" style="width: 8px; height: 8px; border-radius: 50%; background: ${isPayment ? 'var(--accent)' : courseTheme.hex}; display: inline-block; flex-shrink: 0;"></span>
-          <span class="course-name-text" style="color: ${courseTheme.textDark}; font-weight: 700;">${escapeHtml(view.courseName)}</span>
+          <span class="course-color-dot" style="width: 8px; height: 8px; background: ${payTheme ? payTheme.dotBg : courseTheme.hex};${payTheme ? ` border: ${payTheme.dotBorder};` : ''} display: inline-block; flex-shrink: 0;"></span>
+          <span class="course-name-text" style="color: ${courseTheme.textDark}; font-weight: 700;">${isPayment ? (isAr ? 'رسوم دراسية' : 'FINANCIAL DEADLINE') : escapeHtml(view.courseName)}</span>
         </div>
         <div style="display: flex; align-items: center; gap: 6px;">
           ${(isPayment && task.paymentAmountText) ? `<span class="payment-task-pill">${escapeHtml(task.paymentAmountText)}</span>` : ''}

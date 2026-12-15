@@ -3,6 +3,7 @@ import { localizedTaskView } from '../../core/arabicTranslator';
 import { localizeTaskTypeLabel } from '../../core/i18n';
 import { classesOnDay, todaysClassesHtml } from '../../core/classSchedule';
 import { getCourseColorTheme, getCourseHex } from '../../core/courseColors';
+import { getPopupPaymentTheme } from './paymentsView';
 import { profileGradeScale } from '../../core/studentProfile';
 import { getAllSyllabi } from '../../core/syllabusWeights';
 import { calculateTrajectoryTargetPlan, resolveEffectiveTargetTermGpa, type TrajectoryTargetPlan } from '../../core/targetGpa';
@@ -202,8 +203,11 @@ export function createDaySummaryCard(task: DeadlineTask): HTMLDivElement {
   const isPayment = Boolean(task.isPayment);
   const resolved = resolveCourseInfo(task);
   const view = localizedTaskView({ ...task, courseName: resolved.courseName }, lang);
-  const courseHex = isPayment ? 'var(--accent)' : getCourseHex(resolved.courseName, resolved.courseCode, task.title);
-  const courseTheme = getCourseColorTheme(resolved.courseName, resolved.courseCode, task.title);
+  const payTheme = isPayment ? getPopupPaymentTheme() : null;
+  const courseHex = payTheme ? payTheme.cardBorder : getCourseHex(resolved.courseName, resolved.courseCode, task.title);
+  const courseTheme = payTheme
+    ? { hex: payTheme.dotBg, bgLight: payTheme.badgeBg, border: payTheme.badgeBorder, textDark: payTheme.badgeText }
+    : getCourseColorTheme(resolved.courseName, resolved.courseCode, task.title);
   const countdown = formatCountdown(task.dueDate, task.hasSpecificTime, task.status, lang);
   const timeDisplay = formatTaskTime(task, lang);
 
@@ -220,8 +224,8 @@ export function createDaySummaryCard(task: DeadlineTask): HTMLDivElement {
   card.innerHTML = `
     <div class="day-card-header">
       <span class="day-card-course-badge" style="background: ${courseTheme.bgLight}; color: ${courseTheme.textDark}; border: 1px solid ${courseTheme.border};" title="${escapeHtml(view.courseName)} ${resolved.courseCode ? `(${escapeHtml(resolved.courseCode)})` : ''}">
-        <span class="day-card-course-dot" style="background-color: ${courseHex};"></span>
-        <span class="day-card-course-name">${escapeHtml(view.courseName)}</span>
+        <span class="day-card-course-dot" style="background-color: ${courseTheme.hex};${payTheme ? ` border: ${payTheme.dotBorder};` : ''}"></span>
+        <span class="day-card-course-name">${isPayment ? (isAr ? 'رسوم دراسية' : 'FINANCIAL DEADLINE') : escapeHtml(view.courseName)}</span>
       </span>
       <div style="display: flex; align-items: center; gap: 5px;">
         <span class="type-pill type-${escapeHtml(task.type)}" style="font-size: 9px; padding: 1px 5px; display: inline-flex; align-items: center; gap: 3px;">

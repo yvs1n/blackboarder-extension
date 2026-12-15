@@ -1,6 +1,6 @@
 import type { StudentProfile } from '../../types';
 import { sanitizeProfile } from '../../core/studentProfile';
-import { findUniversityByHost, swapUniversityQuickLinks } from '../../core/universities';
+import { findUniversityByHost, getUniversity, normalizeGradeScale, swapUniversityQuickLinks, type GradeRow } from '../../core/universities';
 import { getQuickLinks, saveQuickLinks, safeGetLocalStorage, safeSetLocalStorage } from './index';
 
 export const PROFILE_KEY = 'bbs_profile';
@@ -93,4 +93,49 @@ export async function detectUniversityFromHost(hostname: string): Promise<string
   if (current) return null;
   await saveProfile({ universityId: found.id, source: 'detected' });
   return found.id;
+}
+
+/**
+ * Non-destructively adopts an LMS-exposed grading scale unless the student has set a custom scale
+ * or picked a university with fixed published bylaws (`cutoffsFromSyllabus` falsy).
+ */
+export async function saveDetectedGradeScale(
+  detectedScale: GradeRow[] | null | undefined,
+  hostname?: string,
+  detectedLmsType?: StudentProfile['detectedLmsType']
+): Promise<boolean> {
+  const cleanScale = normalizeGradeScale(detectedScale);
+  if (!cleanScale || cleanScale.length < 3) return false;
+  try {
+    const current = await getProfile();
+    if (current) {
+      if (current.gradeScale && current.gradeScaleSource !== 'detected') return false;
+      const uni = getUniversity(current.universityId);
+      const allowsDetected =
+        current.gradeScaleSource === 'detected' ||
+        (!current.gradeScale && (current.universityId === 'other' || Boolean(uni.cutoffsFromSyllabus) || current.source !== 'picked'));
+      if (!allowsDetected) return false;
+      if (current.gradeScale && JSON.stringify(current.gradeScale) === JSON.stringify(cleanScale)) {
+        return false;
+      }
+      await saveProfile({
+        ...current,
+        ...(detectedLmsType ? { detectedLmsType } : {}),
+        gradeScale: cleanScale,
+        gradeScaleSource: 'detected'
+      });
+      return true;
+    }
+    const hostUni = hostname ? findUniversityByHost(hostname) : null;
+    await saveProfile({
+      universityId: hostUni?.id || 'other',
+      ...(hostUni ? { source: 'detected' as const } : {}),
+      ...(detectedLmsType ? { detectedLmsType } : {}),
+      gradeScale: cleanScale,
+      gradeScaleSource: 'detected'
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }

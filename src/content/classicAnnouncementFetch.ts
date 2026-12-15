@@ -298,7 +298,7 @@ export async function saveStudentProfileIfFound(info?: { studentName?: string; s
 export function logCourseAnnouncementRead(streamCount: number, courseCount: number, courseIds: string[], failedIds: string[]): void {
   if (courseIds.length === 0) return;
   console.info(
-    `[Blackboarder] Scan read ${streamCount} stream announcements and ${courseCount} course announcements ` +
+    `[Courseboarder] Scan read ${streamCount} stream announcements and ${courseCount} course announcements ` +
     `from ${courseIds.length - failedIds.length} of ${courseIds.length} courses` +
     (failedIds.length ? ` (${failedIds.length} refused: ${failedIds.join(', ')})` : '')
   );

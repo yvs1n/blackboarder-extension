@@ -1,222 +1,205 @@
-# ⚡ Blackboarder
-
 <p align="center">
-  <img src="assets/branding/logo.png" alt="Blackboarder Logo" width="160" height="160" />
+  <img src="assets/branding/logo.png" alt="Courseboarder Logo" width="128" height="128" />
 </p>
 
+<h1 align="center">Courseboarder</h1>
+
 <p align="center">
-  <strong>Deadline tracker and academic companion for Blackboard Learn</strong>
+  <strong>Any university LMS. One calm workspace.</strong><br/>
+  <sub>Formerly Blackboarder. Pull deadlines, exam rooms, syllabus weights, released marks, and GPA from Blackboard, Canvas, Moodle, D2L Brightspace, and any custom university portal into your browser, phone, calendar, and widgets.</sub>
 </p>
 
 <p align="center">
   <a href="https://courseboarder.pages.dev/"><img src="https://img.shields.io/badge/Website-courseboarder.pages.dev-18181b?style=flat" alt="Website" /></a>
-  <a href="https://github.com/yvs1n/courseboarder-extension/releases/latest"><img src="https://img.shields.io/badge/Version-v2.0.0-blue?logo=github&logoColor=white" alt="Version v2.0.0" /></a>
-  <a href="https://courseboarder.pages.dev/chrome-extension"><img src="https://img.shields.io/badge/Chrome-Web_Store_Live-blue?logo=googlechrome&logoColor=white" alt="Chrome Web Store Live" /></a>
-  <a href="https://courseboarder.pages.dev/edge-extension"><img src="https://img.shields.io/badge/Edge-Add--ons_v1.8.34-0078D7?logo=microsoftedge&logoColor=white" alt="Microsoft Edge Add-ons v1.8.34" /></a>
-  <a href="https://courseboarder.pages.dev/firefox-extension"><img src="https://img.shields.io/badge/Firefox-Add--ons_Live-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox Add-ons Live" /></a>
-  <a href="https://github.com/yvs1n/courseboarder-extension/releases/latest"><img src="https://img.shields.io/badge/Release-Download_ZIP-black?logo=github&logoColor=white" alt="Download Release" /></a>
-  <a href="#-phone-app-and-calendar"><img src="https://img.shields.io/badge/PWA-Mobile_Ready-brightgreen?logo=pwa&logoColor=white" alt="PWA" /></a>
-  <a href="#-development"><img src="https://img.shields.io/badge/Tests-768_Passing-success?logo=vitest&logoColor=white" alt="Vitest 768 Passing" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-purple" alt="License" /></a>
+  <a href="https://github.com/yvs1n/courseboarder-extension/releases/latest"><img src="https://img.shields.io/badge/Version-v2.1.0-blue?logo=github&logoColor=white" alt="Version v2.1.0" /></a>
+  <a href="https://courseboarder.pages.dev/chrome-extension"><img src="https://img.shields.io/badge/Chrome-Web_Store-18181b?logo=googlechrome&logoColor=white" alt="Chrome Web Store" /></a>
+  <a href="https://courseboarder.pages.dev/edge-extension"><img src="https://img.shields.io/badge/Edge-Add--ons-0078D7?logo=microsoftedge&logoColor=white" alt="Microsoft Edge Add-ons" /></a>
+  <a href="https://courseboarder.pages.dev/firefox-extension"><img src="https://img.shields.io/badge/Firefox-Add--ons-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox Add-ons" /></a>
+  <a href="https://courseboarder.pages.dev/companion/"><img src="https://img.shields.io/badge/PWA-Phone_Companion-18181b?logo=pwa&logoColor=white" alt="Phone Companion PWA" /></a>
+  <a href="#-development"><img src="https://img.shields.io/badge/Tests-777_Passing-success?logo=vitest&logoColor=white" alt="Vitest 777 Passing" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-52525b" alt="MIT License" /></a>
+</p>
+
+<p align="center">
+  <a href="https://courseboarder.pages.dev/">
+    <img src="assets/store/promo-marquee-1400x560.png" alt="Courseboarder: Any university LMS. One calm workspace." width="100%" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="#-showcase">Screenshots</a> ·
+  <a href="#-universal-lms-support">Supported LMSs</a> ·
+  <a href="#-install-everywhere">Install</a> ·
+  <a href="#-global-grading-scales--target-gpa">Grading Scales</a> ·
+  <a href="#-phone-app-calendar-sync--widgets">Phone & Widgets</a> ·
+  <a href="#-zero-knowledge-privacy">Privacy</a> ·
+  <a href="#-development">Development</a>
 </p>
 
 ---
 
-## 📖 What it is
+**Courseboarder** (formerly Blackboarder) connects directly to your browser session across major university learning platforms, extracts due dates, clock times, exam halls, and syllabus weight rules from English, Arabic, or mixed announcements, imports released grades, and keeps everything synced end-to-end encrypted across Chrome, Edge, Brave, Opera, Vivaldi, Firefox, Safari on iPhone/iPad, a standalone Phone Companion PWA, native calendars, and frosted widgets.
 
-Course announcements on Blackboard bury quiz dates, homework deadlines, exams and room changes inside long English or Arabic messages. **Blackboarder** reads them for you and turns them into one calendar of deadlines.
+## Showcase
 
-It was built at the **University of Sharjah** and works for any university on Blackboard Learn or Ultra: pick yours when you set it up (UOS, UAEU, ADU, ZU, AUD, AUS, AURAK, BUiD or Other), or scan any Blackboard page and it is filled in. Your university sets the GPA grading scale (and, for UOS, fills in its quick links). It has three parts that stay in sync:
-
-| Part | What it does |
-| :--- | :--- |
-| **Browser extension** | Scans Blackboard, finds deadlines, and shows them in a popup or the browser's side panel. This repository is the extension. |
-| **Phone app (PWA)** | The same calendar and deadlines on your phone, at [courseboarder.pages.dev/companion](https://courseboarder.pages.dev/companion/). Installs to the home screen and works offline. Sends deadline reminders. |
-| **Calendar feed** | A live `.ics` link for Apple Calendar, Google Calendar or Outlook. |
-
-Data syncs through **Firebase**, each student under their own private sync key. No account or sign-in is needed.
-
----
-
-## 🌟 Features
-
-- **Finds and updates deadlines automatically.** A primary built-in parser reads English and Arabic keywords (*quiz*, *assignment*, *midterm*, *كويز*, *واجب*, *امتحان*), dates, times, and classrooms offline, while an optional AI provider confirms ambiguous posts or helps on unformatted text (see Settings and AI Keys below). Singleton syllabus-category deduplication ensures unique deliverables such as `Final Exam` or single-item components never duplicate under generic titles like `Exam`, while multi-announcement updates append chronological `[Professor Update]` notes and reconcile modified fields in place.
-- **Full Arabic (RTL) interface & live bilingual task mirrors.** Switch between **English** and **العربية** anytime in Settings on the Extension or Phone App. Every extracted announcement or manual task keeps a synchronized Arabic mirror copy (enhanced when an AI key is set) that automatically refreshes whenever an instructor updates an announcement or you edit a deadline.
-- **First-scan course & AI calibration wizard.** On your first Blackboard scan (or anytime via **Courses > Calibrate**), Blackboarder inspects available course syllabi locally or with AI and opens an interactive wizard so you can confirm course names, weekly class times, rooms, credit hours, quiz/assignment/exam counts, "best N of M" rules, and step-by-step optional API key setup.
-- **Rulebook triage, `Hidden (N)` view, and manual Hide/Restore toggle.** Superseded makeups, completed multi-item range extensions, extra quota items, and post-exam review sessions route into `Hidden (N)` (kept for peer sharing, excluded from Calendar, GPA, badges, alerts, and `.ics` feeds), and every card offers a 1-click **Hide / Restore** button with Undo.
-- **Shared settings sync across devices.** Settings shared between the Extension and Phone App (**App Language**, **Theme**, **Show My Classes**, **Show Payments**, **Calendar Link Shows**, **Deadline Reminder Timing**, and **Class Reminders**) sync automatically through your encrypted vault while keeping local AI keys separate.
-- **Monthly calendar, uniform deadline summaries, and unified actions.** Monday-first grid, tasks sorted by time within each day, a standardized ordered Summary card (`When`, `Room`, `Weight`, `Topics`, `Rules`, optional `Score` and `Summary` brief) with a collapsible `Professor Notes` dropdown, and an identical action bar (`Mark Done`, `Edit`, `Share`, `Calendar`, `Delete`) across every view in both the extension and phone companion. The grid maintains the exact same height and width across 4, 5, and 6 row months without layout shifts.
-- **Scans exam schedules.** Your midterm and final dates, times, rooms, exam methods and section overrides come from your university's exam schedule page (UOS: the Banner Student Exam Page), with syllabus weights. Scan on that page, or just Scan on Blackboard: it reads the exam page in a background tab (at most once an hour) while you are signed in to Banner.
-- **Marks tab and academic tracking.** Dedicated Marks tab with student profile badge, semester bar with switcher and archiving tools, Dual-Column GPA Overview (Term SGPA, Cumulative CGPA, discrete combination rounding explanation, and Projected CGPA), Current Term Grades course cards with left color accent borders and mark breakdowns, collapsible Target Grade Breakdown accordion with momentum trends and interactive chips, and Syllabus Progress breakdown.
-- **Target GPA and scholarship predictor.** Calculates required semester Term SGPA to achieve or retain university scholarship thresholds based on prior completed credits and starting GPA, with trajectory progress bars and achievable score ranges on remaining exams.
-- **Multi-semester tracking and cumulative CGPA.** Snapshot and archive past terms, auto-partition legacy Blackboard courses by term codes (`_2510`, `_2610`), and track degree credit completion progress.
-- **Payments and financial deadlines.** Dedicated **Payments** view from the header tracks tuition installments, verified UOS Banner/Tahseel portal links, and unpaid dues across the calendar, Deadlines strip, `.ics` feeds, and emoji-free reminders without skewing academic GPA. Can also import open Banner finance tables when scanning signed-in finance pages.
-- **Courses tab.** One place for each course: name, code, colour, credit hours, class times and rooms, and the mark breakdown, plus a linked Term switcher matching Marks to inspect past archived semester courses or copy templates into the current term. The extension and the phone app have the same tab, and edits sync both ways.
-- **Import your syllabus or schedule.** Courses > Import File reads a PDF, Word or text file (or pasted text) on your device and fills in courses, class times, rooms and assessment weights. You check each course before it is saved. With an AI set up, it reads the file first.
-- **Class reminders.** A reminder a set time before each class (Settings > Alerts), and each day's classes on the calendar (turn off **Show My Classes** in Settings > Calendar to hide them).
-- **Course schedule matching.** When an announcement does not name a room or time, Blackboarder fills it in from your weekly class schedule.
-- **Same layout everywhere.** The extension and the phone app have the same tabs (Calendar, Deadlines, Marks, Courses) and the same Settings sections in the same order (General, Sync, Calendar, Alerts, Data, Updates), so a button is where you expect it on both.
-- **Grade weights.** Shows how much each deliverable counts (for example *Midterm 25%*) on cards and in the calendar.
-- **Marks from the Blackboard gradebook, Official Final Grades & SSB Transcript Importer.** Every scan reads Blackboard Learn/Ultra v1 and v2 gradebook endpoints (plus Grades page DOM fallback) so numeric marks released directly in the Gradebook appear in Marks even without an Activity post. Submitted items without a released grade stay marked as Submitted without false marks, students can add bonus marks or quick scores (`+ Score`) with category targeting (**Bonus On What**), and collapsible nested **Mark Groups** let you organize professor rollup columns (`CourseWork_with_Bonus`, `Out of 55`, averages) without double-counting toward GPA. For final grades released only on Banner SSB Transcripts (`A`, `B+`, etc.), pick an Official Final Grade on any course or use **Import Transcript** to read an open SSB tab / pasted transcript and confirm every grade before saving.
-- **Grades and automatic Target GPA updates.** Shows your projected Term SGPA and Cumulative CGPA on your university's grading scale (editable in Settings > General) with every mark under its course, newest first, and the share of the grade each one earned. GPA is weighted by credit hours, set per course. When a syllabus counts only the best items (for example best 2 of 3 quizzes), only the best ones count. Whenever updated marks make a saved target SGPA or CGPA unattainable, Blackboarder automatically adjusts it to the next obtainable GPA and notifies you with a popup.
-- **Syllabus progress.** In the Marks tab: for each course, how much of the syllabus weight is done, pending, or not announced yet.
-- **Add deadlines quickly.** The course field lists your courses and narrows as you type. Closing the popup while adding or editing a deadline, in the Courses tab or in Settings, reopens right there.
-- **Quick links.** Your own one-tap links to marks, attendance, your study plan or anything else, synced to the phone. A new install starts with none, since every student's links are different; UOS students get the UOS links filled in when the university is set.
-- **Purposeful reminders before deadlines.** Emoji-free desktop and mobile alerts show exact time remaining (`Due in 1h 30m`), course, syllabus weight, schedule (`During class` vs specific time), and room or submission location.
-- **Privacy tools.** Delete everything stored online under your sync key from Settings > Data, download a recovery file for your key, and see a banner when your Blackboard session has ended.
-- **Zero-Knowledge Cloud Vault & Private Sync.** Synced tasks, courses, student profile, semesters, marks, and tombstones are sealed inside an authenticated, encrypted AES-256-GCM vault envelope (`v1:iv:ciphertext`) derived from your secret sync key via HKDF-SHA256 before storage in Firebase Realtime Database. Cloud administrators and database servers see zero plaintext academic records, while calendar feeds and push reminders continue working through memory-only decryption in the Cloudflare Worker. The sync key input is strictly read-only to prevent typing collisions. Generating a new key opens a confirmation modal with an instant Export JSON Backup button so you can save your data before resetting. If a phone connects to an old sync key whose data was deleted, it unpairs cleanly and returns to the pairing screen.
-- **Mobile post-pairing setup.** Pairing your phone via QR code or sync key opens an onboarding setup sheet with immediate toggles for class visibility, push alerts, Apple and Google Calendar subscription links, and widget setup instructions.
-- **Multi-Platform Widgets & Desktop Companion.** Bring your deadlines and courses to your home screen, lock screen, and desktop with a frosted glass aesthetic:
-  - **iPhone and iPad**: Native Scriptable Home and Lock Screen frosted liquid glass widgets with student ID header, course color accent bars, and clear assessment hierarchy; auto-updates styling and layout from Blackboarder and caches locally offline.
-  - **Android**: Live Web Widget frosted glass card and KWGT Kustom Widget integration.
-  - **Windows and Mac**: Windows 11/10 native companion app (`BlackboarderWidget.exe` from the latest release or **Settings > General**) connecting directly via personal Sync Key (with student ID header and website-synced styling/content cached locally for offline use), and Mac desktop wallpaper 1-line Terminal setup in **Settings > General**.
-  - **Hardware Detection**: Automatically detects your OS and device model to tailor setup instructions in extension **Settings > General** and companion **Settings > Calendar**.
-- **Live scan cancellation.** Click the close button (`✕`) on the live scan banner to cancel active scans across background HTTP and tab scanners immediately.
-- **Fast, responsive performance.** Smooth hardware-accelerated CSS view transitions, font preloading (`inter.woff2`, `inter-tight.woff2`), CSS containment (`contain: layout style paint`), and debounced search filtering.
-- **Dark mode** for the extension, the phone app, and Blackboard itself.
-- **Activity filter**: a bar on Blackboard's Activity page shows only the courses and kinds of item you pick (Exams & quizzes, Assignments & labs, Grades, Materials, Announcements), and keeps loading older items while a filter is on.
-- **Course colours on Blackboard**: each course keeps the colour you set in Blackboarder on Blackboard too (Activity, calendar, Grades, Messages, the course banner and tabs). New courses start with Blackboard's own colour.
-- **Automatic updates from GitHub**, checking GitHub via lightweight HTTP with toggleable auto-download, stale-file cleanup, and post-update changelog summaries (see [Automatic updates](#-automatic-updates)).
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="assets/screenshots/workspace-overview.png"><img src="assets/screenshots/workspace-overview.png" alt="Courseboarder Calendar, Up Next, Deadlines Queue and White-Default Tuition Alerts" width="100%" /></a><br/>
+      <strong>01. Calendar, Deadlines &amp; Tuition Tracking</strong><br/>
+      <sub>Live Month Grid &amp; Up Next queue, chronological <code>[Professor Update]</code> reconciliation, Arabic RTL bilingual mirrors, structured summaries, and unified Tuition &amp; Fees cards.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="assets/screenshots/marks-target-gpa.png"><img src="assets/screenshots/marks-target-gpa.png" alt="Courseboarder Marks Tab, Dual SGPA/CGPA, Target Grade Engine and 14 Global Grading Scales" width="100%" /></a><br/>
+      <strong>02. Marks, Target GPA &amp; 14 Global Scales</strong><br/>
+      <sub>Dual Term SGPA &amp; Cumulative CGPA, exact final exam score targets, automatic LMS grading scheme detection, Best-N-of-M drops, Mark Groups, and transcript import.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="assets/screenshots/universal-lms-courses.png"><img src="assets/screenshots/universal-lms-courses.png" alt="Courseboarder Universal LMS Support, Courses Tab and Portal Learner Wizard" width="100%" /></a><br/>
+      <strong>03. Universal LMS &amp; Syllabus Import</strong><br/>
+      <sub>Built-in adapters for Blackboard, Canvas, Moodle, and Brightspace, DOM Page Fallback for locked APIs, the 3-step Portal Learner Wizard, and local PDF/DOCX syllabus parsing.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="assets/screenshots/companion-and-widgets.png"><img src="assets/screenshots/companion-and-widgets.png" alt="Courseboarder Encrypted Vault Pairing and Live Phone Companion PWA" width="100%" /></a><br/>
+      <strong>04. Phone Companion, Vault &amp; Widgets</strong><br/>
+      <sub>Zero-knowledge AES-256-GCM vault (<code>CBD-</code> keys; legacy <code>BBS-</code> kept working), QR-paired offline Phone PWA, WebCal <code>.ics</code> feeds, and Windows, macOS, iOS, and Android widgets.</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
-## 🚀 Quick Start & Installation
+## Universal LMS Support
 
-Works in **Chrome, Firefox, Edge, Brave, Opera and Vivaldi**.
+Courseboarder evaluates your portal automatically so built-in LMS platforms work out of the box and any custom campus portal can be taught once and remembered permanently:
 
-### 1. Get the extension (or mobile scanner)
-
-- **Browser Stores & Packages:**
-  - **Chrome Web Store (Live & Latest - Recommended):** [Chrome Web Store](https://courseboarder.pages.dev/chrome-extension) (works on Chrome, Brave, desktop Edge, Opera, and Vivaldi with automatic updates)
-  - **Microsoft Edge Add-ons:** [Edge Add-ons](https://courseboarder.pages.dev/edge-extension) (currently hosts older `v1.8.34` while store review catches up; desktop Edge users can install from Chrome Web Store above)
-  - **Firefox Add-ons (Live - Desktop & Android):** [Add from Firefox Add-ons](https://courseboarder.pages.dev/firefox-extension) (currently approved `v1.8.54+`; GitHub Releases also provides [`blackboarder-android-firefox.zip`](https://github.com/yvs1n/courseboarder-extension/releases/latest/download/blackboarder-android-firefox.zip) for newest builds before store review finishes)
-- **iPhone / iPad Safari:** Install the free **Userscripts** Safari extension and add [`blackboarder.user.js`](https://courseboarder.pages.dev/blackboarder.user.js) (see [courseboarder.pages.dev/#install](https://courseboarder.pages.dev/#install)).
-- **GitHub Release (Unpacked / Auto-Updater):** Download **[`blackboarder-extension.zip`](https://github.com/yvs1n/courseboarder-extension/releases/latest)** from the latest release and unzip it somewhere permanent (for example `Documents\blackboarder`). Do not delete the folder afterwards; the browser loads the extension from it.
-- **With git:** `git clone https://github.com/yvs1n/courseboarder-extension.git` (loads from `dist/`).
-
-You do not need to build anything; everything is precompiled.
-
-### 2. Load the extension
-
-1. Open your browser's extensions page: `chrome://extensions`, `edge://extensions` or `brave://extensions`.
-2. Turn on **Developer mode** (top right).
-3. Click **Load unpacked** and select the unzipped folder (or the **`dist`** folder if using git).
-4. Pin **Blackboarder** to the toolbar.
-
-### 3. Configure updates in Settings
-
-Open **Settings > Updates** inside the Blackboarder extension:
-- **Automatic Updates** (on by default): automatically downloads new GitHub builds and reloads when idle.
-- **Show Changelog After Update** (on by default): opens a **What's New** summary the first time you open Blackboarder after an update.
-- Click **Check for Updates**, **Update Now**, or **Download Latest Extension (.zip)** anytime; all tasks, courses, and sync key stay intact.
-
-### 4. Use it
-
-1. Open Blackboard (for UOS: `https://elearning.sharjah.ac.ae/ultra/stream`).
-2. Click the floating **Scan Blackboard** button (the lightning bolt at the bottom right), or press **Alt+B** (**Option+Shift+B** on Mac) to open the popup.
-3. To keep Blackboarder open next to the page, open it in the browser's **side panel**.
+| Platform | Automatic Capabilities | Fallback &amp; Extras | Guide |
+| :--- | :--- | :--- | :--- |
+| **Blackboard Learn &amp; Ultra** | Stream REST API, course announcements, gradebook v1/v2 &amp; `/ultra/grades` scraping, XSRF token handling, Banner exam &amp; transcript scans | Optional Ultra Dark Mode, course color painter, Activity Stream course/type filters | [courseboarder.pages.dev/blackboard](https://courseboarder.pages.dev/blackboard/) |
+| **Canvas LMS** | Enrolled courses, Canvas Planner items, assignments, announcements, inline &amp; course grading standards | Automatic pagination, DOM page extraction when campus REST permissions are restricted | [courseboarder.pages.dev/canvas](https://courseboarder.pages.dev/canvas/) |
+| **Moodle** | Core calendar events, assignments, quizzes, and course modules across university themes | Built-in DOM page scanner automatically handles classic &amp; custom Moodle themes | [courseboarder.pages.dev/moodle](https://courseboarder.pages.dev/moodle/) |
+| **D2L Brightspace** | Course enrollments, Valence/LE content &amp; upcoming deadlines, Brightspace grade schemes (`Ranges`) | Seamless DOM fallback for restricted institutional endpoints | [courseboarder.pages.dev/brightspace](https://courseboarder.pages.dev/brightspace/) |
+| **Custom Portals (Portal Learner)** | **Launch Portal Learner** observes your logged-in portal in 3 guided steps to confirm courses, deadlines, and marks | Saves a reusable declarative `SiteRecipe` evaluated ahead of built-in adapters every semester | [courseboarder.pages.dev/universities](https://courseboarder.pages.dev/universities/) |
 
 ---
 
-## 📱 Phone App and Calendar
+## Global Grading Scales & Target GPA
 
-The phone app is at **`https://courseboarder.pages.dev/companion/`**. The site root, `courseboarder.pages.dev`, is the project's landing page.
+Students use dozens of different grading systems worldwide. Courseboarder handles them without tedious manual setup:
 
-1. On your phone, open `courseboarder.pages.dev/companion` in Safari or Chrome (it is a web app, not in the App Store or Play Store) and add it to your home screen: **Share > Add to Home Screen** on iPhone, or **Install app** in Chrome on Android.
-2. In the extension, open **Settings > Sync** and click **Show Pairing QR Code**.
-3. In the phone app, tap **Scan QR** (in the Setup Guide or **Settings > Sync**) and point the camera at the code. It pairs with your sync key, AI included, and loads your deadlines. No camera? Click **Copy Phone Pairing Link** instead and open it on the phone, or paste it into the sync key box.
-4. To get deadlines and classes in your calendar, open **Settings > Calendar**, choose what it shows (**Deadlines and classes**, **Deadlines only** or **Class schedule only**) and click **Copy Calendar Link** (or **Subscribe in Apple Calendar** in the phone app):
-   - **Apple Calendar:** opening the `webcal://` link asks to subscribe.
-   - **Google Calendar:** on a computer, go to **Other calendars > + > From URL** and paste the `https://.../feed.ics?key=...` link.
-
-The calendar link includes your sync key. Links without a key are rejected, so if an old subscription stops updating, copy the link again and re-subscribe.
+- **Automatic LMS Grading Scheme Detection:** During scans on Canvas (`grading_scheme` / `grading_standards`), Blackboard (`/gradebook/schemas`), Brightspace (`/grades/schemes/`), and Moodle letter pages, Courseboarder reads your institutional letter cutoffs automatically whenever exposed by your portal.
+- **14 Global Grading Archetypes:** Pick directly in **Settings &gt; General** or onboarding:
+  - US / North America 4.0 (`+/-`, A 93%), 4.0 Plus/Minus (A 90% · AUC, AUB, ZU), 4.0 Half-Step (A 90%, B+ 85% / 3.5 · UOS, QU), 4.0 High-Bar (A 95% · AURAK), Flat 4.0 (90/80/70/60), and 4.3 Extended Scale (`A+ = 4.3`)
+  - Canada 4.0 (Ontario, 50% pass) &amp; Saudi 5.0 Unified (`A+ 95 -> 5.0` · KSU, KAU, KKU, IAU)
+  - UK Honours (70/60/50/40 · UH-GAF, BUE, BUiD), Europe ECTS (`A-F -> 4.0` eq.), and German / GUC System (`50%` pass)
+  - Australia 7.0 (`HD 85 -> 7.0`), Australia 4.0 eq., and Percentage `0-100%`
+  - Plus dedicated Undergraduate &amp; Postgraduate toggles and university presets.
+- **Paste Any Scale:** Click **Paste Scale** in **Settings &gt; General** and drop in rows copied straight from your syllabus or handbook (e.g. `A+ 95-100 5.0`).
+- **Dual SGPA / CGPA & Target Calculator:** Compute exact percentages needed on remaining exams or coursework to hit your target course letter, Term SGPA, or scholarship Cumulative CGPA, with Best-N-of-M drops, hierarchical **Mark Groups**, bonus points, archived semesters, and Official Final Grade overrides.
+  - Explore interactive examples at [courseboarder.pages.dev/gpa-calculator](https://courseboarder.pages.dev/gpa-calculator/).
 
 ---
 
-## ⚙️ Settings and AI Keys
+## Key Capabilities
 
-No API key? The built-in parser reads announcements automatically, so everything works without one. A key only adds an AI model for long or vague announcements. Set the model and key in the **extension** (Settings > Scanning); the phone app uses the same one and never holds the key.
+- **Bilingual Offline Extraction (EN / العربية / Mixed):** Built-in local parser extracts assessments, due dates, explicit times, rooms, and syllabus weights with zero AI keys required. Switch **App Language** between English (LTR) and Arabic (RTL) in one click; every extracted or edited task maintains a synced bilingual mirror (`task.ar`).
+- **Chronological Professor Update Reconciliation:** Follow-up posts merge onto existing deadlines (`[Professor Update]`), updating rooms, weights, and postponed dates without duplicating tasks or letting older notes overwrite newer ones.
+- **Rulebook Triage &amp; Hidden Items:** Automatically routes non-applicable items (completed/superseded makeup exams, completed extensions, exhausted quota extras, dated post-exam review sessions) into **Hidden (N)** so GPA, calendars, alerts, and feeds stay clean while keeping details searchable for reference or sharing. Toggle **Include hidden deadlines** for widgets independently.
+- **Tuition &amp; Financial Deadlines:** Track tuition installments, registration deposits, and fees from university payment schedules or manual entries in Calendar, Up Next, Deadlines, WebCal feeds, and notifications without affecting GPA calculations. Customize one unified fee badge and border color in the Payments view (defaults to crisp `#ffffff`).
+- **Local PDF / Word Syllabus Import:** Drop any course syllabus `.pdf` or `.docx` in **Courses &gt; Import File** to extract class days, rooms, credit hours, assessment weights, and Best-N-of-M quiz/lab drop rules completely on-device.
+- **Extension Quick Actions &amp; Side Panel:** Use the popup or native Browser Side Panel (`Settings > General > Open in Side Panel`) with shared keyboard shortcuts (`Alt+B` quick scan) and Debug Stick inspection tools for troubleshooting.
 
-| Setting | What it is for | Default |
+---
+
+## Zero-Knowledge Privacy
+
+Courseboarder does **not** require email accounts, passwords, or institutional credentials:
+
+- **End-to-End AES-256-GCM Encryption:** Pairing devices derives a 256-bit AES-GCM vault key via HKDF-SHA256 from your random 130-bit secret Sync Key (`CBD-` prefix plus 26 characters; legacy `BBS-` keys remain 100% supported). Tasks, courses, marks, payments, and shared UI preferences are encrypted on-device before leaving your browser or phone.
+- **Private Credentials Stay Local:** Your university portal session cookies, passwords, and optional AI provider API keys stay strictly on your device.
+- **Web Push &amp; Calendar Access Control:** Read more in [Privacy Policy](https://courseboarder.pages.dev/privacy.html) and [Terms of Use](https://courseboarder.pages.dev/terms.html).
+
+---
+
+## Install Everywhere
+
+All data, courses, marks, and Sync Keys remain intact across store upgrades and manual refreshes.
+
+| Platform / Browser | Recommended Install Route | Release Archive / Alternative |
 | :--- | :--- | :--- |
-| **App Language** *(synced)* | Switch UI and task display between English (LTR) and Arabic / العربية (RTL), keeping bilingual task mirrors updated (Settings > General) | `en` (English) |
-| **AI provider** *(local)* | OpenRouter, IFM K2 Horizon (free daily tokens from platform.ifm.ai), or any OpenAI-compatible API (base URL and model name). Each keeps its own key, and **Test connection** checks it | OpenRouter |
-| **API key** *(local)* | AI extraction, PDF syllabus assist, and Arabic translation refinement | Empty (optional) |
-| **AI model** *(local)* | Model used through OpenRouter | `google/gemini-3.8-flash` |
-| **Auto-scan** *(local)* | Scans announcements when a Blackboard page loads | On |
-| **Theme** *(synced)* | Light, dark, or match the system | Match the system |
-| **University** *(synced)* | Grading scale for the GPA, and the built-in quick links (UOS only) (Settings > General) | Set by the first scan, else UOS |
-| **Show My Classes** *(synced)* | Each day's classes on Blackboarder's calendar (Settings > Calendar) | On |
-| **Show Payments on Calendar** *(synced)* | Tuition payment due dates on Blackboarder's calendar (Settings > Calendar) | On |
-| **Calendar Link Shows** *(synced)* | What the subscription link shows: deadlines and classes, deadlines only, or classes only (Settings > Calendar) | Deadlines and classes |
-| **Deadline Reminder Timing** *(synced)* | Lead hours before deadlines trigger reminders (Settings > Alerts) | Default schedule |
-| **Class Reminders** *(synced)* | A reminder before each class (Settings > Alerts) | 15 minutes before |
+| **Google Chrome, Brave, Opera, Vivaldi** | [Chrome Web Store](https://courseboarder.pages.dev/chrome-extension) (automatic updates) | Unpacked ZIP: [`blackboarder-extension.zip`](https://github.com/yvs1n/courseboarder-extension/releases/latest) |
+| **Microsoft Edge** | [Microsoft Edge Add-ons](https://courseboarder.pages.dev/edge-extension) (automatic updates) | Also installs cleanly via [Chrome Web Store](https://courseboarder.pages.dev/chrome-extension) |
+| **Mozilla Firefox (Desktop &amp; Android)** | [Firefox Add-ons (AMO)](https://courseboarder.pages.dev/firefox-extension) (automatic updates) | Unpacked / mobile ZIP: [`blackboarder-android-firefox.zip`](https://github.com/yvs1n/courseboarder-extension/releases/latest) |
+| **iPhone &amp; iPad Safari** | Free **Userscripts** app + [`blackboarder.user.js`](https://courseboarder.pages.dev/blackboarder.user.js) + [Phone Companion PWA](https://courseboarder.pages.dev/companion/) | Add the Companion PWA to Home Screen via Safari Share |
+| **Android Browsers** | [Firefox for Android](https://courseboarder.pages.dev/firefox-extension), Microsoft Edge, or Quetta + [Phone Companion PWA](https://courseboarder.pages.dev/companion/) | Built-in Web Push deadline &amp; class reminders |
+
+For unpacked developer-mode installation and the one-time in-place auto-updater (`update.bat` on Windows / `sh update.sh` on macOS &amp; Linux), see [Installing Courseboarder](docs/INSTALL_EXTENSION.md).
 
 ---
 
-## 🔄 Automatic Updates
+## Phone App, Calendar Sync &amp; Widgets
 
-Updates are configured directly inside **Settings > Updates**:
-
-- **Background checks:** The extension checks this repository every 15 minutes using lightweight HTTP without running background processes.
-- **In-place upgrades:** Clones on a clean `main` branch and unpacked installs that registered the local helper once (`update.bat` on Windows or `./update.sh` on macOS/Linux) replace updated files cleanly in place and reload immediately when you click **Update now** (or auto-restart when idle when **Automatic Updates** is on). Otherwise download and extract the latest ZIP while keeping all tasks, courses, and settings intact.
-- **What's New changelog:** Toggle **Show Changelog After Update** in **Settings > Updates**, or expand the changelog section there anytime. All your tasks, courses, profile, and settings are 100% kept.
-
-Each build is identified by a hash of its files, so a change that does not touch the extension does not update it.
+1. **Phone Companion PWA:** Open [courseboarder.pages.dev/companion](https://courseboarder.pages.dev/companion/) on iOS or Android and tap **Scan QR** to pair with **Settings &gt; Sync** in the extension (or copy your Phone Pairing Link).
+2. **Native Calendar Feeds (RFC 5545 `.ics`):** In **Settings &gt; Calendar**, copy your private subscription URL for **Apple Calendar**, **Google Calendar**, or **Outlook**:
+   ```text
+   webcal://courseboarder.pages.dev/feed.ics?key=CBD-XXXXXXXXXXXXXXXXXXXXXXXXXX
+   ```
+3. **Lock Screen &amp; Desktop Widgets:**
+   - **Windows 10 / 11:** Download `BlackboarderWidget.exe` from the [Latest Release](https://github.com/yvs1n/courseboarder-extension/releases/latest) and paste your Sync Key for an offline-cached, self-updating desktop &amp; lock-screen widget.
+   - **macOS:** Configure the 1-line dynamic desktop widget setup directly under **Settings &gt; General**.
+   - **iPhone &amp; iPad:** Use the **Scriptable** home/lock-screen frosted widget setup in the Companion App (`widgets/ios/`).
+   - **Android:** Pin a live Web Widget card or import the **KWGT** preset (`widgets/android/`).
+   - Full walkthrough: [courseboarder.pages.dev/calendar-sync](https://courseboarder.pages.dev/calendar-sync/).
 
 ---
 
-## 🧪 Development
+## Development
+
+Prerequisites: **Node.js 22+** and **npm**.
 
 ```bash
-npm install        # install dependencies
-npm run build      # build dist/ and sync versions
-npm run lint       # type-check plus style, JSON and version-sync checks
-npm test           # run the Vitest suite
-npm run package    # build the release zip into release/
+git clone https://github.com/yvs1n/courseboarder-extension.git
+cd courseboarder-extension
+npm ci
+npm run build         # compiles extension (dist/), store builds (build/store, build/firefox), and desktop/companion assets
+npx tsc --noEmit -p . # TypeScript verification
+npm run lint          # type, style, 0px CSS border-radius, typography, and version-sync checks
+npm test              # Vitest unit & integration test suite
 ```
 
-This repository is published from a private source repository, so changes made directly here are overwritten by the next publish. Bug reports and ideas are welcome as issues.
-
-- **Source:** `src/` (TypeScript), `public/` (manifest and icons), `updater/` (update helper).
-- **Generated:** `dist/`, the `version.json` files and `src/buildInfo.ts`.
-
-[`AGENTS.md`](AGENTS.md) lists what is where and the rules the code follows.
-
----
-
-## 📂 Project Structure
+### Project Structure
 
 ```text
-blackboarder-extension/
-|-- src/                  Extension source (TypeScript)
-|   |-- popup/            Popup and side panel (modules/ incl. calibrationModal, language, debugStick; styles/)
-|   |-- content/          Scraper and dark mode for Blackboard pages
-|   |-- background/       Background worker: sync, reminders, automatic updates
-|   |-- scan/             Shared Blackboard API readers, syllabus discovery, and scan pipeline
-|   |-- rulebook/         Compiled applicability & zero-weight rules for Hidden triage
-|   |-- engine/           Deadline detection & bilingual Arabic translation (local + optional AI)
-|   |-- core/             Courses, weights, schedules, i18n, calibration wizard, shared preferences
-|   `-- utils/            Utilities grouped into storage/, sync/, tasks/, marks/, extension/, ui/
-|
-|-- dist/                 Built extension; load this folder (generated)
-|-- assets/               Shared branding, extension icons, and fonts
-|-- updater/              Optional native update helper (copied into dist/ by the build)
-|-- update.bat, update.sh Optional one-time updater registration
-|-- widgets/windows/      Windows 10/11 desktop & lock screen companion source (BlackboarderWidget.exe)
-|-- public/               Extension manifest template (`manifest.json`)
-|-- scripts/              Build, lint and packaging scripts
-|-- tests/                Automated tests (grouped by domain)
-|-- docs/                 Install guide, privacy policy, and terms
-|
-|-- CHANGELOG.md          Release notes
-`-- AGENTS.md             Project map and rules for contributors and coding agents
+courseboarder-extension/
+|-- src/
+|   |-- adapters/     Universal LMS adapters (Blackboard, Canvas, Moodle, Brightspace, Portal Learner)
+|   |-- core/         Course engine, syllabus weight rules, 14 global scales, payments, semesters, i18n
+|   |-- rulebook/     Hierarchical applicability (B5) & grade allocation rules (B6)
+|   |-- engine/       Local EN/AR deadline extraction & optional AI confirmation/translation layer
+|   |-- scan/         Unified LMS API readers, auto-scan throttling, and shared scan pipeline
+|   |-- background/   Chrome/Firefox service worker (HTTP scanner, Portal Learner, notifications, sync)
+|   |-- content/      Active-tab scraper, floating Scan button, Ultra dark theme, filters, course colors
+|   |-- popup/        Browser popup & Side Panel UI (Calendar, Deadlines, Marks, Courses, Payments, Settings)
+|   |-- userscript/   iOS/iPadOS Safari Userscripts scanner + Companion vault bridge
+|   |-- mobile/       Phone Companion core engine (window.BBCore)
+|   `-- utils/        Vault cryptography, sync merging, GPA math, calendar feed helpers, and local storage
+|-- public/           Manifest V3 definition and browser permissions
+|-- widgets/          Windows (.NET C#), macOS, iOS Scriptable, and Android KWGT widget implementations
+|-- updater/          Optional in-place ZIP / git-clone updater helpers (update.bat / update.sh)
+|-- assets/           Shared branding logos, extension icons, bundled Inter fonts, store graphics, and screenshots
+|-- docs/             Installation instructions, design system spec, privacy & terms documentation
+`-- tests/            Comprehensive Vitest test suite covering extraction, GPA, rules, LMS adapters, and sync
 ```
-
-**Guides:** [Install the extension](docs/INSTALL_EXTENSION.md) | [Website](https://courseboarder.pages.dev/) | [Supported Universities](https://courseboarder.pages.dev/universities/)
 
 ---
 
-## 📄 License
+## Changelog &amp; Support
 
-The extension is open source under the [MIT License](LICENSE). The website ([courseboarder.pages.dev](https://courseboarder.pages.dev)) and phone app ([courseboarder.pages.dev/companion](https://courseboarder.pages.dev/companion/)) are a separate hosted service.
+- **Release Notes:** Full readable version history at [courseboarder.pages.dev/changelog](https://courseboarder.pages.dev/changelog/) and [CHANGELOG.md](CHANGELOG.md).
+- **Questions &amp; University Requests:** Browse [FAQs](https://courseboarder.pages.dev/#faq) or submit a grading scale / university portal request via [courseboarder.pages.dev/#contact](https://courseboarder.pages.dev/#contact).
+
+## License
+
+Licensed under the [MIT License](LICENSE). Built by [Yassin Ragab](https://yassinr.me).

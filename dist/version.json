@@ -1,20 +1,21 @@
 {
-  "version": "2.0.0",
-  "build": "95ecd352590a",
-  "commit": "e8638f2222ff26bcca4c46c16fba9c395599a026",
-  "shortCommit": "e8638f2",
-  "timestamp": "2026-12-14T21:22:51.828Z",
-  "message": "fix(stores): ensure syncFirefoxListing runs after successful web-ext sign",
+  "version": "2.1.0",
+  "build": "74dad64bc51a",
+  "commit": "043619e469a7be7ea18e756ef3c485dd1f8cd608",
+  "shortCommit": "043619e",
+  "timestamp": "2026-12-15T15:34:19.107Z",
+  "message": "Merge branch 'main' of https://github.com/yvs1n/courseboarder",
   "changelog": [
-    "Meet Courseboarder (Universal LMS Support): Blackboarder is now Courseboarder! Works out of the box with Blackboard, Canvas, Moodle, and Brightspace, with zero changes required for existing students (your BBS- sync key, deadlines, courses, and grades keep working automatically).",
-    "Teach Any University Portal Wizard: On a custom or regional campus portal? Open Settings > Scanning > Launch Portal Learner to passively detect your courses, deadlines, grades, and announcements, confirm them once, and scan automatically every semester.",
-    "Global Grading Scale Presets: Added built-in US 4.0, Canada Ontario 4.0, UK Honours, Europe ECTS, and Australia HD-P scales alongside UAE universities, plus a cleaner Marks empty state and sharper Dark Mode modal contrast."
+    "14 Global Grading Scales & Auto LMS Scheme Detection: Automatically reads letter cutoffs from Canvas, Blackboard, Brightspace, and Moodle when exposed by your portal, adds 14 global grading scale archetypes (US 4.0, Canada, Saudi 5.0, UK Honours, Europe ECTS, German/GUC, Australia 7.0/4.0, 0-100%, and UAE presets), and adds Paste Scale so you can paste any syllabus table in seconds.",
+    "Type-to-Search University Onboarding & Scan Check: Type your university name during setup to get an instant grading scale and LMS recommendation, then confirm HTTP scan results on your first calibration (or jump straight to page-DOM Tab Scan or the Portal Learner Wizard if anything looks off).",
+    "New Courseboarder Square Logo & Unified Payment Alerts: Updated extension, web, and store branding to the new Courseboarder square calendar icon, and standardized Tuition & Fees badges to a clean white default with a custom color picker in the Payments view.",
+    "Privacy-Safe Report Issue Modal: Report broken screens directly from Settings with a locally rendered, PII-redacted screen preview (never capturing background tabs or passwords) and non-PII diagnostics."
   ],
   "repo": "yvs1n/courseboarder-extension",
   "branch": "main",
   "files": [
-    "assets/popup-CxeYh-0x.css",
-    "assets/popup-Cymr42h5.js",
+    "assets/popup-Bt0k0qjZ.js",
+    "assets/popup-IYuPOuCK.css",
     "background.js",
     "blackboard-dark.css",
     "blackboard-dark.js",

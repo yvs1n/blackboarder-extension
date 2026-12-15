@@ -7,7 +7,7 @@ export function sanitizeProfile(raw: unknown): StudentProfile | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const id = typeof r.universityId === 'string' ? r.universityId : '';
-  if (!ALL_UNIVERSITY_AND_SCALE_PRESETS.some(u => u.id === id)) return null;
+  if (!ALL_UNIVERSITY_AND_SCALE_PRESETS.some(u => u.id === id) && getUniversity(id).id === 'other' && id !== 'other') return null;
   const updatedAt = typeof r.updatedAt === 'string' && !isNaN(Date.parse(r.updatedAt)) ? r.updatedAt : new Date(0).toISOString();
   const profile: StudentProfile = { universityId: id, updatedAt };
   if (typeof r.studentName === 'string' && r.studentName.trim() && !isGenericPlaceholderName(r.studentName.trim())) {
@@ -18,7 +18,12 @@ export function sanitizeProfile(raw: unknown): StudentProfile | null {
   if (typeof r.major === 'string' && r.major.trim()) profile.major = r.major.trim();
   if (typeof r.college === 'string' && r.college.trim()) profile.college = r.college.trim();
   const scale = normalizeGradeScale(r.gradeScale);
-  if (scale) profile.gradeScale = scale;
+  if (scale) {
+    profile.gradeScale = scale;
+    if (r.gradeScaleSource === 'custom' || r.gradeScaleSource === 'detected') {
+      profile.gradeScaleSource = r.gradeScaleSource;
+    }
+  }
   if (r.source === 'picked' || r.source === 'detected') profile.source = r.source;
   if (r.studyLevel === 'postgraduate' || r.studyLevel === 'undergraduate') {
     profile.studyLevel = r.studyLevel;
@@ -26,16 +31,16 @@ export function sanitizeProfile(raw: unknown): StudentProfile | null {
   if (typeof r.priorCredits === 'number' && !isNaN(r.priorCredits) && r.priorCredits >= 0 && r.priorCredits <= 300) {
     profile.priorCredits = Math.round(r.priorCredits * 10) / 10;
   }
-  if (typeof r.priorGpa === 'number' && !isNaN(r.priorGpa) && r.priorGpa >= 0 && r.priorGpa <= 5.0) {
+  if (typeof r.priorGpa === 'number' && !isNaN(r.priorGpa) && r.priorGpa >= 0 && r.priorGpa <= 100) {
     profile.priorGpa = Math.round(r.priorGpa * 100) / 100;
   }
   if (typeof r.targetCredits === 'number' && !isNaN(r.targetCredits) && r.targetCredits > 0 && r.targetCredits <= 300) {
     profile.targetCredits = Math.round(r.targetCredits);
   }
-  if (typeof r.targetTermGpa === 'number' && !isNaN(r.targetTermGpa) && r.targetTermGpa >= 0 && r.targetTermGpa <= 5.0) {
+  if (typeof r.targetTermGpa === 'number' && !isNaN(r.targetTermGpa) && r.targetTermGpa >= 0 && r.targetTermGpa <= 100) {
     profile.targetTermGpa = Math.round(r.targetTermGpa * 100) / 100;
   }
-  if (typeof r.targetCgpa === 'number' && !isNaN(r.targetCgpa) && r.targetCgpa >= 0 && r.targetCgpa <= 5.0) {
+  if (typeof r.targetCgpa === 'number' && !isNaN(r.targetCgpa) && r.targetCgpa >= 0 && r.targetCgpa <= 100) {
     profile.targetCgpa = Math.round(r.targetCgpa * 100) / 100;
   }
   if (r.targetGpaMode === 'cgpa' || r.targetGpaMode === 'term') {
@@ -80,6 +85,7 @@ export function newerProfile(a: StudentProfile | null | undefined, b: StudentPro
     currentSemesterName: newer.currentSemesterName || older.currentSemesterName,
     lmsType: newer.lmsType || older.lmsType,
     detectedLmsType: newer.detectedLmsType || older.detectedLmsType,
+    gradeScaleSource: newer.gradeScale ? newer.gradeScaleSource : (older.gradeScale ? older.gradeScaleSource : undefined),
     studyLevel: newer.studyLevel || older.studyLevel
   };
 }

@@ -102,6 +102,7 @@ import {
   setupSettingsEvents,
 } from './modules/settingsView';
 import { initLmsWizardModal } from './modules/lmsWizardModal';
+import { initFeedbackModal } from './modules/feedbackModal';
 import { dom, formatDateKey, popupActions, popupState } from './modules/state';
 import {
   applyTaskUpdateLocal,
@@ -340,6 +341,7 @@ async function initApp() {
   initDebugStick();
   initCalibrationModal();
   initLmsWizardModal();
+  initFeedbackModal();
   setupStorageAndSyncListeners();
 
   getScanStatus().then(status => {

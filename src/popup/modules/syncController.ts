@@ -433,6 +433,7 @@ export function setupStorageAndSyncListeners() {
       }
       if (area === 'local' && changes.bbs_settings) {
         const newSettings = changes.bbs_settings.newValue as any;
+        const oldSettings = changes.bbs_settings.oldValue as any;
         let uiNeedsReload = false;
         if (newSettings?.theme && newSettings.theme !== popupState.currentThemeSetting) {
           applyTheme(newSettings.theme);
@@ -459,6 +460,10 @@ export function setupStorageAndSyncListeners() {
         const showPayEl = document.getElementById('toggle-show-payments-calendar') as HTMLInputElement | null;
         if (showPayEl && typeof newSettings?.showPaymentsInCalendar === 'boolean') {
           showPayEl.checked = newSettings.showPaymentsInCalendar;
+          uiNeedsReload = true;
+        }
+        if (newSettings?.paymentColor && newSettings.paymentColor !== oldSettings?.paymentColor) {
+          popupActions.renderPaymentsView?.();
           uiNeedsReload = true;
         }
         const showHiddenWidgetsEl = document.getElementById('setting-show-hidden-widgets') as HTMLInputElement | null;

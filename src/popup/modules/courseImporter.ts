@@ -209,12 +209,12 @@ export function exportCoursesJson() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'blackboarder-courses.json';
+  a.download = 'courseboarder-courses.json';
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  popupActions.showToast('Exported blackboarder-courses.json');
+  popupActions.showToast('Exported courseboarder-courses.json');
 }
 
 export async function handleResetCourses() {

@@ -40,6 +40,48 @@
   border-inline-start: 3px solid var(--text-main);
 }
 
+.calibration-data-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--surface-border);
+  background: var(--surface);
+}
+
+.cal-check-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 180px;
+  flex: 1;
+}
+
+.cal-check-copy strong {
+  font-size: 11px;
+  color: var(--text-main);
+}
+
+.cal-check-copy span {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.cal-check-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cal-mini-btn {
+  font-size: 10.5px;
+  padding: 4px 8px;
+  min-height: 24px;
+}
+
 .cal-ai-panel {
   border: 1px solid var(--surface-border);
   background: var(--surface);

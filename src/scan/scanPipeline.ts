@@ -271,7 +271,7 @@ export async function runScanPipeline(input: ScanPipelineInput): Promise<ScanPip
   const gb = input.gradebook;
   const portalLabel = input.lmsName || 'Blackboard';
   console.info(
-    `[Blackboarder] Gradebook: ${gb.coursesRead > 0 ? `${gb.coursesRead}/${gb.courses} courses read, ${gradebookMarks.length} marks` : 'not readable (signed out?)'}` +
+    `[Courseboarder] Gradebook: ${gb.coursesRead > 0 ? `${gb.coursesRead}/${gb.courses} courses read, ${gradebookMarks.length} marks` : 'not readable (signed out?)'}` +
     (unmatchedMarks.length ? `; no matching deadline for: ${unmatchedMarks.map(u => `${u.courseName || '?'}: ${u.title}`).join(' | ')}` : '') +
     (gb.skipped.length ? `; not read: ${gb.skipped.join(' | ')}` : '')
   );

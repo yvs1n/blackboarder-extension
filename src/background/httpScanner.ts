@@ -1,7 +1,7 @@
 import { getSettings, getLastScanCheckpoint, getUserCourses, autoRegisterDiscoveredCourses, setScanStatus } from '../utils/storage/index';
 import { GRADEBOOK_REPORT_KEY } from '../utils/marks/gradebook';
 import { SESSION_STATUS_KEY } from '../utils/extension/sessionStatus';
-import { getProfile, saveProfile, detectUniversityFromHost } from '../utils/storage/profile';
+import { getProfile, saveProfile, detectUniversityFromHost, saveDetectedGradeScale } from '../utils/storage/profile';
 import { profileUniversity } from '../core/studentProfile';
 import { getExtraSites, isLikelyBlackboardUrl } from '../utils/extension/blackboardSites';
 import { refreshExamSchedule, examRefreshNote } from './examRefresh';
@@ -277,6 +277,10 @@ export async function runHttpPortalScan(options: HttpScanOptions = {}): Promise<
         });
       }
     } catch {}
+
+    if (snap.detectedGradeScale && snap.detectedGradeScale.length >= 3) {
+      await saveDetectedGradeScale(snap.detectedGradeScale, new URL(origin).hostname, detectedLms).catch(() => false);
+    }
 
     // What each gradebook held on the last scan, kept on this device only, to explain a missing mark
     try {

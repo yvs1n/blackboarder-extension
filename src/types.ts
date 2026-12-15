@@ -90,6 +90,8 @@ export interface StudentProfile {
   college?: string;
   /** The student's own scale; replaces the university's when set */
   gradeScale?: { letter: string; min: number; points: number }[];
+  /** 'custom' when manually edited/pasted/picked by student, 'detected' when auto-fetched from LMS */
+  gradeScaleSource?: 'custom' | 'detected';
   /** 'picked' in onboarding or Settings, 'detected' from the Blackboard address */
   source?: 'picked' | 'detected';
   /** Academic level: switches university grading rules & minimum passing mark */
@@ -332,6 +334,8 @@ export interface UserSettings {
   showClassesInCalendar?: boolean;
   /** Unpaid financial deadlines in Calendar & Deadlines; on unless turned off */
   showPaymentsInCalendar?: boolean;
+  /** Unified hex color shared across all tuition & payment items (white `#ffffff` by default) */
+  paymentColor?: string;
   /** Include rule-hidden (not applicable) deadlines on home/lock screen & wallpaper widgets; off by default */
   showHiddenInWidgets?: boolean;
   customDomains: string[];
@@ -360,6 +364,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   classReminderMinutes: 15,
   showClassesInCalendar: true,
   showPaymentsInCalendar: true,
+  paymentColor: '#ffffff',
   showHiddenInWidgets: false,
   customDomains: ['blackboard.sharjah.ac.ae', 'elearning.sharjah.ac.ae', 'blackboard.com'],
   autoSyncMidnight: true,

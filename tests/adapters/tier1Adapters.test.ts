@@ -12,6 +12,7 @@ import { runHttpPortalScan } from '../../src/background/httpScanner';
 import { getUniversity, GLOBAL_SCALE_PRESETS } from '../../src/core/universities';
 import { sanitizeProfile } from '../../src/core/studentProfile';
 import { buildGpaSummary } from '../../src/utils/marks/gpa';
+import { saveDetectedGradeScale } from '../../src/utils/storage/profile';
 
 function installMockChrome(initial: Record<string, any> = {}) {
   const store: Record<string, any> = { ...initial };
@@ -316,7 +317,8 @@ describe('Tier 1 Built-in LMS Adapters (Canvas, Moodle, Brightspace) & Global Sc
       const mins = g.gradeScale.map(r => r.min);
       expect([...mins].sort((a, b) => b - a)).toEqual(mins);
       expect(mins[mins.length - 1]).toBe(0);
-      expect(g.gradeScale[0].points).toBe(4);
+      expect(g.gradeScale[0].points).toBeGreaterThanOrEqual(4);
+      expect(g.gradeScale[0].points).toBeLessThanOrEqual(100);
       expect(sanitizeProfile({ universityId: g.id, updatedAt: '2026-12-14T00:00:00Z' })?.universityId).toBe(g.id);
     }
 
@@ -336,5 +338,65 @@ describe('Tier 1 Built-in LMS Adapters (Canvas, Moodle, Brightspace) & Global Sc
     expect(buildGpaSummary([task(91)], syllabi, us.gradeScale).courses[0].letter).toBe('A-');
     expect(buildGpaSummary([task(55)], syllabi, ects.gradeScale).courses[0].letter).toBe('E');
     expect(buildGpaSummary([task(86)], syllabi, au.gradeScale).courses[0].letter).toBe('HD');
+  });
+
+  it('auto-detects grading schemes from Canvas & Brightspace without overwriting custom user scales', async () => {
+    const canvasSnap = await canvasAdapter.scanHttp({
+      origin: 'https://gaf.instructure.com',
+      fetchFn: async (path: string) => {
+        if (path === '/api/v1/users/self/profile') {
+          return new Response(JSON.stringify({ id: 5, name: 'Omar Adel' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        if (path.startsWith('/api/v1/courses?')) {
+          return new Response(
+            JSON.stringify([{
+              id: 201,
+              name: 'UK Honours Software',
+              course_code: 'SW101',
+              grading_scheme: [['1st', 0.7], ['2:1', 0.6], ['2:2', 0.5], ['3rd', 0.4], ['F', 0]]
+            }]),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+    });
+    expect(canvasSnap.detectedGradeScale?.map(r => r.letter)).toEqual(['1st', '2:1', '2:2', '3rd', 'F']);
+    expect(canvasSnap.detectedGradeScale?.[0].min).toBe(70);
+
+    const bsSnap = await brightspaceAdapter.scanHttp({
+      origin: 'https://d2l.example.edu',
+      fetchFn: async (path: string) => {
+        if (path.includes('/users/whoami')) return new Response(JSON.stringify({ Identifier: '9', UniqueName: 'nada' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        if (path.includes('/enrollments/myenrollments')) {
+          return new Response(JSON.stringify({ Items: [{ OrgUnit: { Id: 88, Name: 'Math', Code: 'M101', Type: { Code: 'Course Offering' } }, Access: { IsActive: true } }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        if (path.includes('/grades/schemes/')) {
+          return new Response(JSON.stringify([{
+            Id: 1,
+            Name: 'Uni Scheme',
+            Ranges: [{ Symbol: 'A', PercentStart: 92 }, { Symbol: 'B', PercentStart: 82 }, { Symbol: 'C', PercentStart: 72 }, { Symbol: 'F', PercentStart: 0 }]
+          }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+    });
+    expect(bsSnap.detectedGradeScale?.[0].letter).toBe('A');
+    expect(bsSnap.detectedGradeScale?.[0].min).toBe(92);
+
+    const store = installMockChrome({
+      bbs_profile: { universityId: 'other', updatedAt: '2026-12-10T00:00:00.000Z' }
+    });
+    expect(await saveDetectedGradeScale(canvasSnap.detectedGradeScale, 'gaf.instructure.com', 'canvas')).toBe(true);
+    expect(store.bbs_profile?.gradeScaleSource).toBe('detected');
+
+    store.bbs_profile = {
+      universityId: 'other',
+      gradeScale: [{ letter: 'A', min: 95, points: 4 }, { letter: 'B', min: 85, points: 3 }, { letter: 'F', min: 0, points: 0 }],
+      gradeScaleSource: 'custom',
+      updatedAt: '2026-12-14T00:00:00.000Z'
+    };
+    expect(await saveDetectedGradeScale(canvasSnap.detectedGradeScale, 'gaf.instructure.com', 'canvas')).toBe(false);
+    expect(store.bbs_profile.gradeScale[0].min).toBe(95);
   });
 });

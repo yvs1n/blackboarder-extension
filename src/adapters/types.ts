@@ -4,6 +4,8 @@ import type { FallbackDecision } from '../scan/scanFallback';
 import type { GradebookReportRow } from '../utils/marks/gradebook';
 import type { ScanCheckpoint } from '../utils/storage/scanStorage';
 
+import type { GradeRow } from '../core/universities';
+
 export type BuiltInLmsId = 'blackboard' | 'canvas' | 'moodle' | 'brightspace' | 'custom';
 export type LmsId = BuiltInLmsId | (string & {});
 
@@ -27,6 +29,8 @@ export interface AdapterScanSnapshot {
   courses: Map<string, CourseMeta>;
   courseIds: string[];
   discoveredCourses?: Array<{ courseName: string; courseCode?: string; color?: string; fromMembership?: boolean }>;
+  /** Automatically extracted LMS course grading scale, if exposed by the portal */
+  detectedGradeScale?: GradeRow[];
   streamAnnouncements: Announcement[];
   courseAnnouncements: Announcement[];
   directTasks: DeadlineTask[];

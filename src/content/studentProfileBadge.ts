@@ -120,7 +120,7 @@ export async function startStudentProfileBadge(): Promise<void> {
       <div class="bbs-pbc-stats">
         ${courseCount ? `<span class="bbs-pbc-stat-chip">${escapeHtml(courseCount)}</span>` : ''}
         ${gpaDisplay ? `<span class="bbs-pbc-stat-chip bbs-pbc-gpa-chip">${escapeHtml(gpaDisplay)}</span>` : ''}
-        <button type="button" class="bbs-pbc-action" id="bbs-pbc-open-btn" title="Open Blackboarder">Sidekick ↗</button>
+        <button type="button" class="bbs-pbc-action" id="bbs-pbc-open-btn" title="Open Courseboarder">Courseboarder ↗</button>
       </div>
     `;
 

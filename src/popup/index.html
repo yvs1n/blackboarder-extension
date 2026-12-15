@@ -232,7 +232,24 @@
     <div class="header-top">
       <div class="brand" title="Courseboarder (Shortcut: Alt+B)">
         <div class="brand-icon">
-          <svg class="ui-icon" style="width: 16px; height: 16px;"><use href="#icon-bolt"></use></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="28" height="28" style="display:block;width:100%;height:100%;" aria-hidden="true">
+            <rect x="0" y="0" width="512" height="512" fill="#141417"/>
+            <rect x="14" y="14" width="484" height="484" fill="none" stroke="#ffffff" stroke-width="6" stroke-opacity="0.18"/>
+            <rect x="88" y="182" width="336" height="248" fill="#ffffff"/>
+            <rect x="88" y="102" width="336" height="70" fill="#27272f"/>
+            <path d="M88 172 L88 102 L424 102 L424 172" fill="none" stroke="#52525b" stroke-width="4"/>
+            <rect x="88" y="172" width="112" height="10" fill="#dc2626"/>
+            <rect x="200" y="172" width="112" height="10" fill="#4b99d2"/>
+            <rect x="312" y="172" width="112" height="10" fill="#489160"/>
+            <rect x="158" y="74" width="32" height="52" fill="#f4f4f6" stroke="#71717a" stroke-width="4"/>
+            <rect x="322" y="74" width="32" height="52" fill="#f4f4f6" stroke="#71717a" stroke-width="4"/>
+            <rect x="134" y="224" width="184" height="20" fill="#71717a"/>
+            <rect x="134" y="268" width="142" height="20" fill="#71717a"/>
+            <rect x="134" y="312" width="156" height="20" fill="#71717a"/>
+            <rect x="134" y="356" width="108" height="20" fill="#71717a"/>
+            <rect x="296" y="286" width="102" height="102" fill="#141417" stroke="#ffffff" stroke-width="6"/>
+            <polyline points="322,337 341,356 376,317" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="square"/>
+          </svg>
         </div>
         <div class="brand-title">Courseboarder <span class="brand-badge hidden" hidden></span></div>
       </div>
@@ -262,7 +279,7 @@
           <svg class="ui-icon hsb-spinner" id="hsb-icon"><use href="#icon-sparkles"></use></svg>
         </div>
         <div class="hsb-content">
-          <span class="hsb-text" id="hsb-text">Scanning Blackboard...</span>
+          <span class="hsb-text" id="hsb-text">Scanning portal...</span>
         </div>
         <button type="button" class="hsb-close" id="hsb-close" title="Dismiss" aria-label="Dismiss notification">✕</button>
       </div>
@@ -337,7 +354,7 @@
     <div class="eub-top-row">
       <div class="eub-badge-group">
         <span class="eub-pill">Update</span>
-        <span class="eub-commit" id="eub-commit-badge">v2.0.0</span>
+        <span class="eub-commit" id="eub-commit-badge">v2.1.0</span>
       </div>
       <button type="button" class="eub-close-btn" id="btn-ext-update-dismiss" aria-label="Dismiss update">&times;</button>
     </div>
@@ -670,11 +687,12 @@
 
   <!-- VIEW 4: Settings -->
   <section id="view-settings" class="view-panel">
-    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px;">
       <div>
         <h3 style="font-size: 15px; font-weight: 700; color: var(--text-main);">Settings &amp; Preferences</h3>
         <p style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Pick a section below. Save Settings saves every section.</p>
       </div>
+      <button type="button" class="btn-secondary" id="btn-settings-feedback" style="font-size: 10.5px; padding: 4px 9px; min-height: 26px; flex-shrink: 0;">Report Issue</button>
     </div>
 
     <form id="form-settings">
@@ -768,7 +786,15 @@
               <span class="setting-desc" id="grade-scale-note"></span>
               <div class="grade-scale-actions">
                 <button type="button" class="btn-secondary" id="btn-grade-row-add">+ Add Letter</button>
+                <button type="button" class="btn-secondary" id="btn-grade-scale-paste">Paste Scale</button>
                 <button type="button" class="btn-secondary" id="btn-grade-scale-reset">Use University Scale</button>
+              </div>
+              <div id="grade-scale-paste-box" style="display: none; margin-top: 8px; padding: 8px; background: var(--surface-hover); border: 1px solid var(--surface-border);">
+                <textarea id="grade-scale-paste-input" class="form-input" rows="4" placeholder="Paste any university grading table, e.g.&#10;A+ 95-100 5.0&#10;A 90-94 4.75&#10;B+ 85-89 4.5" style="font-size: 11px; resize: vertical; width: 100%; box-sizing: border-box;"></textarea>
+                <div style="display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px;">
+                  <button type="button" class="btn-secondary" id="btn-grade-scale-paste-cancel" style="font-size: 10.5px; padding: 3px 10px;">Cancel</button>
+                  <button type="button" class="btn-primary" id="btn-grade-scale-paste-apply" style="font-size: 10.5px; padding: 3px 10px;">Apply Scale</button>
+                </div>
               </div>
             </div>
           </div>
@@ -789,7 +815,7 @@
                   </div>
                   <div>
                     <label class="form-label" for="setting-prior-gpa" style="font-size: 10.5px;">Starting Cumulative GPA</label>
-                    <input type="number" id="setting-prior-gpa" class="form-input" placeholder="e.g. 3.40" min="0" max="4.0" step="0.01" style="font-size: 11.5px;">
+                    <input type="number" id="setting-prior-gpa" class="form-input" placeholder="e.g. 3.40" min="0" max="100" step="0.01" style="font-size: 11.5px;">
                   </div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
@@ -799,7 +825,7 @@
                   </div>
                   <div>
                     <label class="form-label" for="setting-target-term-gpa" style="font-size: 10.5px;">Target Term GPA</label>
-                    <input type="number" id="setting-target-term-gpa" class="form-input" placeholder="e.g. 3.75" min="1.0" max="4.0" step="0.05" style="font-size: 11.5px;">
+                    <input type="number" id="setting-target-term-gpa" class="form-input" placeholder="e.g. 3.75" min="1.0" max="100" step="0.01" style="font-size: 11.5px;">
                   </div>
                 </div>
                 <div style="display: flex; justify-content: flex-end; margin-top: 4px;">
@@ -1249,7 +1275,7 @@
             <div class="settings-icon-title">
               <span class="card-icon"><svg class="ui-icon"><use href="#icon-refresh"></use></svg></span>
               <div>
-                <h3 class="settings-card-title">Updates <span id="ext-version-badge" class="settings-pill pill-blue" style="font-size: 11px; margin-left: 6px;">v2.0.0</span></h3>
+                <h3 class="settings-card-title">Updates <span id="ext-version-badge" class="settings-pill pill-blue" style="font-size: 11px; margin-left: 6px;">v2.1.0</span></h3>
                 <p class="settings-card-subtitle">Updates itself from GitHub (yvs1n/courseboarder-extension)</p>
               </div>
             </div>
@@ -1446,7 +1472,7 @@
           <div class="toggle-control-row" style="margin-top: 10px; margin-bottom: 0;">
             <div class="toggle-text-block">
               <span class="toggle-main-label">Auto-Scan on Page Load</span>
-              <span class="toggle-status-desc">Automatically inspects Blackboard announcements when visiting stream</span>
+              <span class="toggle-status-desc">Automatically inspects portal announcements when visiting stream</span>
             </div>
             <label class="switch">
               <input type="checkbox" id="setting-autoscan">
@@ -1500,7 +1526,7 @@
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
             <button type="button" class="btn-primary" id="btn-trigger-full-rescan" style="font-size: 11.5px; padding: 7px 10px; justify-content: center;">
               <svg class="ui-icon mr-1"><use href="#icon-bolt"></use></svg>
-              <span>Full Re-scan Blackboard</span>
+              <span>Full Re-scan Portal</span>
             </button>
             <button type="button" class="btn-secondary" id="btn-reset-checkpoint" style="font-size: 11.5px; padding: 7px 10px; justify-content: center;" title="Clear cached announcement IDs so next scan inspects all announcements">
               <svg class="ui-icon mr-1"><use href="#icon-refresh"></use></svg>
@@ -1562,6 +1588,18 @@
           <input type="checkbox" id="toggle-show-payments-calendar" aria-label="Show payment deadlines in calendar and reminders" checked>
           <span class="slider round"></span>
         </label>
+      </div>
+      <div class="payments-color-row">
+        <div class="toggle-text-block">
+          <span class="toggle-main-label" id="payment-color-label">Tuition &amp; Fees Color</span>
+          <span class="toggle-status-desc">Shared color across Calendar, Up Next &amp; Deadlines (white by default)</span>
+        </div>
+        <div class="payments-color-controls">
+          <div id="payment-color-swatches" class="payment-color-swatches" role="group" aria-labelledby="payment-color-label"></div>
+          <label class="payment-color-picker-wrap" title="Pick custom color">
+            <input type="color" id="input-payment-color" class="payment-color-input" value="#ffffff" aria-label="Custom payment color">
+          </label>
+        </div>
       </div>
     </div>
 
@@ -2237,7 +2275,7 @@
         <!-- Tab Content 2: JSON Import -->
         <div id="tab-content-json" style="display: none;">
           <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px; line-height: 1.4;">
-            Upload a <code>blackboarder-courses.json</code> file or paste a JSON course configuration array.
+            Upload a <code>courseboarder-courses.json</code> file or paste a JSON course configuration array.
           </p>
           <div style="margin-bottom: 10px;">
             <input type="file" id="input-import-json-file" accept=".json" style="font-size: 11px;">
@@ -2493,6 +2531,16 @@
       </div>
       <div class="modal-body calibration-body">
         <div id="calibration-scan-banner" class="calibration-scan-banner"></div>
+        <div id="calibration-data-check" class="calibration-data-check">
+          <div class="cal-check-copy">
+            <strong>Verify Extracted Portal Data</strong>
+            <span id="calibration-scan-summary-text">Does everything from the LMS scan match your portal? If not, scan the open tab directly or teach your portal layout.</span>
+          </div>
+          <div class="cal-check-actions">
+            <button type="button" class="btn-secondary cal-mini-btn" id="btn-cal-tab-scan" title="Scan visible page DOM on your open portal tab">Looks Wrong? Scan Page</button>
+            <button type="button" class="btn-secondary cal-mini-btn" id="btn-cal-open-learner" title="Step-by-step Portal Learner Wizard">Teach Custom Portal</button>
+          </div>
+        </div>
         <div id="calibration-ai-container"></div>
         <div class="calibration-section-heading">
           <span>2. Confirm Courses, Class Times &amp; Grade Breakdown</span>
@@ -2553,11 +2601,18 @@
           </div>
 
           <div class="walkthrough-sync-card">
+            <label for="wt-university-search" style="font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em;">Type Your University</label>
+            <div class="wt-uni-autocomplete" style="position: relative; margin-top: 4px; margin-bottom: 8px;">
+              <input type="text" id="wt-university-search" class="form-input" placeholder="Search e.g. UOS, AUC, UH-GAF, KSU, Oxford, Toronto..." autocomplete="off" aria-autocomplete="list" aria-controls="wt-university-suggestions" />
+              <div id="wt-university-suggestions" class="wt-uni-suggestions" role="listbox" hidden></div>
+            </div>
+            <div id="wt-scale-recommendation" class="wt-scale-rec" aria-live="polite"></div>
+
             <label for="wt-lms" style="font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em;">Learning Platform (LMS)</label>
-            <select id="wt-lms" class="form-select" style="margin-top: 4px; margin-bottom: 10px;"></select>
-            <label for="wt-university" style="font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em;">Your University</label>
+            <select id="wt-lms" class="form-select" style="margin-top: 4px; margin-bottom: 8px;"></select>
+            <label for="wt-university" style="font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em;">Grading Scale Preset</label>
             <select id="wt-university" class="form-select" style="margin-top: 4px;"></select>
-            <span style="display: block; margin-top: 4px; font-size: 11px; line-height: 1.4; color: var(--text-muted);">Choose Other if yours isn't listed; scanning Blackboard detects your site automatically.</span>
+            <span style="display: block; margin-top: 4px; font-size: 11px; line-height: 1.4; color: var(--text-muted);">Type your university above to auto-pick its recommended grading scale, or adjust it anytime in Settings.</span>
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--surface-border);">
               <div>
                 <span style="display: block; font-size: 11.5px; font-weight: 600; color: var(--text-main);">Postgraduate Studies</span>
@@ -2778,6 +2833,49 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Report Issue / Privacy-Safe Feedback -->
+  <div id="modal-feedback" class="modal-backdrop hidden" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="feedback-modal-title">
+    <div class="modal-dialog" style="max-width: 440px;">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <svg class="ui-icon" style="width: 15px; height: 15px;"><use href="#icon-message"></use></svg>
+          <div>
+            <h3 id="feedback-modal-title" class="modal-title" style="margin: 0;">Report Issue / Feedback</h3>
+            <p style="margin: 2px 0 0; font-size: 10.5px; color: var(--text-muted);">Only captures a redacted preview of Courseboarder (never external tabs)</p>
+          </div>
+        </div>
+        <button type="button" class="modal-close-btn" id="btn-close-feedback" aria-label="Close feedback">✕</button>
+      </div>
+      <form id="form-feedback" class="modal-body" style="padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;">
+        <div class="form-group" style="margin: 0;">
+          <label class="form-label" for="feedback-subject">Summary</label>
+          <input type="text" id="feedback-subject" class="form-input" maxlength="140" placeholder="e.g. Marks not showing on Canvas or wrong scale">
+        </div>
+        <div class="form-group" style="margin: 0;">
+          <label class="form-label" for="feedback-message">What happened? *</label>
+          <textarea id="feedback-message" class="form-textarea" rows="3" maxlength="6000" required placeholder="Describe what broke or what you expected to happen..."></textarea>
+        </div>
+        <div class="form-group" style="margin: 0;">
+          <label class="form-label" for="feedback-email">Reply email (optional)</label>
+          <input type="email" id="feedback-email" class="form-input" maxlength="160" placeholder="you@university.edu">
+        </div>
+        <label style="display: flex; align-items: flex-start; gap: 8px; font-size: 11px; color: var(--text-main); cursor: pointer;">
+          <input type="checkbox" id="feedback-attach-screenshot" checked style="margin-top: 2px;">
+          <span>Attach redacted Courseboarder screen preview &amp; diagnostics (no sync key, student ID, or passwords)</span>
+        </label>
+        <div id="feedback-preview-wrap" style="border: 1px solid var(--surface-border); background: var(--surface-hover); padding: 6px;">
+          <img id="feedback-screenshot-preview" alt="Redacted Courseboarder screen preview" style="display: block; width: 100%; max-height: 150px; object-fit: contain;" />
+          <div id="feedback-diagnostics-line" style="margin-top: 5px; font-family: ui-monospace, monospace; font-size: 9.5px; color: var(--text-muted); word-break: break-word;"></div>
+        </div>
+        <div id="feedback-status" class="feedback-status" aria-live="polite" style="font-size: 11px;"></div>
+        <div class="modal-footer" style="padding-top: 8px; border-top: 1px solid var(--surface-border); display: flex; justify-content: flex-end; gap: 8px;">
+          <button type="button" class="btn-secondary" id="btn-feedback-cancel">Cancel</button>
+          <button type="submit" class="btn-primary" id="btn-feedback-submit">Send Report</button>
+        </div>
+      </form>
     </div>
   </div>
 

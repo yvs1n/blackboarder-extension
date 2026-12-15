@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
-  UNIVERSITY_PRESETS, getUniversity, findUniversityByHost, normalizeGradeScale, describeGradeScale, swapUniversityQuickLinks
+  UNIVERSITY_PRESETS, GLOBAL_SCALE_PRESETS, getUniversity, findUniversityByHost, normalizeGradeScale, describeGradeScale, swapUniversityQuickLinks, scaleTargetPresets, universityPresetGroups
 } from '../../src/core/universities';
 import { sanitizeProfile, newerProfile, profileUniversity, profileGradeScale, profileLowestPass } from '../../src/core/studentProfile';
+import { formatScaleSummary, recommendScaleForUniversityQuery, searchUniversities } from '../../src/core/universitySearch';
+import { redactFeedbackText } from '../../src/popup/modules/feedbackModal';
 import { normalizeBlackboardOrigin, isBuiltInBlackboardHost, isLikelyBlackboardUrl, resolveBlackboardLaunchUrl, EXTRA_SITES_KEY } from '../../src/utils/extension/blackboardSites';
 import { resolveBlackboardOrigin } from '../../src/background/httpScanner';
 import { PROFILE_KEY } from '../../src/utils/storage/profile';
@@ -229,5 +231,79 @@ describe('postgraduate grading scales and studyLevel sync', () => {
     })!;
     expect(profileGradeScale(customPg).find(g => g.letter === 'A')?.min).toBe(80);
     expect(newerProfile({ universityId: 'buid', studyLevel: 'postgraduate', updatedAt: '2026-11-20T00:00:00Z' }, { universityId: 'buid', updatedAt: '2026-11-21T00:00:00Z' })?.studyLevel).toBe('postgraduate');
+  });
+});
+
+describe('universal grading scale archetypes and popular campus directory', () => {
+  it('covers 14 global archetypes including Saudi 5.0, UK Honours, German/GUC, Australia 7.0, 4.3, Flat 4.0, and Percentage', () => {
+    expect(GLOBAL_SCALE_PRESETS.length).toBe(14);
+    for (const preset of GLOBAL_SCALE_PRESETS) {
+      const mins = preset.gradeScale.map(g => g.min);
+      expect([...mins].sort((a, b) => b - a)).toEqual(mins);
+      expect(mins[mins.length - 1]).toBe(0);
+    }
+    const saudi = getUniversity('global-saudi-5');
+    expect(saudi.gradeScale[0]).toEqual({ letter: 'A+', min: 95, points: 5 });
+    expect(saudi.gradeScale.find(g => g.letter === 'F')).toEqual({ letter: 'F', min: 0, points: 1 });
+    expect(gradeForPercent(96, saudi.gradeScale).points).toBe(5);
+
+    const guc = getUniversity('global-german-eq');
+    expect(gradeForPercent(94, guc.gradeScale).letter).toBe('A+');
+    expect(gradeForPercent(52, guc.gradeScale).letter).toBe('C-');
+
+    const au7 = getUniversity('global-australia-7');
+    expect(gradeForPercent(85, au7.gradeScale)).toEqual({ letter: 'HD', points: 7 });
+
+    const pct = getUniversity('global-percent-100');
+    expect(scaleTargetPresets(pct.gradeScale).topPoints).toBe(100);
+    expect(scaleTargetPresets(saudi.gradeScale).chips).toEqual([4.0, 4.3, 4.6, 5]);
+  });
+
+  it('resolves popular LMS universities by id and portalHint hostname and preserves gradeScaleSource + high GPA caps', () => {
+    const uhGaf = getUniversity('uh-gaf');
+    expect(uhGaf.id).toBe('uh-gaf');
+    expect(uhGaf.lms).toBe('canvas');
+    expect(uhGaf.gradeScale.find(g => g.letter === '1st')?.min).toBe(70);
+    expect(findUniversityByHost('gaf.instructure.com')?.id).toBe('uh-gaf');
+    expect(findUniversityByHost('lms.aub.edu.lb')?.id).toBe('aub');
+    expect(findUniversityByHost('elearning.qu.edu.qa')?.id).toBe('qu');
+
+    const groups = universityPresetGroups();
+    expect(groups.length).toBe(4);
+
+    const saudiProf = sanitizeProfile({
+      universityId: 'ksu',
+      priorGpa: 4.85,
+      targetTermGpa: 4.9,
+      targetCgpa: 4.8,
+      gradeScale: [{ letter: 'A+', min: 95, points: 5 }, { letter: 'F', min: 0, points: 1 }],
+      gradeScaleSource: 'custom',
+      updatedAt: '2026-12-15T12:00:00Z'
+    })!;
+    expect(saudiProf.universityId).toBe('ksu');
+    expect(saudiProf.priorGpa).toBe(4.85);
+    expect(saudiProf.targetTermGpa).toBe(4.9);
+    expect(saudiProf.gradeScaleSource).toBe('custom');
+  });
+
+  it('searches catalog universities, infers scales from typed names, and redacts sensitive feedback text', () => {
+    const uosMatches = searchUniversities('sharjah');
+    expect(uosMatches.some(m => m.id === 'uos' && m.presetId === 'uos')).toBe(true);
+
+    const hertsMatches = searchUniversities('hertfordshire');
+    expect(hertsMatches[0]?.id).toBe('uh-gaf');
+    expect(hertsMatches[0]?.presetId).toBe('global-uk-honours');
+    expect(hertsMatches[0]?.lms).toBe('canvas');
+
+    const riyadhInferred = recommendScaleForUniversityQuery('King Faisal University Saudi');
+    expect(riyadhInferred.presetId).toBe('global-saudi-5');
+    expect(riyadhInferred.matchKind).toBe('region_inferred');
+    expect(formatScaleSummary('global-saudi-5')).toContain('5');
+
+    const torontoInferred = recommendScaleForUniversityQuery('Toronto Metropolitan University Canada');
+    expect(torontoInferred.presetId).toBe('global-canada-4');
+
+    const redacted = redactFeedbackText('Key CBD-ABC123456789 email test@university.edu ID U24104829 token sk-or-v1-secret123');
+    expect(redacted).toBe('Key [SYNC-KEY] email [EMAIL] ID [STUDENT-ID] token [API-KEY]');
   });
 });

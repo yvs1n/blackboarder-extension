@@ -4,6 +4,85 @@ import type { TombstoneMap } from '../utils/tasks/taskMerge';
 const SAFE_PAYMENT_ID = /^[^\u0000-\u001f\u007f<>"`\\]{1,160}$/;
 const VALID_CATEGORIES: PaymentCategory[] = ['tuition', 'installment', 'registration', 'housing', 'late_fee', 'other'];
 
+export const DEFAULT_PAYMENT_COLOR = '#ffffff';
+export const PAYMENT_COLOR_SWATCHES = [
+  '#ffffff',
+  '#3b82f6',
+  '#8b5cf6',
+  '#10b981',
+  '#f59e0b',
+  '#ef4444',
+  '#ec4899',
+  '#06b6d4'
+];
+
+export interface PaymentColorTheme {
+  hex: string;
+  isLight: boolean;
+  cardBorder: string;
+  chipBg: string;
+  chipText: string;
+  chipBorder: string;
+  badgeBg: string;
+  badgeBorder: string;
+  badgeText: string;
+  dotBg: string;
+  dotBorder: string;
+}
+
+/** Validates and expands 3/6-digit hex colors, defaulting to crisp white (`#ffffff`). */
+export function normalizePaymentColor(raw: unknown): string {
+  if (typeof raw !== 'string') return DEFAULT_PAYMENT_COLOR;
+  const trimmed = raw.trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(trimmed)) return trimmed;
+  const short = trimmed.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/);
+  if (short) return `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`;
+  return DEFAULT_PAYMENT_COLOR;
+}
+
+/**
+ * Returns contrast-safe badge, chip, dot, and border styling for all tuition/fee deadlines so
+ * every fee item shares one chosen color (white by default) across both dark and light themes.
+ */
+export function paymentColorTheme(rawColor?: unknown, isDark = false): PaymentColorTheme {
+  const hex = normalizePaymentColor(rawColor);
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  const isLight = lum > 0.78;
+
+  if (isLight) {
+    return {
+      hex,
+      isLight: true,
+      cardBorder: isDark ? hex : 'rgba(0, 0, 0, 0.28)',
+      chipBg: hex,
+      chipText: '#111115',
+      chipBorder: isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(0, 0, 0, 0.28)',
+      badgeBg: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.05)',
+      badgeBorder: isDark ? 'rgba(255, 255, 255, 0.28)' : 'rgba(0, 0, 0, 0.22)',
+      badgeText: isDark ? hex : '#141417',
+      dotBg: hex,
+      dotBorder: isDark ? 'none' : '1px solid rgba(0, 0, 0, 0.35)'
+    };
+  }
+
+  return {
+    hex,
+    isLight: false,
+    cardBorder: hex,
+    chipBg: hex,
+    chipText: lum > 0.58 ? '#111115' : '#ffffff',
+    chipBorder: 'rgba(0, 0, 0, 0.18)',
+    badgeBg: `${hex}18`,
+    badgeBorder: `${hex}45`,
+    badgeText: hex,
+    dotBg: hex,
+    dotBorder: 'none'
+  };
+}
+
 export const PAYMENT_CATEGORY_LABELS: Record<PaymentCategory, string> = {
   tuition: 'Tuition Fee',
   installment: 'Installment',
@@ -480,7 +559,7 @@ export function universityPaymentGuide(universityId?: string, lang: UiLanguage =
     steps: [
       'Open your university Student Information System (Banner / PeopleSoft / Self-Service) and go to Student Account -> Account Summary.',
       'Check total term balance, installment split due dates, and registration hold cutoffs.',
-      'Add each installment or deposit due date here so Blackboarder alerts you before late fees or registration blocks trigger.'
+      'Add each installment or deposit due date here so Courseboarder alerts you before late fees or registration blocks trigger.'
     ],
     methods: [
       'Add tuition, housing, registration deposit, or installment due dates manually via + Add Payment.',

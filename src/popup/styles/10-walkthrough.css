@@ -483,6 +483,71 @@
   }
 }
 
+.wt-uni-suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  max-height: 165px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-top: none;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+}
+
+.wt-uni-suggestion-btn {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 8px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--surface-border);
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-main);
+}
+
+.wt-uni-suggestion-btn:last-child {
+  border-bottom: none;
+}
+
+.wt-uni-suggestion-btn:hover,
+.wt-uni-suggestion-btn:focus-visible {
+  background: var(--surface-hover);
+  outline: none;
+}
+
+.wt-uni-sug-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.wt-uni-sug-meta {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.wt-scale-rec {
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-inline-start: 3px solid var(--primary);
+  padding: 5px 8px;
+  margin-bottom: 8px;
+}
+
+.wt-scale-rec strong {
+  color: var(--text-main);
+}
+
 /* Swiss Grid Design System - Geometric 0px Borders & Flat Structure */
 *, *::before, *::after {
   border-radius: 0 !important;

@@ -1,4 +1,5 @@
 import type { UiLanguage, UserSettings } from '../types';
+import { normalizePaymentColor } from './payments';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type CalendarFeedShowPreference = 'deadlines' | 'classes' | 'both';
@@ -14,6 +15,7 @@ export interface SharedPreferences {
   theme?: ThemePreference;
   showClassesInCalendar?: boolean;
   showPaymentsInCalendar?: boolean;
+  paymentColor?: string;
   showHiddenInWidgets?: boolean;
   calendarFeedShow?: CalendarFeedShowPreference;
   reminderHoursBefore?: number;
@@ -30,6 +32,7 @@ export const SHARED_SETTING_KEYS: readonly (keyof UserSettings)[] = [
   'theme',
   'showClassesInCalendar',
   'showPaymentsInCalendar',
+  'paymentColor',
   'showHiddenInWidgets',
   'reminderHoursBefore',
   'classReminderMinutes',
@@ -55,6 +58,10 @@ export function sanitizeSharedPreferences(raw: unknown): SharedPreferences | und
   }
   if (typeof r.showPaymentsInCalendar === 'boolean') {
     out.showPaymentsInCalendar = r.showPaymentsInCalendar;
+    hasField = true;
+  }
+  if (typeof r.paymentColor === 'string' && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(r.paymentColor.trim())) {
+    out.paymentColor = normalizePaymentColor(r.paymentColor);
     hasField = true;
   }
   if (typeof r.showHiddenInWidgets === 'boolean') {
@@ -128,6 +135,7 @@ export function extractSharedPreferencesFromSettings(
     theme: VALID_THEMES.includes(s.theme as ThemePreference) ? (s.theme as ThemePreference) : 'system',
     showClassesInCalendar: s.showClassesInCalendar !== false,
     showPaymentsInCalendar: s.showPaymentsInCalendar !== false,
+    ...(s.paymentColor ? { paymentColor: normalizePaymentColor(s.paymentColor) } : {}),
     showHiddenInWidgets: s.showHiddenInWidgets === true,
     ...(feedShow ? { calendarFeedShow: feedShow } : {}),
     reminderHoursBefore: typeof s.reminderHoursBefore === 'number' && Number.isFinite(s.reminderHoursBefore) ? s.reminderHoursBefore : 24,
@@ -142,6 +150,7 @@ export function sharedPreferencesToSettingsPatch(prefs: SharedPreferences): Part
   if (prefs.theme) patch.theme = prefs.theme;
   if (typeof prefs.showClassesInCalendar === 'boolean') patch.showClassesInCalendar = prefs.showClassesInCalendar;
   if (typeof prefs.showPaymentsInCalendar === 'boolean') patch.showPaymentsInCalendar = prefs.showPaymentsInCalendar;
+  if (prefs.paymentColor) patch.paymentColor = normalizePaymentColor(prefs.paymentColor);
   if (typeof prefs.showHiddenInWidgets === 'boolean') patch.showHiddenInWidgets = prefs.showHiddenInWidgets;
   if (typeof prefs.reminderHoursBefore === 'number') patch.reminderHoursBefore = prefs.reminderHoursBefore;
   if (typeof prefs.classReminderMinutes === 'number') patch.classReminderMinutes = prefs.classReminderMinutes;

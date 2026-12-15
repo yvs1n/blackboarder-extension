@@ -1,4 +1,4 @@
-import { describeGradeScale, GradeRow } from '../../core/universities';
+import { describeGradeScale, GradeRow, scaleTargetPresets } from '../../core/universities';
 import { GpaSummary, UOS_GRADE_SCALE } from './gpa';
 import { MarksSummary } from './marks';
 import type { CumulativeGpaSummary, ArchivedSemester, DeadlineTask, UiLanguage } from '../../types';
@@ -58,7 +58,13 @@ export function gradesHtml(
   if (!gpa.courses.length && !marks.courses.length) {
     return `<div class="marks-empty">${lbl.noCourses}</div>`;
   }
-  const topPoints = Math.max(...scaleInfo.scale.map(g => g.points), 0) || 4;
+  const presets = scaleTargetPresets(scaleInfo.scale);
+  const topPoints = presets.topPoints;
+  const scaleFmt = (v: number) => (presets.decimals === 0 ? String(Math.round(v)) : v.toFixed(2));
+  const topExampleRows = scaleInfo.scale.slice(0, 2);
+  const discreteScaleExample = topExampleRows.length >= 2
+    ? `${topExampleRows[0].letter} = ${topExampleRows[0].points}, ${topExampleRows[1].letter} = ${topExampleRows[1].points}`
+    : `A = ${topPoints}`;
   const marksByCourse = new Map(marks.courses.map(c => [c.courseName, c]));
 
   // Prior baseline calculation for scholarship & cumulative GPA planning
@@ -78,16 +84,18 @@ export function gradesHtml(
         ? 'cgpa'
         : 'term';
 
+  const termBump = topPoints >= 50 ? 2 : 0.25;
   const defaultTargetTerm = gpa.gpa !== undefined
-    ? Math.min(4.0, Math.round((Math.max(2.0, gpa.gpa) + 0.25) * 20) / 20)
-    : 3.75;
+    ? Math.min(topPoints, Math.round((Math.max(presets.minFloor, gpa.gpa) + termBump) * 20) / 20)
+    : presets.defaultTerm;
   const targetTermVal = (typeof options?.targetTermGpa === 'number' && options.targetTermGpa > 0)
     ? options.targetTermGpa
     : defaultTargetTerm;
 
+  const cgpaBump = topPoints >= 50 ? 1 : 0.10;
   const defaultTargetCgpa = cumulative?.cgpa !== undefined
-    ? Math.min(4.0, Math.round((Math.max(2.5, cumulative.cgpa) + 0.10) * 20) / 20)
-    : 3.60;
+    ? Math.min(topPoints, Math.round((Math.max(presets.minFloor, cumulative.cgpa) + cgpaBump) * 20) / 20)
+    : presets.defaultCgpa;
   const targetCgpaVal = (typeof options?.targetCgpa === 'number' && options.targetCgpa > 0)
     ? options.targetCgpa
     : defaultTargetCgpa;
@@ -105,7 +113,7 @@ export function gradesHtml(
       const maxPossibleTermPoints = topPoints * termCredits;
       maxAchievableCgpa = Math.round(((priorPoints + maxPossibleTermPoints) / totalCredsAfterTerm) * 100) / 100;
       cgpaAttainable = requiredTermSgpaRaw <= topPoints;
-      effectiveTargetTermGpa = Math.min(topPoints, Math.max(1.0, Math.round(requiredTermSgpaRaw * 100) / 100));
+      effectiveTargetTermGpa = Math.min(topPoints, Math.max(presets.minFloor, Math.round(requiredTermSgpaRaw * 100) / 100));
     } else {
       effectiveTargetTermGpa = targetCgpaVal;
       requiredTermSgpaRaw = targetCgpaVal;
@@ -171,14 +179,14 @@ export function gradesHtml(
         const adjustmentSub = adjustedCgpa
           ? (lbl.isAr
             ? `أقرب معدل تراكمي متاح لهدفك (${adjustedCgpa.requested.toFixed(2)}) هو <strong>${adjustedCgpa.snapped.toFixed(2)}</strong> بناءً على نقاط التقدير الموزونة بالساعات.`
-            : `The nearest attainable Cumulative CGPA to your target (${adjustedCgpa.requested.toFixed(2)}) is <strong>${adjustedCgpa.snapped.toFixed(2)}</strong>, so we adjusted it for you based on discrete scale points (A = 4.0, B+ = 3.5) weighted by credit hours.`)
+            : `The nearest attainable Cumulative CGPA to your target (${adjustedCgpa.requested.toFixed(2)}) is <strong>${adjustedCgpa.snapped.toFixed(2)}</strong>, so we adjusted it for you based on discrete scale points (${esc(discreteScaleExample)}) weighted by credit hours.`)
           : (projCgpaVal && Math.abs(projCgpaVal - targetCgpaVal) >= 0.005
               ? (lbl.isAr
                 ? `أقرب معدل تراكمي متاح لهدفك (${targetCgpaVal.toFixed(2)}) هو <strong>${projCgpaVal.toFixed(2)}</strong> بناءً على نقاط التقدير الموزونة بالساعات.`
-                : `The nearest attainable Cumulative CGPA to your target (${targetCgpaVal.toFixed(2)}) is <strong>${projCgpaVal.toFixed(2)}</strong>, so we adjusted it for you based on discrete scale points (A = 4.0, B+ = 3.5) weighted by credit hours.`)
+                : `The nearest attainable Cumulative CGPA to your target (${targetCgpaVal.toFixed(2)}) is <strong>${projCgpaVal.toFixed(2)}</strong>, so we adjusted it for you based on discrete scale points (${esc(discreteScaleExample)}) weighted by credit hours.`)
               : (lbl.isAr
                 ? `أقرب تركيبة متاحة: <strong>${trajectoryPlan.plannedGpa.toFixed(2)} معدل فصلي</strong> (${sign}${diff.toFixed(2)}) &bull; التراكمي المتوقع: <strong>${projCgpaVal?.toFixed(2)}</strong>.`
-                : `Nearest attainable combination: <strong>${trajectoryPlan.plannedGpa.toFixed(2)} Planned SGPA</strong> (${sign}${diff.toFixed(2)}) &bull; Projected CGPA: <strong>${projCgpaVal?.toFixed(2)}</strong>. University grades round to discrete scale points (A = 4.0, B+ = 3.5) weighted by credit hours.`));
+                : `Nearest attainable combination: <strong>${trajectoryPlan.plannedGpa.toFixed(2)} Planned SGPA</strong> (${sign}${diff.toFixed(2)}) &bull; Projected CGPA: <strong>${projCgpaVal?.toFixed(2)}</strong>. University grades round to discrete scale points (${esc(discreteScaleExample)}) weighted by credit hours.`));
         targetExplanation = `<div class="target-rounding-note" style="margin-top: 6px;">
           <span class="target-rounding-title">${lbl.isAr
             ? `هدف المنحة: <strong>${targetCgpaVal.toFixed(2)} تراكمي</strong> &larr; يتطلب <strong>${requiredTermSgpaRaw.toFixed(2)} فصلي</strong>`
@@ -270,11 +278,8 @@ export function gradesHtml(
               ${activeMode === 'cgpa' ? `<span class="settings-pill pill-blue" style="font-size: 8.5px; padding: 1px 4px; text-transform: uppercase;">${lbl.driver}</span>` : ''}
             </div>
             <div style="display: flex; align-items: center; gap: 4px;">
-              <button type="button" class="btn-xs-manage-links btn-target-chip-val ${activeMode === 'cgpa' && Math.abs(displayTargetCgpaVal - 3.50) < 0.005 ? 'is-active' : ''}" data-target="3.50" data-mode="cgpa" style="padding: 1px 6px; font-size: 10px; height: 22px; min-height: 22px;">3.50</button>
-              <button type="button" class="btn-xs-manage-links btn-target-chip-val ${activeMode === 'cgpa' && Math.abs(displayTargetCgpaVal - 3.60) < 0.005 ? 'is-active' : ''}" data-target="3.60" data-mode="cgpa" style="padding: 1px 6px; font-size: 10px; height: 22px; min-height: 22px;">3.60</button>
-              <button type="button" class="btn-xs-manage-links btn-target-chip-val ${activeMode === 'cgpa' && Math.abs(displayTargetCgpaVal - 3.80) < 0.005 ? 'is-active' : ''}" data-target="3.80" data-mode="cgpa" style="padding: 1px 6px; font-size: 10px; height: 22px; min-height: 22px;">3.80</button>
-              <button type="button" class="btn-xs-manage-links btn-target-chip-val ${activeMode === 'cgpa' && Math.abs(displayTargetCgpaVal - 4.00) < 0.005 ? 'is-active' : ''}" data-target="4.00" data-mode="cgpa" style="padding: 1px 6px; font-size: 10px; height: 22px; min-height: 22px;">4.00</button>
-              <input type="number" id="input-target-gpa-val" data-mode="cgpa" class="form-input" min="1.0" max="4.0" step="0.01" value="${displayTargetCgpaVal.toFixed(2)}" style="width: 54px; font-size: 11px; padding: 1px 3px; text-align: center; font-weight: 700; height: 22px; min-height: 22px; box-sizing: border-box;" />
+              ${presets.chips.map(ch => `<button type="button" class="btn-xs-manage-links btn-target-chip-val ${activeMode === 'cgpa' && Math.abs(displayTargetCgpaVal - ch) < 0.005 ? 'is-active' : ''}" data-target="${ch.toFixed(2)}" data-mode="cgpa" style="padding: 1px 6px; font-size: 10px; height: 22px; min-height: 22px;">${scaleFmt(ch)}</button>`).join('')}
+              <input type="number" id="input-target-gpa-val" data-mode="cgpa" class="form-input" min="${presets.minFloor}" max="${topPoints}" step="${presets.step}" value="${displayTargetCgpaVal.toFixed(presets.decimals)}" style="width: 54px; font-size: 11px; padding: 1px 3px; text-align: center; font-weight: 700; height: 22px; min-height: 22px; box-sizing: border-box;" />
             </div>
           </div>
 
@@ -284,10 +289,8 @@ export function gradesHtml(
               ${activeMode === 'term' ? `<span class="settings-pill pill-blue" style="font-size: 8.5px; padding: 1px 4px; text-transform: uppercase;">${lbl.driver}</span>` : ''}
             </div>
             <div style="display: flex; align-items: center; gap: 4px;">
-              <button type="button" class="btn-xs-manage-links btn-target-chip-val ${activeMode === 'term' && Math.abs(displayTargetTermVal - 3.50) < 0.005 ? 'is-active' : ''}" data-target="3.50" data-mode="term" style="padding: 1px 6px; font-size: 10px; height: 22px; min-height: 22px;">3.50</button>
-              <button type="button" class="btn-xs-manage-links btn-target-chip-val ${activeMode === 'term' && Math.abs(displayTargetTermVal - 3.75) < 0.005 ? 'is-active' : ''}" data-target="3.75" data-mode="term" style="padding: 1px 6px; font-size: 10px; height: 22px; min-height: 22px;">3.75</button>
-              <button type="button" class="btn-xs-manage-links btn-target-chip-val ${activeMode === 'term' && Math.abs(displayTargetTermVal - 4.00) < 0.005 ? 'is-active' : ''}" data-target="4.00" data-mode="term" style="padding: 1px 6px; font-size: 10px; height: 22px; min-height: 22px;">4.00</button>
-              <input type="number" id="input-target-term-gpa" data-mode="term" class="form-input" min="1.0" max="4.0" step="0.01" value="${displayTargetTermVal.toFixed(2)}" style="width: 54px; font-size: 11px; padding: 1px 3px; text-align: center; font-weight: 700; height: 22px; min-height: 22px; box-sizing: border-box;" />
+              ${presets.chips.slice(1).map(ch => `<button type="button" class="btn-xs-manage-links btn-target-chip-val ${activeMode === 'term' && Math.abs(displayTargetTermVal - ch) < 0.005 ? 'is-active' : ''}" data-target="${ch.toFixed(2)}" data-mode="term" style="padding: 1px 6px; font-size: 10px; height: 22px; min-height: 22px;">${scaleFmt(ch)}</button>`).join('')}
+              <input type="number" id="input-target-term-gpa" data-mode="term" class="form-input" min="${presets.minFloor}" max="${topPoints}" step="${presets.step}" value="${displayTargetTermVal.toFixed(presets.decimals)}" style="width: 54px; font-size: 11px; padding: 1px 3px; text-align: center; font-weight: 700; height: 22px; min-height: 22px; box-sizing: border-box;" />
             </div>
           </div>
         </div>

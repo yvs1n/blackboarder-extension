@@ -2,6 +2,7 @@ import type { DeadlineTask } from '../../types';
 import { localizedTaskView } from '../../core/arabicTranslator';
 import { classesOnDay, formatClock, type ClassOccurrence } from '../../core/classSchedule';
 import { getCourseHex } from '../../core/courseColors';
+import { getPopupPaymentTheme } from './paymentsView';
 import { getActiveCourseLegend } from '../../core/userCourses';
 import { getCachedSettingsSync } from '../../utils/storage/index';
 import { compareTasksByTime, formatTaskTime } from '../../utils/tasks/calendar';
@@ -194,7 +195,8 @@ export function createDayCell(
     const isPayment = Boolean(task.isPayment);
     const resolved = resolveCourseInfo(task);
     const view = localizedTaskView({ ...task, courseName: resolved.courseName }, lang);
-    const courseHex = isPayment ? 'var(--accent)' : getCourseHex(resolved.courseName, resolved.courseCode, task.title);
+    const payTheme = isPayment ? getPopupPaymentTheme() : null;
+    const courseHex = payTheme ? payTheme.cardBorder : getCourseHex(resolved.courseName, resolved.courseCode, task.title);
     const timeStr = formatTaskTime(task, lang);
 
     const chip = document.createElement('div');
@@ -206,10 +208,10 @@ export function createDayCell(
       chip.style.borderLeftColor = courseHex;
       chip.innerHTML = `${getSvgIcon('check')} <span>${escapeHtml(view.title)}</span>`;
       chip.title = `[${lang === 'ar' ? 'مكتمل' : 'Completed'}] ${view.courseName}: ${view.title}`;
-    } else if (isPayment) {
-      chip.style.setProperty('background-color', 'var(--accent)', 'important');
-      chip.style.color = 'var(--on-accent)';
-      chip.style.borderLeftColor = 'rgba(0, 0, 0, 0.25)';
+    } else if (isPayment && payTheme) {
+      chip.style.setProperty('background-color', payTheme.chipBg, 'important');
+      chip.style.color = payTheme.chipText;
+      chip.style.borderLeftColor = payTheme.chipBorder;
       chip.innerHTML = `${getSvgIcon('credit-card')} <span>${escapeHtml(view.title)}</span>`;
       chip.title = `[${lang === 'ar' ? 'دفعة مالية' : 'Payment Due'}] ${view.title}${task.paymentAmountText ? ` (${task.paymentAmountText})` : ''} - ${timeStr}`;
     } else {

@@ -4,6 +4,7 @@ import type { GradebookReportRow } from '../utils/marks/gradebook';
 import { decideFallback } from '../scan/scanFallback';
 import { inferRecipeTaskType, normalizeLearnedDate, parseScoreAndMax } from './recipeRunner';
 import { buildCourseMeta, createDefaultSources, fetchAdapterJson, stripHtmlText } from './adapterUtils';
+import { detectCanvasGradeScale } from './gradeSchemeReader';
 import type { AdapterHttpContext, AdapterScanSnapshot, LmsAdapter } from './types';
 
 const CANVAS_DOM_SELECTOR =
@@ -150,8 +151,10 @@ export const canvasAdapter: LmsAdapter = {
       };
     }
 
-    // 2. Per-course Assignments + Submissions + Announcements
-    await Promise.all(courseEntries.map(async ([cid, meta]) => {
+    const courseIdsList = Array.from(courses.keys());
+    const [detectedGradeScale] = await Promise.all([
+      detectCanvasGradeScale(ctx.fetchFn, rawCourses, courseIdsList, ctx.signal).catch(() => null),
+      Promise.all(courseEntries.map(async ([cid, meta]) => {
       if (ctx.signal?.aborted) return;
 
       const [assignRes, annRes] = await Promise.all([
@@ -269,7 +272,7 @@ export const canvasAdapter: LmsAdapter = {
         sources.announcements.failed++;
         sources.announcements.failedCourseIds.push(cid);
       }
-    }));
+    }))]);
 
     return {
       lmsId: 'canvas',
@@ -278,8 +281,9 @@ export const canvasAdapter: LmsAdapter = {
       userProfile,
       sources,
       courses,
-      courseIds: Array.from(courses.keys()),
+      courseIds: courseIdsList,
       discoveredCourses,
+      ...(detectedGradeScale ? { detectedGradeScale } : {}),
       streamAnnouncements: [],
       courseAnnouncements,
       directTasks,

@@ -1,5 +1,5 @@
 import type { ArchivedSemester, DeadlineTask, StudentProfile } from '../types';
-import { GradeRow } from './universities';
+import { GradeRow, scaleTargetPresets } from './universities';
 import { resolveCourseInfo } from './courseHelper';
 import { calculateCgpa } from './semesters';
 import { CourseGrade, GpaSummary, resolveCreditHours, UOS_GRADE_SCALE } from '../utils/marks/gpa';
@@ -30,10 +30,12 @@ export function resolveEffectiveTargetTermGpa(
   scale: ReadonlyArray<GradeRow> = UOS_GRADE_SCALE
 ): number {
   const activeScale = scale.length ? scale : UOS_GRADE_SCALE;
-  const topPoints = activeScale.length > 0 ? Math.max(...activeScale.map(s => s.points)) : 4.0;
+  const presets = scaleTargetPresets(activeScale);
+  const topPoints = presets.topPoints;
+  const bump = topPoints >= 50 ? 2 : 0.25;
   const defaultTargetTerm = gpaSummary.gpa !== undefined
-    ? Math.min(topPoints, Math.round((Math.max(2.0, gpaSummary.gpa) + 0.25) * 20) / 20)
-    : Math.min(topPoints, 3.75);
+    ? Math.min(topPoints, Math.round((Math.max(presets.minFloor, gpaSummary.gpa) + bump) * 20) / 20)
+    : presets.defaultTerm;
 
   let targetGpa = (profile && typeof profile.targetTermGpa === 'number' && profile.targetTermGpa > 0)
     ? profile.targetTermGpa
@@ -49,7 +51,7 @@ export function resolveEffectiveTargetTermGpa(
       const priorPoints = Math.max(0, priorWeighted - activeWeighted);
       const totalCredsAfterTerm = priorCredits + termCredits;
       const requiredTermSgpaRaw = ((profile.targetCgpa * totalCredsAfterTerm) - priorPoints) / termCredits;
-      targetGpa = Math.min(topPoints, Math.max(1.0, Math.round(requiredTermSgpaRaw * 100) / 100));
+      targetGpa = Math.min(topPoints, Math.max(presets.minFloor, Math.round(requiredTermSgpaRaw * 100) / 100));
     } else {
       targetGpa = Math.min(topPoints, profile.targetCgpa);
     }

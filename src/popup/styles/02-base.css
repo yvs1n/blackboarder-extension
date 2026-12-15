@@ -165,21 +165,21 @@ body.is-standalone .header {
 }
 
 .brand-icon {
-  width: 26px;
-  height: 26px;
-  background: #18181b;
+  width: 28px;
+  height: 28px;
+  background: transparent;
   border-radius: 0;
+  padding: 0;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
-  font-size: 14px;
   flex-shrink: 0;
 }
 
 [data-theme="dark"] .brand-icon {
-  background: #24242b;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: transparent;
+  border: none;
 }
 
 .brand-title {
@@ -197,6 +197,10 @@ body.is-standalone .header {
   font-size: 9.5px;
   font-weight: 700;
   padding: 1.5px 6px;
+  max-width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   background: var(--surface-hover);
   color: var(--text-main);
   border: 1px solid var(--surface-border);

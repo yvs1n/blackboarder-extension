@@ -9,7 +9,10 @@ import type { CustomScheduleSlot, CustomSyllabusComponent, UserCourseConfig, Wee
 import { parseBannerScheduleText, makeSyllabusComponent, mergeImportedCourses } from './courseImporter';
 import { parseAssessmentTable, assessmentFromLine, syllabusWeights } from './syllabusTableParser';
 
-export { parseAssessmentTable, assessmentFromLine };
+import type { GradeRow } from './universities';
+import { parseGradeScaleText } from './gradeScaleParser';
+
+export { parseAssessmentTable, assessmentFromLine, parseGradeScaleText };
 
 export interface CourseDraft {
   courseCode: string;
@@ -25,6 +28,8 @@ export interface DocumentAnalysis {
   /** A timetable of several courses, one course's syllabus, or nothing found */
   kind: 'schedule' | 'syllabus' | 'none';
   courses: CourseDraft[];
+  /** Extracted course grading scale table when present in a syllabus PDF or text */
+  detectedGradeScale?: GradeRow[];
 }
 
 const WEEK: Weekday[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -325,15 +330,17 @@ export function analyzeCourseDocument(rawText: string): DocumentAnalysis {
   }
   const creditHours = credits(text);
   const instructor = instructorIn(text);
+  const detectedGradeScale = parseGradeScaleText(text) || undefined;
   if (syllabus.length || ((identity.code || identity.name) && (slots.length || creditHours !== undefined))) {
     if (instructor) slots.forEach(s => { if (!s.instructor) s.instructor = instructor; });
     return {
       kind: 'syllabus',
-      courses: [{ courseCode: identity.code, courseName: identity.name, creditHours, instructor, scheduleSlots: slots, syllabus }]
+      courses: [{ courseCode: identity.code, courseName: identity.name, creditHours, instructor, scheduleSlots: slots, syllabus }],
+      ...(detectedGradeScale ? { detectedGradeScale } : {})
     };
   }
   if (scheduled.length === 1) return { kind: 'schedule', courses: scheduled };
-  return { kind: 'none', courses: [] };
+  return { kind: 'none', courses: [], ...(detectedGradeScale ? { detectedGradeScale } : {}) };
 }
 
 /** Courses from an AI answer, cleaned the same way as the built-in reader's. */

@@ -1,12 +1,17 @@
 import type { DeadlineTask, PaymentCategory, PaymentItem } from '../../types';
 import {
+  DEFAULT_PAYMENT_COLOR,
+  PAYMENT_COLOR_SWATCHES,
   buildPresetPaymentsForTerm,
   formatPaymentAmount,
+  normalizePaymentColor,
   paymentCategoryLabel,
+  paymentColorTheme,
   paymentsAsDeadlineTasks,
   sortPayments,
   summarizePayments,
-  universityPaymentGuide
+  universityPaymentGuide,
+  type PaymentColorTheme
 } from '../../core/payments';
 import { getCachedSettingsSync, saveSettings, saveStoredPayments } from '../../utils/storage/index';
 import { recordLocalTombstone, removeLocalTombstone } from '../../utils/storage/tombstones';
@@ -14,6 +19,13 @@ import { escapeHtml, getSvgIcon } from '../../utils/ui/uiCommon';
 import { getCachedProfile } from '../universitySettings';
 import { closeModalEl, openModalEl, registerOverlayCloseHandler } from './overlayController';
 import { popupActions, popupState } from './state';
+
+/** Returns normalized payment color & contrast-safe palette for all tuition/fee items on Extension. */
+export function getPopupPaymentTheme(): PaymentColorTheme {
+  const isDark = typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark';
+  const raw = getCachedSettingsSync().paymentColor || DEFAULT_PAYMENT_COLOR;
+  return paymentColorTheme(raw, isDark);
+}
 
 /** Returns academic tasks plus unpaid payment deadlines when Show in Calendar & Deadlines is enabled. */
 export function getCombinedCalendarTasks(): DeadlineTask[] {
@@ -164,6 +176,17 @@ export function renderPaymentsView(): void {
 
   if (toggleShow) toggleShow.checked = getCachedSettingsSync().showPaymentsInCalendar !== false;
 
+  const pColor = normalizePaymentColor(getCachedSettingsSync().paymentColor || DEFAULT_PAYMENT_COLOR);
+  const pTheme = getPopupPaymentTheme();
+  const swatchesEl = document.getElementById('payment-color-swatches');
+  const colorInput = document.getElementById('input-payment-color') as HTMLInputElement | null;
+  if (colorInput) colorInput.value = pColor;
+  if (swatchesEl) {
+    swatchesEl.innerHTML = PAYMENT_COLOR_SWATCHES.map(hex => `
+      <button type="button" class="payment-color-swatch ${pColor === hex ? 'is-active' : ''}" data-color="${hex}" style="--swatch-hex: ${hex}; background: ${hex};" title="${hex === DEFAULT_PAYMENT_COLOR ? 'White (Default)' : hex}" aria-label="Select payment color ${hex}"></button>
+    `).join('');
+  }
+
   const lang = popupState.currentLanguage;
   const isAr = lang === 'ar';
   const profile = getCachedProfile();
@@ -225,7 +248,7 @@ export function renderPaymentsView(): void {
       const dueStr = new Date(p.dueDate).toLocaleDateString(isAr ? 'ar-AE' : [], { month: 'short', day: 'numeric', year: 'numeric' });
       const overdue = !isPaid && Date.parse(p.dueDate) < Date.now();
       return `
-        <div class="payment-row ${isPaid ? 'is-paid' : ''}" data-payment-id="${escapeHtml(p.id)}">
+        <div class="payment-row ${isPaid ? 'is-paid' : ''}" data-payment-id="${escapeHtml(p.id)}" ${!isPaid ? `style="border-left: 3px solid ${pTheme.cardBorder};"` : ''}>
           <button type="button" class="payment-check-btn ${isPaid ? 'checked' : ''}" data-action="toggle-paid" data-payment-id="${escapeHtml(p.id)}" aria-label="${escapeHtml(p.title)}">
             ${isPaid ? getSvgIcon('check') : ''}
           </button>
@@ -309,6 +332,21 @@ export function initPaymentsView(): void {
     await saveSettings({ showPaymentsInCalendar: checked });
     popupActions.refreshAllViews();
     popupActions.syncTasksToCloud(popupState.currentTasks, 'Payments Calendar Visibility Update');
+  });
+
+  const applyPaymentColorChoice = async (rawHex: string) => {
+    const paymentColor = normalizePaymentColor(rawHex);
+    await saveSettings({ paymentColor });
+    renderPaymentsView();
+    popupActions.refreshAllViews();
+    popupActions.syncTasksToCloud(popupState.currentTasks, 'Payment Color Update');
+  };
+  document.getElementById('payment-color-swatches')?.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest('.payment-color-swatch') as HTMLButtonElement | null;
+    if (btn?.dataset.color) void applyPaymentColorChoice(btn.dataset.color);
+  });
+  document.getElementById('input-payment-color')?.addEventListener('change', (e) => {
+    void applyPaymentColorChoice((e.target as HTMLInputElement).value);
   });
 
   document.getElementById('payments-list')?.addEventListener('click', (e) => {
