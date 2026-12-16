@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.1.3] - 2026-12-16
+
+### Highlights
+- **iOS Widget Concentric Curves & Empty-State Layout:** Upgraded the iPhone Scriptable Home Screen widget with concentric rounded corners aligned to iOS widget edges, top-anchored layout spacing, consistent offline header pill labeling, and a full-width centered empty/offline state card that fills the widget cleanly.
+- **Changelog Heading Highlighting Fix:** Fixed multi-word bullet headings failing to bold in both the extension What's New dialog (`Settings > Updates`) and the web changelog page by detecting `: ` separators without rejecting longer descriptive titles.
+
+### Fixed & Improved
+- **iOS Scriptable Widget (`widgets/ios/blackboarder-widget.js`, `mobile-web/companion/widget.js`):** Computed concentric inner corner radii (`headerRadius`, `cardRadius`, `rowRadius`, `pillRadius`) matching outer iOS widget geometry, replaced the floating narrow empty box with a full-width vertical empty/offline state stack, prevented `"All Caught Up"` pill collisions when offline without cached deadlines, and top-aligned partial deadline lists with a flexible bottom spacer.
+- **Changelog Bullet Bold Detection (`src/popup/modules/settingsUpdates.ts`, `scripts/seoPages.mjs`):** Switched `populateChangelogList` and `formatReleaseBulletHtml` to match `: ` prefixes up to 120-140 characters so headings containing punctuation or long titles always render bold cleanly.
+
+---
+
 ## [2.1.2] - 2026-12-16
 
 ### Highlights

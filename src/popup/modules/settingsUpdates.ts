@@ -55,8 +55,9 @@ function populateChangelogList(listEl: HTMLElement | null, entries: string[]): v
   listEl.replaceChildren(
     ...entries.map(item => {
       const li = document.createElement('li');
-      const colonIdx = item.indexOf(':');
-      if (colonIdx > 0 && colonIdx <= 44) {
+      // Match the heading divider ": " (not URL colons like "https://") up to generous heading lengths
+      const colonIdx = item.indexOf(': ');
+      if (colonIdx > 0 && colonIdx <= 120) {
         const strong = document.createElement('strong');
         strong.style.color = 'var(--text-main)';
         strong.textContent = item.slice(0, colonIdx + 1);

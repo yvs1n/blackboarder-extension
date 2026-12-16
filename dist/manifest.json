@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Courseboarder: Universal LMS Calendar, Deadlines & GPA",
-  "version": "2.1.2",
+  "version": "2.1.3",
   "description": "Syncs deadlines, marks, announcements, and GPA across Blackboard, Canvas, Moodle, Brightspace, and any custom university portal.",
   "icons": {
     "16": "icons/icon16.png",

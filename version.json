@@ -1,21 +1,19 @@
 {
-  "version": "2.1.2",
-  "build": "300ca036baa0",
-  "commit": "b1c230cc1b46c5268555cc86606f357d886f6441",
-  "shortCommit": "b1c230c",
-  "timestamp": "2026-12-16T09:28:54.137Z",
-  "message": "Merge remote-tracking branch 'origin/main'",
+  "version": "2.1.3",
+  "build": "3e48935914b5",
+  "commit": "bc4b6b806396d126520f0d536009475430fa5cd4",
+  "shortCommit": "bc4b6b8",
+  "timestamp": "2026-12-16T12:33:04.517Z",
+  "message": "web: link Chrome Web Store badge in subpages and refresh university request subtext",
   "changelog": [
-    "Live External University Catalog (/api/universities + Admin Smart Quick-Add): Extensions and the Phone Companion now fetch university presets and grading scales dynamically from courseboarder.pages.dev (merging built-in defaults with live Admin Dashboard entries using Smart LMS & Grading Scale inference).",
-    "UOWD WAM Support & Expanded UAE Campuses: Added University of Wollongong in Dubai with Moodle detection, Weighted Average Mark (WAM) calculation, PS/TF aliases, and official portal quick links (MyUOWD, SOLS, Moodle), plus UAE coverage for University of Birmingham Dubai, Heriot-Watt University Dubai, Khalifa University, HCT, CUD, Murdoch Dubai, GMU, MBRU, and more.",
-    "Native Store Update Check from Settings: Store builds now support clicking Check for Updates in Settings > Updates to check, download, and apply Chrome Web Store / Edge Add-ons updates right inside the extension.",
-    "Settings Navigation & Landing Page Polish: Balanced the Extension and Companion Settings tabs into clean icon-plus-label segmented rails without orphan grid cells, added smooth hero load-in and scroll-reveal animations, and tucked alternate mobile setup guides cleanly inside the install section switcher."
+    "iOS Widget Concentric Curves & Empty-State Layout: Upgraded the iPhone Scriptable Home Screen widget with concentric rounded corners aligned to iOS widget edges, top-anchored layout spacing, consistent offline header pill labeling, and a full-width centered empty/offline state card that fills the widget cleanly.",
+    "Changelog Heading Highlighting Fix: Fixed multi-word bullet headings failing to bold in both the extension What's New dialog (Settings > Updates) and the web changelog page by detecting : separators without rejecting longer descriptive titles."
   ],
   "repo": "yvs1n/courseboarder-extension",
   "branch": "main",
   "files": [
     "assets/popup-D61ED6HW.css",
-    "assets/popup-DMfYos69.js",
+    "assets/popup-DurdmAiF.js",
     "background.js",
     "blackboard-dark.css",
     "blackboard-dark.js",
