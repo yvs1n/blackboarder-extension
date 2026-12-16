@@ -76,8 +76,8 @@ public static class LiquidGlassRenderer
         }
         float rad = Math.Min(radius, Math.Min(rect.Width * 0.5f, rect.Height * 0.5f));
         const float exp = 2.0f / 3.4f; // Smooth G2 superellipse squircle matching SquircleSdf
-        const int steps = 36;
-        var pts = new PointF[(steps + 1) * 4];
+        const int steps = 32;
+        var pts = new PointF[steps * 4];
         int idx = 0;
 
         float tlx = rect.Left + rad, tly = rect.Top + rad;
@@ -85,33 +85,33 @@ public static class LiquidGlassRenderer
         float brx = rect.Right - rad, bry = rect.Bottom - rad;
         float blx = rect.Left + rad, bly = rect.Bottom - rad;
 
-        for (int i = 0; i <= steps; i++)
+        for (int i = 0; i < steps; i++)
         {
             float a = (i / (float)steps) * (MathF.PI * 0.5f);
-            float ex = rad * MathF.Pow(MathF.Cos(a), exp);
-            float ey = rad * MathF.Pow(MathF.Sin(a), exp);
-            pts[idx++] = new PointF(tlx - ex, tly - ey);
+            float c = Math.Max(0f, MathF.Cos(a));
+            float s = Math.Max(0f, MathF.Sin(a));
+            pts[idx++] = new PointF(tlx - rad * MathF.Pow(c, exp), tly - rad * MathF.Pow(s, exp));
         }
-        for (int i = 0; i <= steps; i++)
+        for (int i = 0; i < steps; i++)
         {
             float a = (i / (float)steps) * (MathF.PI * 0.5f);
-            float ex = rad * MathF.Pow(MathF.Cos(a), exp);
-            float ey = rad * MathF.Pow(MathF.Sin(a), exp);
-            pts[idx++] = new PointF(trx + ey, tryy - ex);
+            float c = Math.Max(0f, MathF.Cos(a));
+            float s = Math.Max(0f, MathF.Sin(a));
+            pts[idx++] = new PointF(trx + rad * MathF.Pow(s, exp), tryy - rad * MathF.Pow(c, exp));
         }
-        for (int i = 0; i <= steps; i++)
+        for (int i = 0; i < steps; i++)
         {
             float a = (i / (float)steps) * (MathF.PI * 0.5f);
-            float ex = rad * MathF.Pow(MathF.Cos(a), exp);
-            float ey = rad * MathF.Pow(MathF.Sin(a), exp);
-            pts[idx++] = new PointF(brx + ex, bry + ey);
+            float c = Math.Max(0f, MathF.Cos(a));
+            float s = Math.Max(0f, MathF.Sin(a));
+            pts[idx++] = new PointF(brx + rad * MathF.Pow(c, exp), bry + rad * MathF.Pow(s, exp));
         }
-        for (int i = 0; i <= steps; i++)
+        for (int i = 0; i < steps; i++)
         {
             float a = (i / (float)steps) * (MathF.PI * 0.5f);
-            float ex = rad * MathF.Pow(MathF.Cos(a), exp);
-            float ey = rad * MathF.Pow(MathF.Sin(a), exp);
-            pts[idx++] = new PointF(blx - ey, bly + ex);
+            float c = Math.Max(0f, MathF.Cos(a));
+            float s = Math.Max(0f, MathF.Sin(a));
+            pts[idx++] = new PointF(blx - rad * MathF.Pow(s, exp), bly + rad * MathF.Pow(c, exp));
         }
 
         path.AddPolygon(pts);
@@ -519,29 +519,27 @@ public static class LiquidGlassRenderer
 
         var widgetRect = new RectangleF(widgetX, widgetY, widgetW, widgetH);
 
-        // 4. Liquid Glass: Sample crisp wallpaper BEFORE painting outer ambient shadow (keeps edge refraction pure)
+        // 4. Liquid Glass: Sample crisp wallpaper BEFORE painting outer ambient shadow (avoids GDI+ SetClip failures and keeps edge refraction pure)
         int cropX = Math.Max(0, (int)widgetRect.X);
         int cropY = Math.Max(0, (int)widgetRect.Y);
         int cropW = Math.Min(bmp.Width - cropX, (int)widgetRect.Width);
         int cropH = Math.Min(bmp.Height - cropY, (int)widgetRect.Height);
 
-        using (var excludePath = GetRoundedRectanglePath(widgetRect, widgetRadius))
+        using var sharpCopy = (cropW > 4 && cropH > 4)
+            ? bmp.Clone(new Rectangle(cropX, cropY, cropW, cropH), PixelFormat.Format32bppArgb)
+            : null;
+
+        for (int i = 4; i >= 1; i--)
         {
-            var shadowClip = g.Save();
-            g.SetClip(excludePath, CombineMode.Exclude);
-            for (int i = 4; i >= 1; i--)
-            {
-                int shadowAlpha = (int)(11 / (float)i);
-                var shadowRect = new RectangleF(
-                    widgetRect.X - i * 1.0f,
-                    widgetRect.Y + i * 1.4f,
-                    widgetRect.Width + i * 2.0f,
-                    widgetRect.Height + i * 1.6f
-                );
-                using var shadowBrush = new SolidBrush(Color.FromArgb(shadowAlpha, 0, 0, 0));
-                FillBox(g, shadowBrush, shadowRect, isSquare ? 0f : widgetRadius + i * 0.8f);
-            }
-            g.Restore(shadowClip);
+            int shadowAlpha = (int)(11 / (float)i);
+            var shadowRect = new RectangleF(
+                widgetRect.X - i * 1.0f,
+                widgetRect.Y + i * 1.4f,
+                widgetRect.Width + i * 2.0f,
+                widgetRect.Height + i * 1.6f
+            );
+            using var shadowBrush = new SolidBrush(Color.FromArgb(shadowAlpha, 0, 0, 0));
+            FillBox(g, shadowBrush, shadowRect, isSquare ? 0f : widgetRadius + i * 0.8f);
         }
 
         Color borderColorBase = Color.FromArgb(244, 244, 246); // #F4F4F6 Swiss Grid near-white
@@ -555,9 +553,8 @@ public static class LiquidGlassRenderer
         int washTopAlpha = Math.Clamp((int)Math.Round(220.0 * (1.0 - trans) + 32.0 * trans), 24, 235);
         int washBottomAlpha = Math.Clamp((int)Math.Round(242.0 * (1.0 - trans) + 48.0 * trans), 36, 248);
 
-        if (cropW > 4 && cropH > 4)
+        if (sharpCopy != null)
         {
-            using var sharpCopy = bmp.Clone(new Rectangle(cropX, cropY, cropW, cropH), PixelFormat.Format32bppArgb);
             using var cropped = (Bitmap)sharpCopy.Clone();
             int effectiveBlur = config.BlurRadius >= 1 ? config.BlurRadius : 0;
             if (effectiveBlur >= 1)

@@ -57,8 +57,8 @@ public class SettingsForm : Form
 
     private ComboBox _cboPosition = null!;
     private ComboBox _cboMaxTasks = null!;
-    private ComboBox _cboHiddenDeadlines = null!;
     private ComboBox _cboShape = null!;
+    private CheckBox _chkIncludeHidden = null!;
     private TrackBar _trackBlur = null!;
     private Label _lblBlurValue = null!;
     private TrackBar _trackTransparency = null!;
@@ -278,7 +278,7 @@ public class SettingsForm : Form
         _leftStack.Controls.Add(_grpTargets);
 
         // 3. Card Customization Group
-        _grpStyle = CreateCardGroup("WIDGET CUSTOMIZATION", 274);
+        _grpStyle = CreateCardGroup("WIDGET CUSTOMIZATION", 306);
 
         var lblPos = new Label { Text = "Screen Position:", Location = new Point(14, 38), AutoSize = true, ForeColor = TextMuted };
         _cboPosition = new ComboBox
@@ -344,29 +344,11 @@ public class SettingsForm : Form
             TriggerPreviewUpdate();
         };
 
-        var lblHidden = new Label { Text = "Hidden Deadlines:", Location = new Point(14, 224), AutoSize = true, ForeColor = TextMuted };
-        _cboHiddenDeadlines = new ComboBox
-        {
-            Location = new Point(14, 242),
-            Width = 204,
-            DropDownStyle = ComboBoxStyle.DropDownList,
-            BackColor = BgColor,
-            ForeColor = TextMain,
-            FlatStyle = FlatStyle.Flat
-        };
-        _cboHiddenDeadlines.Items.AddRange(new object[]
-        {
-            "Follow Courseboarder",
-            "Include hidden",
-            "Exclude hidden"
-        });
-        _cboHiddenDeadlines.SelectedIndexChanged += (s, e) => TriggerPreviewUpdate();
-
-        var lblShape = new Label { Text = "Widget Shape:", Location = new Point(236, 224), AutoSize = true, ForeColor = TextMuted };
+        var lblShape = new Label { Text = "Widget Shape:", Location = new Point(14, 224), AutoSize = true, ForeColor = TextMuted };
         _cboShape = new ComboBox
         {
-            Location = new Point(236, 242),
-            Width = 208,
+            Location = new Point(14, 242),
+            Width = 430,
             DropDownStyle = ComboBoxStyle.DropDownList,
             BackColor = BgColor,
             ForeColor = TextMain,
@@ -379,12 +361,22 @@ public class SettingsForm : Form
         });
         _cboShape.SelectedIndexChanged += (s, e) => TriggerPreviewUpdate();
 
+        _chkIncludeHidden = new CheckBox
+        {
+            Text = "Include hidden deadlines (skipped / makeups)",
+            Location = new Point(14, 276),
+            AutoSize = true,
+            Checked = false,
+            ForeColor = TextMain
+        };
+        _chkIncludeHidden.CheckedChanged += (s, e) => TriggerPreviewUpdate();
+
         _grpStyle.Controls.AddRange(new Control[]
         {
             lblPos, _cboPosition, _lblTasksHeader, _cboMaxTasks,
             lblBlur, _lblBlurValue, _trackBlur,
             lblTrans, _lblTransparencyValue, _trackTransparency,
-            lblHidden, _cboHiddenDeadlines, lblShape, _cboShape
+            lblShape, _cboShape, _chkIncludeHidden
         });
         _leftStack.Controls.Add(_grpStyle);
 
@@ -584,7 +576,8 @@ public class SettingsForm : Form
                 _cboMaxTasks.Width = Math.Max(130, cardW - 14 - _cboMaxTasks.Left);
                 _trackBlur.Width = Math.Max(180, cardW - 28);
                 _trackTransparency.Width = Math.Max(180, cardW - 28);
-                _cboHiddenDeadlines.Width = Math.Max(180, cardW - 28);
+                _cboShape.Width = Math.Max(180, cardW - 28);
+                _chkIncludeHidden.MaximumSize = new Size(Math.Max(180, cardW - 28), 0);
 
                 // 4. Wallpaper Card
                 _btnBrowseWallpaper.Left = cardW - 14 - _btnBrowseWallpaper.Width;
@@ -745,13 +738,7 @@ public class SettingsForm : Form
         _trackTransparency.Value = Math.Clamp(_config.GlassTransparency, _trackTransparency.Minimum, _trackTransparency.Maximum);
         _lblTransparencyValue.Text = $"{_trackTransparency.Value}%";
 
-        _cboHiddenDeadlines.SelectedIndex = _config.ShowHiddenInWidgets switch
-        {
-            true => 1,
-            false => 2,
-            null => 0
-        };
-
+        _chkIncludeHidden.Checked = _config.ShowHiddenInWidgets ?? false;
         _cboShape.SelectedIndex = string.Equals(_config.Shape, "Square", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
 
         if (!string.IsNullOrWhiteSpace(_config.WallpaperPath) && File.Exists(_config.WallpaperPath))
@@ -811,12 +798,7 @@ public class SettingsForm : Form
                 GlassTransparency = _trackTransparency.Value,
                 WallpaperPath = _rbCustomWallpaper.Checked ? _txtCustomWallpaper.Text.Trim() : "",
                 ShowLocation = true,
-                ShowHiddenInWidgets = _cboHiddenDeadlines.SelectedIndex switch
-                {
-                    1 => true,
-                    2 => false,
-                    _ => null
-                },
+                ShowHiddenInWidgets = _chkIncludeHidden.Checked,
                 Shape = _cboShape.SelectedIndex == 1 ? "Square" : "Squircle"
             };
 
@@ -1021,12 +1003,7 @@ public class SettingsForm : Form
             _config.MaxTasks = _cboMaxTasks.SelectedIndex + 1;
             _config.BlurRadius = _trackBlur.Value;
             _config.GlassTransparency = _trackTransparency.Value;
-            _config.ShowHiddenInWidgets = _cboHiddenDeadlines.SelectedIndex switch
-            {
-                1 => true,
-                2 => false,
-                _ => null
-            };
+            _config.ShowHiddenInWidgets = _chkIncludeHidden.Checked;
             _config.Shape = _cboShape.SelectedIndex == 1 ? "Square" : "Squircle";
             _config.WallpaperPath = _rbCustomWallpaper.Checked ? _txtCustomWallpaper.Text.Trim() : "";
             _config.PollIntervalMinutes = _cboInterval.SelectedIndex switch
