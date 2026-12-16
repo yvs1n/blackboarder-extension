@@ -21,6 +21,7 @@ public class AppConfig
     public static readonly string DesktopImagePathA = Path.Combine(AppDataFolder, "desktop_widget_a.png");
     public static readonly string DesktopImagePathB = Path.Combine(AppDataFolder, "desktop_widget_b.png");
     public static readonly string OriginalWallpaperBackup = Path.Combine(AppDataFolder, "original_wallpaper.jpg");
+    public static readonly string OriginalLockscreenBackup = Path.Combine(AppDataFolder, "original_lockscreen.jpg");
     public static readonly string LastStatePath = Path.Combine(AppDataFolder, "last_render_state.json");
 
     [JsonPropertyName("syncKey")]

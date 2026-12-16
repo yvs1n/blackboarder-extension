@@ -299,62 +299,121 @@ public class SyncEngine : IDisposable
             if (!File.Exists(prevDesk)) hasChanged = true;
         }
 
+        bool wasLockManaged = !string.IsNullOrWhiteSpace(lastState?.LastLockscreenPath) || WallpaperManager.HasGeneratedLockScreenFiles();
+        bool wasDeskManaged = !string.IsNullOrWhiteSpace(lastState?.LastDesktopPath) || WallpaperManager.IsDesktopShowingWidget() || WallpaperManager.HasGeneratedDesktopFiles();
+
         if (!hasChanged)
         {
-            result.Success = true;
-            result.DidReRender = false;
-            result.Message = "Deadlines unchanged. Widget up to date.";
-            return result;
+            if (Config.SetLockScreen || !wasLockManaged)
+            {
+                if (Config.SetDesktop || !wasDeskManaged)
+                {
+                    result.Success = true;
+                    result.DidReRender = false;
+                    result.Message = "Deadlines unchanged. Widget up to date.";
+                    return result;
+                }
+            }
         }
-
-        using var bitmap = LiquidGlassRenderer.RenderWidget(
-            wallpaper,
-            tasks,
-            courses,
-            Config,
-            w,
-            h,
-            isOffline,
-            profile,
-            widgetConfig,
-            includeHidden,
-            includeClasses
-        );
 
         var applyErrors = new List<string>();
         string appliedLockPath = lastState?.LastLockscreenPath ?? string.Empty;
         string appliedDeskPath = lastState?.LastDesktopPath ?? string.Empty;
+        System.Drawing.Bitmap? bitmap = null;
 
-        if (Config.SetLockScreen)
+        try
         {
-            try
+            if (Config.SetLockScreen || Config.SetDesktop)
             {
-                SaveBitmapAtomic(bitmap, nextLockPath);
-                await WallpaperManager.SetLockScreenAsync(nextLockPath).ConfigureAwait(false);
-                appliedLockPath = nextLockPath;
+                bitmap = LiquidGlassRenderer.RenderWidget(
+                    wallpaper,
+                    tasks,
+                    courses,
+                    Config,
+                    w,
+                    h,
+                    isOffline,
+                    profile,
+                    widgetConfig,
+                    includeHidden,
+                    includeClasses
+                );
             }
-            catch (Exception ex)
+
+            if (Config.SetLockScreen && bitmap != null)
             {
-                string err = FormatExceptionDetail("Lock screen", ex);
-                Program.Log(err);
-                applyErrors.Add(err);
+                try
+                {
+                    if (!wasLockManaged)
+                    {
+                        await WallpaperManager.EnsureOriginalLockScreenBackupAsync().ConfigureAwait(false);
+                    }
+                    SaveBitmapAtomic(bitmap, nextLockPath);
+                    await WallpaperManager.SetLockScreenAsync(nextLockPath).ConfigureAwait(false);
+                    appliedLockPath = nextLockPath;
+                }
+                catch (Exception ex)
+                {
+                    string err = FormatExceptionDetail("Lock screen", ex);
+                    Program.Log(err);
+                    applyErrors.Add(err);
+                }
+            }
+            else if (!Config.SetLockScreen && wasLockManaged)
+            {
+                try
+                {
+                    await WallpaperManager.RestoreLockScreenAsync(wallpaper).ConfigureAwait(false);
+                    appliedLockPath = string.Empty;
+                }
+                catch (Exception ex)
+                {
+                    string err = FormatExceptionDetail("Lock screen restore", ex);
+                    Program.Log(err);
+                    applyErrors.Add(err);
+                }
+            }
+
+            if (Config.SetDesktop && bitmap != null)
+            {
+                try
+                {
+                    SaveBitmapAtomic(bitmap, nextDeskPath);
+                    WallpaperManager.SetDesktopWallpaper(nextDeskPath);
+                    appliedDeskPath = nextDeskPath;
+                }
+                catch (Exception ex)
+                {
+                    string err = FormatExceptionDetail("Desktop wallpaper", ex);
+                    Program.Log(err);
+                    applyErrors.Add(err);
+                }
+            }
+            else if (!Config.SetDesktop && wasDeskManaged)
+            {
+                try
+                {
+                    if (WallpaperManager.IsDesktopShowingWidget() || !string.IsNullOrWhiteSpace(lastState?.LastDesktopPath))
+                    {
+                        WallpaperManager.RestoreDesktopWallpaper(wallpaper);
+                    }
+                    else
+                    {
+                        WallpaperManager.CleanupGeneratedDesktopFiles();
+                    }
+                    appliedDeskPath = string.Empty;
+                }
+                catch (Exception ex)
+                {
+                    string err = FormatExceptionDetail("Desktop restore", ex);
+                    Program.Log(err);
+                    applyErrors.Add(err);
+                }
             }
         }
-
-        if (Config.SetDesktop)
+        finally
         {
-            try
-            {
-                SaveBitmapAtomic(bitmap, nextDeskPath);
-                WallpaperManager.SetDesktopWallpaper(nextDeskPath);
-                appliedDeskPath = nextDeskPath;
-            }
-            catch (Exception ex)
-            {
-                string err = FormatExceptionDetail("Desktop wallpaper", ex);
-                Program.Log(err);
-                applyErrors.Add(err);
-            }
+            bitmap?.Dispose();
         }
 
         if (applyErrors.Count > 0)
