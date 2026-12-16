@@ -323,13 +323,42 @@ export function initExtensionUpdateSystem() {
   }
 
   // Unpacked GitHub build: guide existing users to migrate smoothly to their browser's store without data loss
-  const store = storeForBrowser();
   const MIGRATION_DISMISSED_KEY = 'bbs_dismissed_cws_migration';
+  const applyStoreBranding = (braveDetected = false) => {
+    const activeStore = storeForBrowser(undefined, braveDetected);
+    const storeUrl = activeStore.url || CHROME_WEB_STORE_URL || EDGE_ADDONS_URL;
+    const bannerPill = document.getElementById('cws-banner-pill');
+    const bannerTitle = document.getElementById('cws-banner-title');
+    const bannerStep2 = document.getElementById('cws-banner-step2');
+    const bannerCta = document.getElementById('cws-banner-store-label');
+    if (bannerPill) bannerPill.textContent = activeStore.shortName;
+    if (bannerTitle) bannerTitle.textContent = `Courseboarder is now on ${activeStore.name}`;
+    if (bannerStep2) bannerStep2.textContent = `Install from ${activeStore.shortName} for automatic ${activeStore.browserName} updates`;
+    if (bannerCta) bannerCta.textContent = `Get on ${activeStore.shortName}`;
+
+    const cardTitle = document.getElementById('cws-card-title');
+    const cardStep2 = document.getElementById('cws-card-step2');
+    const cardExtCode = document.getElementById('cws-card-ext-code');
+    const cardCta = document.getElementById('cws-card-store-label');
+    if (cardTitle) cardTitle.textContent = `Switch to ${activeStore.name}`;
+    if (cardStep2) cardStep2.textContent = `Install Courseboarder from ${activeStore.name} (${activeStore.browserName}).`;
+    if (cardExtCode) cardExtCode.textContent = activeStore.extensionsUrl;
+    if (cardCta) cardCta.textContent = `Get on ${activeStore.shortName}`;
+    return storeUrl;
+  };
+  let storeUrl = applyStoreBranding(false);
+  try {
+    const braveApi = (navigator as Navigator & { brave?: { isBrave?: () => Promise<boolean> } }).brave;
+    if (braveApi?.isBrave) {
+      braveApi.isBrave().then(isBr => {
+        if (isBr) storeUrl = applyStoreBranding(true);
+      }).catch(() => {});
+    }
+  } catch {}
   if (migrationCard) migrationCard.style.display = 'block';
   const triggerBackup = () => document.getElementById('btn-backup-json')?.click();
   document.getElementById('btn-cws-migration-backup')?.addEventListener('click', triggerBackup);
   document.getElementById('btn-cws-banner-backup')?.addEventListener('click', triggerBackup);
-  const storeUrl = store.url || CHROME_WEB_STORE_URL || EDGE_ADDONS_URL;
   document.getElementById('btn-cws-migration-store')?.addEventListener('click', () => openUrl(storeUrl));
   document.getElementById('btn-cws-banner-store')?.addEventListener('click', () => openUrl(storeUrl));
   const dismissMigrationBanner = () => {

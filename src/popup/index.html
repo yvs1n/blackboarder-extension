@@ -82,6 +82,12 @@
         <polyline points="4 17 10 11 4 5"></polyline>
         <line x1="12" y1="19" x2="20" y2="19"></line>
       </symbol>
+      <symbol id="icon-widgets" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="7" height="7"></rect>
+        <rect x="14" y="3" width="7" height="7"></rect>
+        <rect x="14" y="14" width="7" height="7"></rect>
+        <rect x="3" y="14" width="7" height="7"></rect>
+      </symbol>
       <symbol id="icon-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
         <circle cx="9" cy="7" r="4"></circle>
@@ -322,23 +328,27 @@
   <!-- Remote Announcements & Service Status -->
   <div id="admin-banners-root" class="admin-banners-root" aria-live="polite"></div>
 
-  <!-- Unpacked-only Chrome Web Store Migration Banner -->
+  <!-- Unpacked-only Store Migration Banner (brand adapts dynamically to active browser) -->
   <aside id="cws-migration-banner" class="ext-update-banner" style="display: none;" role="status" aria-live="polite">
     <div class="eub-top-row">
       <div class="eub-badge-group">
-        <span class="eub-pill">Chrome Web Store</span>
+        <span class="eub-pill" id="cws-banner-pill">Chrome Web Store</span>
         <span class="eub-commit">Migrate cleanly</span>
       </div>
       <button type="button" class="eub-close-btn" id="btn-cws-banner-dismiss" aria-label="Dismiss migration notice">&times;</button>
     </div>
     <div class="eub-content">
-      <h4 class="eub-title">Courseboarder is now on the Chrome Web Store</h4>
-      <p class="eub-desc">Switch for automatic Chrome updates: 1) Export Backup or copy your Sync Key, 2) Add from Chrome Web Store, 3) Restore data &amp; remove this old unpacked copy.</p>
+      <h4 class="eub-title" id="cws-banner-title">Courseboarder is now on the Chrome Web Store</h4>
+      <ol class="eub-list">
+        <li>Export Backup or copy your Sync Key</li>
+        <li id="cws-banner-step2">Install from Chrome Web Store for automatic Chrome updates</li>
+        <li>Restore data &amp; remove this old unpacked copy</li>
+      </ol>
     </div>
     <div class="eub-actions">
       <button type="button" class="btn-eub-primary" id="btn-cws-banner-store">
         <svg class="ui-icon mr-1"><use href="#icon-external-link"></use></svg>
-        <span>Get on Chrome Web Store</span>
+        <span id="cws-banner-store-label">Get on Chrome Web Store</span>
       </button>
       <button type="button" class="btn-eub-secondary" id="btn-cws-banner-backup">
         <svg class="ui-icon mr-1"><use href="#icon-download"></use></svg>
@@ -355,7 +365,7 @@
     <div class="eub-top-row">
       <div class="eub-badge-group">
         <span class="eub-pill">Update</span>
-        <span class="eub-commit" id="eub-commit-badge">v2.1.4</span>
+        <span class="eub-commit" id="eub-commit-badge">v2.1.5</span>
       </div>
       <button type="button" class="eub-close-btn" id="btn-ext-update-dismiss" aria-label="Dismiss update">&times;</button>
     </div>
@@ -714,7 +724,7 @@
           <span>Calendar</span>
         </button>
         <button type="button" class="settings-nav-tab" role="tab" id="settings-tab-widgets" data-settings-page="widgets" aria-selected="false" aria-controls="settings-page-widgets" tabindex="-1">
-          <svg class="ui-icon"><use href="#icon-schedule"></use></svg>
+          <svg class="ui-icon"><use href="#icon-widgets"></use></svg>
           <span>Widgets</span>
         </button>
         <button type="button" class="settings-nav-tab" role="tab" id="settings-tab-alerts" data-settings-page="alerts" aria-selected="false" aria-controls="settings-page-alerts" tabindex="-1">
@@ -1104,35 +1114,11 @@
       </div>
 
       <div class="settings-page" id="settings-page-widgets" role="tabpanel" aria-labelledby="settings-tab-widgets" hidden>
-        <!-- Widget Preferences Card (same card and order as the phone app's Widgets section) -->
-        <div class="settings-card" id="card-widget-options">
-          <div class="settings-card-header">
-            <div class="settings-icon-title">
-              <span class="card-icon"><svg class="ui-icon"><use href="#icon-schedule"></use></svg></span>
-              <div>
-                <h3 class="settings-card-title">Widget Preferences</h3>
-                <p class="settings-card-subtitle">What your widgets and wallpapers show</p>
-              </div>
-            </div>
-          </div>
-          <div class="toggle-control-row" style="margin-bottom: 8px;">
-            <div class="toggle-text-block">
-              <span class="toggle-main-label" id="show-hidden-widgets-label">Include Hidden Deadlines in Widgets</span>
-              <span class="toggle-status-desc">Show rule-hidden or skipped items (makeups, extras) on your desktop, phone &amp; wallpaper widgets</span>
-            </div>
-            <label class="switch">
-              <input type="checkbox" id="setting-show-hidden-widgets" aria-labelledby="show-hidden-widgets-label">
-              <span class="slider round"></span>
-            </label>
-          </div>
-          <p class="settings-card-desc" style="margin-bottom: 0;">Today's remaining classes on widgets follow <strong>Calendar &gt; Show My Classes</strong> automatically. Mobile iOS (Scriptable) &amp; Android (KWGT / Web Widget) setup lives in Companion &gt; Settings &gt; Widgets.</p>
-        </div>
-
-        <!-- Card: Desktop Companion App -->
+        <!-- Card: Desktop Companion App (adapts automatically to Windows or macOS) -->
         <div class="settings-card" id="card-desktop-companion">
           <div class="settings-card-header">
             <div class="settings-icon-title">
-              <span class="card-icon"><svg class="ui-icon"><use href="#icon-terminal"></use></svg></span>
+              <span class="card-icon"><svg class="ui-icon"><use href="#icon-widgets"></use></svg></span>
               <div>
                 <h3 class="settings-card-title">Desktop Companion App</h3>
                 <p class="settings-card-subtitle">Live lock screen &amp; desktop widget</p>
@@ -1146,14 +1132,14 @@
           <!-- Windows Panel -->
           <div id="popup-widget-panel-windows" class="popup-widget-platform-panel">
             <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 10px; line-height: 1.4;">
-              Standalone desktop &amp; lock screen widget app. Connects using your private Sync Key.
+              Standalone desktop &amp; lock screen widget app. Customize shape, blur &amp; hidden items inside the app or Companion.
             </p>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <a href="https://github.com/yvs1n/courseboarder-extension/releases/latest/download/BlackboarderWidget.exe" target="_blank" rel="noopener noreferrer" class="btn-outline-action" style="flex: 1; min-width: 140px; text-decoration: none; text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+              <a href="https://github.com/yvs1n/courseboarder-extension/releases/latest/download/BlackboarderWidget.exe" target="_blank" rel="noopener noreferrer" class="btn-outline-action" style="flex: 1 1 0; white-space: nowrap; text-decoration: none; text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 10px;">
                 <svg class="ui-icon"><use href="#icon-download"></use></svg>
-                <span>Download Windows App (.exe)</span>
+                <span>Download (.exe)</span>
               </a>
-              <button type="button" class="btn-outline-action" id="btn-popup-copy-sync-key" style="flex: 1; min-width: 120px;">
+              <button type="button" class="btn-outline-action" id="btn-popup-copy-sync-key" style="flex: 1 1 0; white-space: nowrap; justify-content: center; padding: 7px 10px;">
                 <svg class="ui-icon mr-1"><use href="#icon-copy"></use></svg>
                 <span id="txt-popup-copy-sync-key">Copy Sync Key</span>
               </button>
@@ -1166,13 +1152,13 @@
               Native 1-line Terminal setup or dynamic desktop wallpaper via Apple Shortcuts.
             </p>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <button type="button" class="btn-outline-action" id="btn-popup-copy-mac-cmd" style="flex: 1; min-width: 140px;">
+              <button type="button" class="btn-outline-action" id="btn-popup-copy-mac-cmd" style="flex: 1 1 0; white-space: nowrap; justify-content: center; padding: 7px 10px;">
                 <svg class="ui-icon mr-1"><use href="#icon-terminal"></use></svg>
-                <span id="txt-popup-copy-mac-cmd">Copy 1-Line Setup</span>
+                <span id="txt-popup-copy-mac-cmd">Copy Setup Cmd</span>
               </button>
-              <button type="button" class="btn-outline-action" id="btn-popup-copy-mac-wp" style="flex: 1; min-width: 120px;">
+              <button type="button" class="btn-outline-action" id="btn-popup-copy-mac-wp" style="flex: 1 1 0; white-space: nowrap; justify-content: center; padding: 7px 10px;">
                 <svg class="ui-icon mr-1"><use href="#icon-copy"></use></svg>
-                <span id="txt-popup-copy-mac-wp">Copy Wallpaper URL</span>
+                <span id="txt-popup-copy-mac-wp">Wallpaper URL</span>
               </button>
             </div>
           </div>
@@ -1296,7 +1282,7 @@
             <div class="settings-icon-title">
               <span class="card-icon"><svg class="ui-icon"><use href="#icon-refresh"></use></svg></span>
               <div>
-                <h3 class="settings-card-title">Updates <span id="ext-version-badge" class="settings-pill pill-blue" style="font-size: 11px; margin-left: 6px;">v2.1.4</span></h3>
+                <h3 class="settings-card-title">Updates <span id="ext-version-badge" class="settings-pill pill-blue" style="font-size: 11px; margin-left: 6px;">v2.1.5</span></h3>
                 <p class="settings-card-subtitle">Updates itself from GitHub (yvs1n/courseboarder-extension)</p>
               </div>
             </div>
@@ -1391,18 +1377,18 @@
         <div class="settings-card" id="card-cws-migration" style="display: none; margin-top: 10px;">
           <div class="settings-card-header">
             <div class="settings-icon-title">
-              <span class="card-icon"><svg class="ui-icon"><use href="#icon-bolt"></use></svg></span>
+              <span class="card-icon"><svg class="ui-icon"><use href="#icon-refresh"></use></svg></span>
               <div>
-                <h3 class="settings-card-title">Switch to Chrome Web Store</h3>
+                <h3 class="settings-card-title" id="cws-card-title">Switch to Chrome Web Store</h3>
                 <p class="settings-card-subtitle">Automatic updates with zero manual scripts</p>
               </div>
             </div>
           </div>
-          <p class="settings-card-desc">
-            1. Click <strong>Export Backup</strong> below (or verify your <strong>Sync Key</strong> in Settings &gt; Sync).<br>
-            2. Install Courseboarder from the Chrome Web Store.<br>
-            3. Import the backup or Sync Key in the new extension, then remove this old unpacked version in <code style="font-size: 10.5px;">chrome://extensions</code>.
-          </p>
+          <ol class="eub-list" style="margin-bottom: 10px;">
+            <li>Click <strong>Export Backup</strong> below (or verify your <strong>Sync Key</strong> in Settings &gt; Sync).</li>
+            <li id="cws-card-step2">Install Courseboarder from the Chrome Web Store.</li>
+            <li>Import the backup or Sync Key in the new extension, then remove this old unpacked copy in <code id="cws-card-ext-code" style="font-size: 10.5px;">chrome://extensions</code>.</li>
+          </ol>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px;">
             <button type="button" class="btn-secondary" id="btn-cws-migration-backup" style="font-size: 11.5px; padding: 7px 10px; justify-content: center;">
               <svg class="ui-icon mr-1"><use href="#icon-download"></use></svg>
@@ -1410,7 +1396,7 @@
             </button>
             <button type="button" class="btn-primary" id="btn-cws-migration-store" style="font-size: 11.5px; padding: 7px 10px; justify-content: center;">
               <svg class="ui-icon mr-1"><use href="#icon-external-link"></use></svg>
-              <span>Chrome Web Store</span>
+              <span id="cws-card-store-label">Get on Chrome Web Store</span>
             </button>
           </div>
         </div>

@@ -13,17 +13,16 @@ export interface BuildInfo {
 }
 
 export const BUILD_INFO: BuildInfo = {
-  "version": "2.1.4",
-  "build": "83862641be4c",
-  "commit": "36ef31c82199fcf0c214e5da348dcc21dc5884ac",
-  "shortCommit": "36ef31c",
-  "timestamp": "2026-12-16T14:22:59.746Z",
-  "message": "release(v2.1.3): fix changelog heading bolding and polish iOS widget empty state & curved edges",
+  "version": "2.1.5",
+  "build": "57c71870b817",
+  "commit": "478c0a5c8245a3439568e2adf7417cf2445b477e",
+  "shortCommit": "478c0a5",
+  "timestamp": "2026-12-16T17:56:47.252Z",
+  "message": "release(v2.1.4): fix extension updater checks, add uniform Widgets tab, add classes to widgets, upgrade desktop Liquid Glass",
   "changelog": [
-    "Uniform Widgets Settings Tab: Moved widget preferences and setup cards into a dedicated Widgets settings section (General, Sync, Calendar, Widgets, Alerts, Data, Updates plus Scanning in the extension) arranged in a uniform CSS Grid (4x2 in the extension popup, equal-size cells on the phone companion) with matching button sizes.",
-    "Today's Classes & Hidden Deadlines Across All Widgets: Enabling Show My Classes on the Calendar or Include Hidden Deadlines in Widgets now renders today's remaining classes alongside deadlines across iOS Scriptable, Windows Desktop/Lock Screen, Android KWGT/Web, and SVG wallpaper widgets, fixing a bug where Windows background renders omitted includeHidden.",
-    "Optical Liquid Glass Desktop Widget: Upgraded the Windows widget renderer with real perimeter rim optical refraction, 1.45x backdrop vibrancy saturation boost, dark neutral tinting, directional hairline rim glow, and concentric rounded card corners.",
-    "Extension Updater Accuracy & CDN Bypass: Added semver comparison and GitHub API fallback in fetchRemoteVersion plus live /api/store-versions and /companion/version.json checks on store builds so newly pushed versions no longer falsely report \"Up to Date\" while CDN caches or store reviews catch up."
+    "Windows Widget Shape Toggle, App Icon & Sub-Pixel Glass Optics: Embedded the Courseboarder multi-resolution application icon into BlackboarderWidget.exe, added a Widget Shape selector (Squircle (Liquid Glass) vs Square (Swiss Grid)) with bicubic live preview scaling, and upgraded the renderer to sub-pixel superellipse alpha coverage (SquircleSdf), bilinear edge dispersion, and micro-dithering so edges and transparency render crisply without jagged clipping.",
+    "Focused Extension Widgets Tab: Added the Widgets tab icon, removed Widget Preferences from the extension (keeping it in Companion and Desktop App), and shortened desktop download/setup buttons so every button fits on a single line without wrapping or overflow.",
+    "Browser-Aware Migration Banner & Standard Banner Lists: Adapted the unpacked migration banner and Settings > Updates card dynamically to Chrome, Brave, Edge, Firefox, Opera, and Vivaldi, and formatted multi-item migration steps and remote announcement banners as indented <ol>/<ul> lists."
   ],
   "repo": "yvs1n/courseboarder-extension",
   "branch": "main"

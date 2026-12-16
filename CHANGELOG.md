@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.1.5] - 2026-12-16
+
+### Highlights
+- **Windows Widget Shape Toggle, App Icon & Sub-Pixel Glass Optics:** Embedded the Courseboarder multi-resolution application icon into `BlackboarderWidget.exe`, added a `Widget Shape` selector (`Squircle (Liquid Glass)` vs `Square (Swiss Grid)`) with bicubic live preview scaling, and upgraded the renderer to sub-pixel superellipse alpha coverage (`SquircleSdf`), bilinear edge dispersion, and micro-dithering so edges and transparency render crisply without jagged clipping.
+- **Focused Extension `Widgets` Tab:** Added the `Widgets` tab icon, removed `Widget Preferences` from the extension (keeping it in Companion and Desktop App), and shortened desktop download/setup buttons so every button fits on a single line without wrapping or overflow.
+- **Browser-Aware Migration Banner & Standard Banner Lists:** Adapted the unpacked migration banner and Settings > Updates card dynamically to Chrome, Brave, Edge, Firefox, Opera, and Vivaldi, and formatted multi-item migration steps and remote announcement banners as indented `<ol>`/`<ul>` lists.
+
+### Fixed & Improved
+- **Extension & Companion Widgets (`src/popup/index.html`, `src/popup/modules/settingsView.ts`, `mobile-web/companion/index.html`):** Preserved cloud-synced `showHiddenInWidgets` when saving extension settings and aligned Companion `Widgets` SVG icons cleanly.
+- **Desktop Liquid Glass Renderer (`widgets/windows/LiquidGlassRenderer.cs`, `widgets/windows/SettingsForm.cs`, `widgets/windows/AppConfig.cs`, `widgets/windows/SyncEngine.cs`):** Added `Shape` config persistence and sync invalidation plus integrated SDF specular bevel rims on `Squircle` cards.
+- **Announcement List Formatting (`src/popup/modules/adminBanners.ts`, `src/mobile/app/18-admin-banners.js`, `src/popup/styles/10-walkthrough.css`, `src/mobile/styles/09-onboarding-design.css`):** Standardized indented numbered and bulleted lists across extension and Companion announcement banners.
+
+---
+
 ## [2.1.4] - 2026-12-16
 
 ### Highlights

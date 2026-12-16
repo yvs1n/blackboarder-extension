@@ -359,6 +359,24 @@
   color: #ffffff;
 }
 
+.eub-list,
+.admin-banner-list {
+  margin: 4px 0 2px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+[dir="rtl"] .eub-list,
+[dir="rtl"] .admin-banner-list {
+  padding-left: 0;
+  padding-right: 18px;
+}
+
 .eub-commit {
   font-family: monospace;
   font-size: 11px;

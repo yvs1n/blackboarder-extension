@@ -37,15 +37,61 @@ export function compareSemver(a?: string | null, b?: string | null): number {
 }
 
 /** Returns the browser-appropriate official store listing (Edge, Firefox, or Chrome Web Store). */
-export function storeForBrowser(userAgent?: string): { key: 'chrome' | 'edge' | 'firefox'; name: string; shortName: string; url: string } {
+export function storeForBrowser(
+  userAgent?: string,
+  isBraveFlag?: boolean
+): {
+  key: 'chrome' | 'edge' | 'firefox';
+  name: string;
+  shortName: string;
+  url: string;
+  browserName: string;
+  extensionsUrl: string;
+} {
   const ua = typeof userAgent === 'string' ? userAgent : (typeof navigator !== 'undefined' ? navigator.userAgent || '' : '');
+  const braveDetected = Boolean(isBraveFlag) || /\bBrave\b/i.test(ua);
   if (/EdgA?|Edge/i.test(ua)) {
-    return { key: 'edge', name: 'Microsoft Edge Add-ons', shortName: 'Edge Add-ons', url: EDGE_ADDONS_URL };
+    return {
+      key: 'edge',
+      name: 'Microsoft Edge Add-ons',
+      shortName: 'Edge Add-ons',
+      url: EDGE_ADDONS_URL,
+      browserName: 'Edge',
+      extensionsUrl: 'edge://extensions'
+    };
   }
   if (/Firefox|FxiOS/i.test(ua)) {
-    return { key: 'firefox', name: 'Firefox Add-ons', shortName: 'Firefox Add-ons', url: FIREFOX_ADDONS_URL };
+    return {
+      key: 'firefox',
+      name: 'Firefox Add-ons',
+      shortName: 'Firefox Add-ons',
+      url: FIREFOX_ADDONS_URL,
+      browserName: 'Firefox',
+      extensionsUrl: 'about:addons'
+    };
   }
-  return { key: 'chrome', name: 'Chrome Web Store', shortName: 'Chrome Web Store', url: CHROME_WEB_STORE_URL };
+  const browserName = braveDetected
+    ? 'Brave'
+    : /OPR\//i.test(ua)
+      ? 'Opera'
+      : /Vivaldi/i.test(ua)
+        ? 'Vivaldi'
+        : 'Chrome';
+  const extensionsUrl = braveDetected
+    ? 'brave://extensions'
+    : browserName === 'Opera'
+      ? 'opera://extensions'
+      : browserName === 'Vivaldi'
+        ? 'vivaldi://extensions'
+        : 'chrome://extensions';
+  return {
+    key: 'chrome',
+    name: 'Chrome Web Store',
+    shortName: 'Chrome Web Store',
+    url: CHROME_WEB_STORE_URL,
+    browserName,
+    extensionsUrl
+  };
 }
 const RAW_BASE_URL = 'https://raw.githubusercontent.com/yvs1n/courseboarder-extension/main/';
 const GITHUB_CONTENTS_VERSION_URL = 'https://api.github.com/repos/yvs1n/courseboarder-extension/contents/dist/version.json?ref=main';

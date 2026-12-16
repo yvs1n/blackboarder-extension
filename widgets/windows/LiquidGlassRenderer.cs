@@ -74,18 +74,47 @@ public static class LiquidGlassRenderer
             path.AddRectangle(rect);
             return path;
         }
-        float diameter = radius * 2;
-        var size = new SizeF(diameter, diameter);
-        var arc = new RectangleF(rect.Location, size);
+        float rad = Math.Min(radius, Math.Min(rect.Width * 0.5f, rect.Height * 0.5f));
+        const float exp = 2.0f / 3.4f; // Smooth G2 superellipse squircle matching SquircleSdf
+        const int steps = 36;
+        var pts = new PointF[(steps + 1) * 4];
+        int idx = 0;
 
-        path.AddArc(arc, 180, 90);
-        arc.X = rect.Right - diameter;
-        path.AddArc(arc, 270, 90);
-        arc.Y = rect.Bottom - diameter;
-        path.AddArc(arc, 0, 90);
-        arc.X = rect.Left;
-        path.AddArc(arc, 90, 90);
-        path.CloseFigure();
+        float tlx = rect.Left + rad, tly = rect.Top + rad;
+        float trx = rect.Right - rad, tryy = rect.Top + rad;
+        float brx = rect.Right - rad, bry = rect.Bottom - rad;
+        float blx = rect.Left + rad, bly = rect.Bottom - rad;
+
+        for (int i = 0; i <= steps; i++)
+        {
+            float a = (i / (float)steps) * (MathF.PI * 0.5f);
+            float ex = rad * MathF.Pow(MathF.Cos(a), exp);
+            float ey = rad * MathF.Pow(MathF.Sin(a), exp);
+            pts[idx++] = new PointF(tlx - ex, tly - ey);
+        }
+        for (int i = 0; i <= steps; i++)
+        {
+            float a = (i / (float)steps) * (MathF.PI * 0.5f);
+            float ex = rad * MathF.Pow(MathF.Cos(a), exp);
+            float ey = rad * MathF.Pow(MathF.Sin(a), exp);
+            pts[idx++] = new PointF(trx + ey, tryy - ex);
+        }
+        for (int i = 0; i <= steps; i++)
+        {
+            float a = (i / (float)steps) * (MathF.PI * 0.5f);
+            float ex = rad * MathF.Pow(MathF.Cos(a), exp);
+            float ey = rad * MathF.Pow(MathF.Sin(a), exp);
+            pts[idx++] = new PointF(brx + ex, bry + ey);
+        }
+        for (int i = 0; i <= steps; i++)
+        {
+            float a = (i / (float)steps) * (MathF.PI * 0.5f);
+            float ex = rad * MathF.Pow(MathF.Cos(a), exp);
+            float ey = rad * MathF.Pow(MathF.Sin(a), exp);
+            pts[idx++] = new PointF(blx - ey, bly + ex);
+        }
+
+        path.AddPolygon(pts);
         return path;
     }
 
@@ -147,13 +176,13 @@ public static class LiquidGlassRenderer
 
     private static void DrawCrispString(Graphics g, string text, Font font, Brush foreground, Brush shadow, float x, float y)
     {
-        g.DrawString(text, font, shadow, x + 0.9f, y + 1.1f);
+        g.DrawString(text, font, shadow, x + 0.5f, y + 0.85f);
         g.DrawString(text, font, foreground, x, y);
     }
 
     private static void DrawCrispString(Graphics g, string text, Font font, Brush foreground, Brush shadow, RectangleF rect, StringFormat format)
     {
-        var shadowRect = new RectangleF(rect.X + 0.9f, rect.Y + 1.1f, rect.Width, rect.Height);
+        var shadowRect = new RectangleF(rect.X + 0.5f, rect.Y + 0.85f, rect.Width, rect.Height);
         g.DrawString(text, font, shadow, shadowRect, format);
         g.DrawString(text, font, foreground, rect, format);
     }
@@ -177,23 +206,69 @@ public static class LiquidGlassRenderer
         return Math.Clamp((int)Math.Round(opacity.Value * 255.0), 0, 255);
     }
 
-    private static float RoundedBoxSdf(float px, float py, float w, float h, float r)
+    private static float SquircleSdf(float px, float py, float w, float h, float r)
     {
         float halfW = w * 0.5f;
         float halfH = h * 0.5f;
+        if (r <= 0.5f)
+        {
+            float qx = Math.Abs(px - halfW) - halfW;
+            float qy = Math.Abs(py - halfH) - halfH;
+            return MathF.Sqrt(Math.Max(qx, 0f) * Math.Max(qx, 0f) + Math.Max(qy, 0f) * Math.Max(qy, 0f)) + Math.Min(Math.Max(qx, qy), 0f);
+        }
+
+        // G2 continuous superellipse squircle distance (smooth curvature transition matching iOS / Liquid Glass)
         float rad = Math.Min(r, Math.Min(halfW, halfH));
-        float qx = Math.Abs(px - halfW) - (halfW - rad);
-        float qy = Math.Abs(py - halfH) - (halfH - rad);
-        float ax = Math.Max(qx, 0f);
-        float ay = Math.Max(qy, 0f);
-        return MathF.Sqrt(ax * ax + ay * ay) + Math.Min(Math.Max(qx, qy), 0f) - rad;
+        float dx = Math.Abs(px - halfW) - (halfW - rad);
+        float dy = Math.Abs(py - halfH) - (halfH - rad);
+        if (dx > 0f && dy > 0f)
+        {
+            const float p = 3.4f;
+            float norm = MathF.Pow(MathF.Pow(dx / rad, p) + MathF.Pow(dy / rad, p), 1f / p);
+            return (norm - 1f) * rad;
+        }
+        return Math.Max(dx, dy) - rad;
+    }
+
+    private static unsafe void SampleBilinear(byte* basePtr, int stride, int w, int h, float fx, float fy, out float b, out float gCh, out float r)
+    {
+        fx = Math.Clamp(fx, 0f, w - 1.001f);
+        fy = Math.Clamp(fy, 0f, h - 1.001f);
+        int x0 = (int)fx;
+        int y0 = (int)fy;
+        int x1 = Math.Min(x0 + 1, w - 1);
+        int y1 = Math.Min(y0 + 1, h - 1);
+        float tx = fx - x0;
+        float ty = fy - y0;
+        float itx = 1f - tx;
+        float ity = 1f - ty;
+
+        byte* p00 = basePtr + (y0 * stride) + (x0 * 4);
+        byte* p10 = basePtr + (y0 * stride) + (x1 * 4);
+        byte* p01 = basePtr + (y1 * stride) + (x0 * 4);
+        byte* p11 = basePtr + (y1 * stride) + (x1 * 4);
+
+        float w00 = itx * ity;
+        float w10 = tx * ity;
+        float w01 = itx * ty;
+        float w11 = tx * ty;
+
+        b = p00[0] * w00 + p10[0] * w10 + p01[0] * w01 + p11[0] * w11;
+        gCh = p00[1] * w00 + p10[1] * w10 + p01[1] * w01 + p11[1] * w11;
+        r = p00[2] * w00 + p10[2] * w10 + p01[2] * w01 + p11[2] * w11;
     }
 
     private static unsafe void ApplyLiquidGlassOptics(
         Bitmap blurred,
         Bitmap crispSource,
         float cornerRadius,
-        float transparency)
+        float transparency,
+        Color bgTopBase,
+        Color bgMidBase,
+        int washTopAlpha,
+        int washBottomAlpha,
+        int specTopAlpha,
+        int specBotAlpha)
     {
         int w = blurred.Width;
         int h = blurred.Height;
@@ -216,38 +291,72 @@ public static class LiquidGlassRenderer
 
             float cx = w * 0.5f;
             float cy = h * 0.5f;
-            float rimWidth = Math.Clamp(Math.Min(w, h) * 0.10f, 12f, 22f);
-            float pullScale = 0.065f * (0.65f + 0.35f * transparency);
-            float satBoost = 1.45f; // Vibrant liquid glass backdrop magnification (onemorethink/docs/card.md)
+            float rimWidth = cornerRadius > 0.5f ? Math.Clamp(Math.Min(w, h) * 0.065f, 10f, 14f) : 10f;
+            float pullScale = 0.036f * (0.65f + 0.35f * transparency);
+            float satBoost = 1.42f; // Vibrant liquid glass backdrop magnification (onemorethink/docs/card.md)
 
             System.Threading.Tasks.Parallel.For(0, h, y =>
             {
                 byte* dstRow = dstBase + (y * stride);
+                float vy = y / Math.Max(1f, h - 1f);
+                float washAlpha = (washTopAlpha * (1f - vy) + washBottomAlpha * vy) / 255f;
+                float washR = bgTopBase.R * (1f - vy) + bgMidBase.R * vy;
+                float washG = bgTopBase.G * (1f - vy) + bgMidBase.G * vy;
+                float washB = bgTopBase.B * (1f - vy) + bgMidBase.B * vy;
+                float specAlpha = (specTopAlpha * (1f - vy) + specBotAlpha * vy) / 255f;
+
                 for (int x = 0; x < w; x++)
                 {
-                    float sdf = RoundedBoxSdf(x + 0.5f, y + 0.5f, w, h, cornerRadius);
-                    float distInside = Math.Max(0f, -sdf);
+                    float sdf = SquircleSdf(x + 0.5f, y + 0.5f, w, h, cornerRadius);
+                    float edgeCov = Math.Clamp(0.5f - sdf, 0f, 1f);
+                    if (edgeCov <= 0.002f)
+                    {
+                        int emptyOff = x * 4;
+                        dstRow[emptyOff] = 0;
+                        dstRow[emptyOff + 1] = 0;
+                        dstRow[emptyOff + 2] = 0;
+                        dstRow[emptyOff + 3] = 0;
+                        continue;
+                    }
 
-                    int sx = x;
-                    int sy = y;
+                    float distInside = Math.Max(0f, -sdf);
+                    float fx = x;
+                    float fy = y;
                     float sharpMix = 0f;
+                    float dispShift = 0f;
+
                     if (distInside < rimWidth)
                     {
                         float rimT = 1f - (distInside / rimWidth);
                         float bend = rimT * rimT * (0.4f + 0.6f * rimT);
                         float dx = cx - x;
                         float dy = cy - y;
-                        sx = Math.Clamp((int)MathF.Round(x + dx * pullScale * bend), 0, w - 1);
-                        sy = Math.Clamp((int)MathF.Round(y + dy * pullScale * bend), 0, h - 1);
-                        sharpMix = Math.Clamp(bend * 0.55f, 0f, 0.55f);
+                        fx = x + dx * pullScale * bend;
+                        fy = y + dy * pullScale * bend;
+                        sharpMix = Math.Clamp(bend * 0.42f, 0f, 0.42f);
+                        dispShift = cornerRadius > 0.5f ? bend * 0.65f : 0f;
                     }
 
-                    byte* fPx = frostBase + (sy * frostStride) + (sx * 4);
-                    byte* sPx = sharpBase + (sy * sharpStride) + (sx * 4);
+                    float dirLen = MathF.Sqrt((cx - x) * (cx - x) + (cy - y) * (cy - y)) + 0.001f;
+                    float ux = (cx - x) / dirLen;
+                    float uy = (cy - y) / dirLen;
 
-                    float b = fPx[0] * (1f - sharpMix) + sPx[0] * sharpMix;
-                    float gCh = fPx[1] * (1f - sharpMix) + sPx[1] * sharpMix;
-                    float r = fPx[2] * (1f - sharpMix) + sPx[2] * sharpMix;
+                    SampleBilinear(frostBase, frostStride, w, h, fx, fy, out float fb, out float fg, out float fr);
+                    float sb, sg, sr;
+                    if (dispShift > 0.05f)
+                    {
+                        SampleBilinear(sharpBase, sharpStride, w, h, fx + ux * dispShift, fy + uy * dispShift, out _, out _, out sr);
+                        SampleBilinear(sharpBase, sharpStride, w, h, fx, fy, out _, out sg, out _);
+                        SampleBilinear(sharpBase, sharpStride, w, h, fx - ux * dispShift, fy - uy * dispShift, out sb, out _, out _);
+                    }
+                    else
+                    {
+                        SampleBilinear(sharpBase, sharpStride, w, h, fx, fy, out sb, out sg, out sr);
+                    }
+
+                    float b = fb * (1f - sharpMix) + sb * sharpMix;
+                    float gCh = fg * (1f - sharpMix) + sg * sharpMix;
+                    float r = fr * (1f - sharpMix) + sr * sharpMix;
 
                     // Saturation boost (1.45x) around Rec.709 luminance
                     float luma = 0.2126f * r + 0.7152f * gCh + 0.0722f * b;
@@ -255,20 +364,37 @@ public static class LiquidGlassRenderer
                     gCh = Math.Clamp(luma + (gCh - luma) * satBoost, 0f, 255f);
                     r = Math.Clamp(luma + (r - luma) * satBoost, 0f, 255f);
 
-                    // Subtle white edge caustic glow right along the optical rim
-                    if (distInside < 3.5f)
+                    // Obsidian tint + vertical specular sheen in floating-point precision
+                    b = b * (1f - washAlpha) + washB * washAlpha;
+                    gCh = gCh * (1f - washAlpha) + washG * washAlpha;
+                    r = r * (1f - washAlpha) + washR * washAlpha;
+
+                    b = b * (1f - specAlpha) + 246f * specAlpha;
+                    gCh = gCh * (1f - specAlpha) + 244f * specAlpha;
+                    r = r * (1f - specAlpha) + 244f * specAlpha;
+
+                    // Analytic SDF specular bevel rim + subtle inner caustic + micro-dither (eliminates polygon/GDI+ double-edge)
+                    if (distInside < 3.0f)
                     {
-                        float caustic = (1f - distInside / 3.5f) * (10f + 16f * transparency);
-                        b = Math.Min(255f, b + caustic);
-                        gCh = Math.Min(255f, gCh + caustic);
-                        r = Math.Min(255f, r + caustic);
+                        float diagT = Math.Clamp(0.5f * (1f - x / Math.Max(1f, w - 1f)) + 0.5f * (1f - y / Math.Max(1f, h - 1f)), 0f, 1f);
+                        float caustic = (1f - distInside / 3.0f) * (10f + 16f * transparency);
+                        float rimAlpha = distInside <= 1.25f
+                            ? (1f - distInside / 1.25f) * ((0.16f + 0.14f * transparency) + (0.28f + 0.22f * transparency) * diagT)
+                            : 0f;
+                        b = b * (1f - rimAlpha) + 246f * rimAlpha + caustic;
+                        gCh = gCh * (1f - rimAlpha) + 244f * rimAlpha + caustic;
+                        r = r * (1f - rimAlpha) + 244f * rimAlpha + caustic;
                     }
 
+                    uint hVal = (uint)((x * 374761393) ^ (y * 668265263));
+                    hVal = (hVal ^ (hVal >> 13)) * 1274126177u;
+                    float dither = (((hVal >> 24) & 255) / 255f - 0.5f) * 1.15f;
+
                     int off = x * 4;
-                    dstRow[off] = (byte)b;
-                    dstRow[off + 1] = (byte)gCh;
-                    dstRow[off + 2] = (byte)r;
-                    dstRow[off + 3] = 255;
+                    dstRow[off] = (byte)Math.Clamp(b + dither, 0f, 255f);
+                    dstRow[off + 1] = (byte)Math.Clamp(gCh + dither, 0f, 255f);
+                    dstRow[off + 2] = (byte)Math.Clamp(r + dither, 0f, 255f);
+                    dstRow[off + 3] = (byte)Math.Clamp(MathF.Round(edgeCov * 255f), 0f, 255f);
                 }
             });
         }
@@ -352,19 +478,20 @@ public static class LiquidGlassRenderer
                 : caughtUpLabel;
         }
 
-        // 3. Concentric Liquid Glass geometry (inspired by liquidglass.onemorethink.dev GlassCard optics)
+        // 3. Concentric Liquid Glass geometry ("Square" 0px Swiss Grid OR G2 "Squircle" Liquid Glass)
         float scaleW = screenWidth / 1920f;
         float scaleH = screenHeight / 1080f;
 
+        bool isSquare = string.Equals(config.Shape, "Square", StringComparison.OrdinalIgnoreCase);
         int widgetW = Math.Max(460, (int)(540 * scaleW));
-        float widgetRadius = 22f;
-        int padding = Math.Clamp(theme?.Padding ?? 16, 10, 32);
+        float widgetRadius = isSquare ? 0f : 28f;
+        int padding = Math.Clamp(theme?.Padding ?? (isSquare ? 18 : 16), 10, 32);
         int margin = Math.Max(16, (int)(45 * scaleH));
-        int headerH = Math.Clamp(theme?.HeaderHeight ?? 36, 24, 52);
+        int headerH = Math.Clamp(theme?.HeaderHeight ?? (isSquare ? 34 : 36), 24, 52);
         int headerGap = Math.Clamp(theme?.HeaderGap ?? 10, 4, 20);
         int rowH = Math.Clamp(theme?.RowHeight ?? 54, 40, 76);
         int rowGap = Math.Clamp(theme?.RowGap ?? 6, 2, 16);
-        int emptyH = 56;
+        int emptyH = isSquare ? 52 : 56;
         int contentH = totalRows > 0
             ? (totalRows * rowH) + ((totalRows - 1) * rowGap)
             : emptyH;
@@ -392,25 +519,30 @@ public static class LiquidGlassRenderer
 
         var widgetRect = new RectangleF(widgetX, widgetY, widgetW, widgetH);
 
-        // 4. Liquid Glass: Crisp ambient separation shadow
-        for (int i = 4; i >= 1; i--)
-        {
-            int shadowAlpha = (int)(12 / (float)i);
-            var shadowRect = new RectangleF(
-                widgetRect.X - i * 1.0f,
-                widgetRect.Y + i * 1.4f,
-                widgetRect.Width + i * 2.0f,
-                widgetRect.Height + i * 1.6f
-            );
-            using var shadowBrush = new SolidBrush(Color.FromArgb(shadowAlpha, 0, 0, 0));
-            FillBox(g, shadowBrush, shadowRect, widgetRadius);
-        }
-
-        // 5. Liquid Glass: Optical Gaussian Blur + Neutral Black Glass Tint + Hairline Refraction Rim
+        // 4. Liquid Glass: Sample crisp wallpaper BEFORE painting outer ambient shadow (keeps edge refraction pure)
         int cropX = Math.Max(0, (int)widgetRect.X);
         int cropY = Math.Max(0, (int)widgetRect.Y);
         int cropW = Math.Min(bmp.Width - cropX, (int)widgetRect.Width);
         int cropH = Math.Min(bmp.Height - cropY, (int)widgetRect.Height);
+
+        using (var excludePath = GetRoundedRectanglePath(widgetRect, widgetRadius))
+        {
+            var shadowClip = g.Save();
+            g.SetClip(excludePath, CombineMode.Exclude);
+            for (int i = 4; i >= 1; i--)
+            {
+                int shadowAlpha = (int)(11 / (float)i);
+                var shadowRect = new RectangleF(
+                    widgetRect.X - i * 1.0f,
+                    widgetRect.Y + i * 1.4f,
+                    widgetRect.Width + i * 2.0f,
+                    widgetRect.Height + i * 1.6f
+                );
+                using var shadowBrush = new SolidBrush(Color.FromArgb(shadowAlpha, 0, 0, 0));
+                FillBox(g, shadowBrush, shadowRect, isSquare ? 0f : widgetRadius + i * 0.8f);
+            }
+            g.Restore(shadowClip);
+        }
 
         Color borderColorBase = Color.FromArgb(244, 244, 246); // #F4F4F6 Swiss Grid near-white
         Color accentBase = (styleConfig?.Version ?? 0) >= 4
@@ -420,8 +552,8 @@ public static class LiquidGlassRenderer
         Color bgMidBase = ParseColor(theme?.BgMid, Color.Black);
 
         float trans = Math.Clamp(config.GlassTransparency, 0, 100) / 100f;
-        int washTopAlpha = Math.Clamp((int)Math.Round(220.0 * (1.0 - trans) + 6.0 * trans), 6, 235);
-        int washBottomAlpha = Math.Clamp((int)Math.Round(242.0 * (1.0 - trans) + 16.0 * trans), 12, 248);
+        int washTopAlpha = Math.Clamp((int)Math.Round(220.0 * (1.0 - trans) + 32.0 * trans), 24, 235);
+        int washBottomAlpha = Math.Clamp((int)Math.Round(242.0 * (1.0 - trans) + 48.0 * trans), 36, 248);
 
         if (cropW > 4 && cropH > 4)
         {
@@ -439,9 +571,11 @@ public static class LiquidGlassRenderer
                     Program.Log($"Blur fallback warning: {ex.GetType().Name}: {ex.Message}");
                 }
             }
+            int specTopAlpha = Math.Clamp((int)Math.Round(22.0 + 28.0 * trans), 16, 56);
+            int specBotAlpha = Math.Clamp((int)Math.Round(4.0 + 10.0 * trans), 4, 20);
             try
             {
-                ApplyLiquidGlassOptics(cropped, sharpCopy, widgetRadius, trans);
+                ApplyLiquidGlassOptics(cropped, sharpCopy, widgetRadius, trans, bgTopBase, bgMidBase, washTopAlpha, washBottomAlpha, specTopAlpha, specBotAlpha);
             }
             catch (Exception ex)
             {
@@ -449,46 +583,22 @@ public static class LiquidGlassRenderer
             }
 
             var state = g.Save();
-            using var cardPath = GetRoundedRectanglePath(widgetRect, widgetRadius);
-            g.SetClip(cardPath);
-            g.DrawImage(cropped, widgetRect.X, widgetRect.Y, widgetRect.Width, widgetRect.Height);
+            g.SmoothingMode = SmoothingMode.HighQuality;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            g.CompositingQuality = CompositingQuality.HighQuality;
+            g.CompositingMode = CompositingMode.SourceOver;
+            // Draw pre-masked sub-pixel anti-aliased Liquid Glass bitmap directly (with integrated SDF rim on Squircle)
+            g.DrawImageUnscaled(cropped, cropX, cropY);
 
-            using (var glassWash = new LinearGradientBrush(
-                widgetRect,
-                Color.FromArgb(washTopAlpha, bgTopBase),
-                Color.FromArgb(washBottomAlpha, bgMidBase),
-                LinearGradientMode.Vertical))
+            if (isSquare)
             {
-                g.FillRectangle(glassWash, widgetRect);
-            }
-
-            int specTopAlpha = Math.Clamp((int)Math.Round(22.0 + 28.0 * trans), 16, 56);
-            int specBotAlpha = Math.Clamp((int)Math.Round(4.0 + 10.0 * trans), 4, 20);
-            using (var specularBrush = new LinearGradientBrush(
-                widgetRect,
-                Color.FromArgb(specTopAlpha, borderColorBase),
-                Color.FromArgb(specBotAlpha, borderColorBase),
-                LinearGradientMode.Vertical))
-            {
-                g.FillRectangle(specularBrush, widgetRect);
-            }
-
-            // Inner 1px concentric refraction hairline
-            var insetRect = new RectangleF(widgetRect.X + 1.5f, widgetRect.Y + 1.5f, widgetRect.Width - 3.0f, widgetRect.Height - 3.0f);
-            using (var insetPen = new Pen(Color.FromArgb(Math.Clamp((int)Math.Round(22 + 24 * trans), 18, 52), borderColorBase), 1f))
-            {
-                DrawBox(g, insetPen, insetRect, Math.Max(4f, widgetRadius - 1.5f));
-            }
-
-            // Outer directional Liquid Glass specular rim stroke
-            using (var rimBrush = new LinearGradientBrush(
-                widgetRect,
-                Color.FromArgb(Math.Clamp((int)Math.Round(78 + 68 * trans), 70, 165), borderColorBase),
-                Color.FromArgb(Math.Clamp((int)Math.Round(30 + 36 * trans), 28, 82), borderColorBase),
-                LinearGradientMode.ForwardDiagonal))
-            using (var borderPen = new Pen(rimBrush, 1.35f))
-            {
-                DrawBox(g, borderPen, widgetRect, widgetRadius);
+                using var rimBrush = new LinearGradientBrush(
+                    widgetRect,
+                    Color.FromArgb(Math.Clamp((int)Math.Round(82 + 62 * trans), 72, 160), borderColorBase),
+                    Color.FromArgb(Math.Clamp((int)Math.Round(34 + 32 * trans), 30, 78), borderColorBase),
+                    LinearGradientMode.ForwardDiagonal);
+                using var borderPen = new Pen(rimBrush, 1.25f);
+                DrawBox(g, borderPen, widgetRect, 0f);
             }
 
             g.Restore(state);
@@ -513,21 +623,21 @@ public static class LiquidGlassRenderer
         using var pillBgBrush = new SolidBrush(Color.FromArgb(AlphaFromOpacity(theme?.PillBgOpacity, 36), accentBase));
         using var pillBorderPen = new Pen(Color.FromArgb(AlphaFromOpacity(theme?.PillBorderOpacity, 82), accentBase), 1f);
 
-        using var textHeaderBrush = new SolidBrush(Color.FromArgb(161, 161, 170));   // #A1A1AA
+        using var textHeaderBrush = new SolidBrush(Color.FromArgb(228, 228, 236));
         using var textPrimaryBrush = new SolidBrush(Color.FromArgb(244, 244, 246));  // #F4F4F6
-        using var textSecondaryBrush = new SolidBrush(Color.FromArgb(161, 161, 170)); // #A1A1AA
+        using var textSecondaryBrush = new SolidBrush(Color.FromArgb(216, 216, 224));
         using var textDateBrush = new SolidBrush(Color.FromArgb(244, 244, 246));     // #F4F4F6
-        using var textShadowBrush = new SolidBrush(Color.FromArgb(145, 0, 0, 0));
+        using var textShadowBrush = new SolidBrush(Color.FromArgb(95, 0, 0, 0));
         using var accentBrush = new SolidBrush(accentBase);
 
-        // 7. Render Concentric Liquid Glass Header Strip Container
+        // 7. Render Concentric Liquid Glass Header Strip Container (or Square 0px)
         float innerX = widgetX + padding;
         float innerW = widgetW - (padding * 2);
         float curY = widgetY + padding;
-        float headerRadius = 11f;
-        float rowRadius = 11f;
-        float pillRadius = 7f;
-        float barRadius = 2f;
+        float headerRadius = isSquare ? 0f : 12f;
+        float rowRadius = isSquare ? 0f : 12f;
+        float pillRadius = isSquare ? 0f : 7f;
+        float barRadius = isSquare ? 0f : 2f;
 
         var headerRect = new RectangleF(innerX, curY, innerW, headerH);
         FillBox(g, headerBgBrush, headerRect, headerRadius);

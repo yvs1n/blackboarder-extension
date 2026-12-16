@@ -34,6 +34,58 @@ function createTextEl(tag: string, className: string, text: string): HTMLElement
   return el;
 }
 
+/** Formats announcement bodies cleanly, converting numbered/bulleted lines into standard indented HTML lists. */
+function appendFormattedBannerBody(parent: HTMLElement, rawText: string): void {
+  const text = String(rawText || '').trim();
+  if (!text) return;
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if (lines.length <= 1) {
+    // Also detect inline numbered lists like "1) foo, 2) bar" or "1. foo 2. bar"
+    const inlineParts = text.split(/\s*(?=(?:^|[\s;:])\d+[.)]\s+)/).map(s => s.trim()).filter(Boolean);
+    if (inlineParts.length >= 2 && /^\d+[.)]\s+/.test(inlineParts[inlineParts.length - 1])) {
+      const lead = !/^\d+[.)]\s+/.test(inlineParts[0]) ? inlineParts.shift() : '';
+      if (lead) parent.appendChild(createTextEl('p', 'admin-banner-body', lead.replace(/[:;\s]+$/, ':')));
+      const ol = document.createElement('ol');
+      ol.className = 'admin-banner-list';
+      for (const part of inlineParts) {
+        ol.appendChild(createTextEl('li', '', part.replace(/^\d+[.)]\s+/, '').replace(/,\s*$/, '')));
+      }
+      parent.appendChild(ol);
+      return;
+    }
+    parent.appendChild(createTextEl('p', 'admin-banner-body', text));
+    return;
+  }
+
+  let listEl: HTMLOListElement | HTMLUListElement | null = null;
+  let listTag: 'ol' | 'ul' | null = null;
+  const flushList = () => {
+    if (listEl) {
+      parent.appendChild(listEl);
+      listEl = null;
+      listTag = null;
+    }
+  };
+  for (const line of lines) {
+    const ordMatch = line.match(/^\d+[.)]\s+(.+)$/);
+    const bulMatch = line.match(/^(?:[-*•])\s+(.+)$/);
+    if (ordMatch || bulMatch) {
+      const nextTag: 'ol' | 'ul' = ordMatch ? 'ol' : 'ul';
+      if (!listEl || listTag !== nextTag) {
+        flushList();
+        listTag = nextTag;
+        listEl = document.createElement(nextTag);
+        listEl.className = 'admin-banner-list';
+      }
+      listEl.appendChild(createTextEl('li', '', (ordMatch?.[1] || bulMatch?.[1] || '').trim()));
+    } else {
+      flushList();
+      parent.appendChild(createTextEl('p', 'admin-banner-body', line));
+    }
+  }
+  flushList();
+}
+
 export function renderAdminBanners(): void {
   const root = document.getElementById('admin-banners-root');
   if (!root) return;
@@ -125,7 +177,7 @@ export function renderAdminBanners(): void {
 
     card.appendChild(head);
     card.appendChild(createTextEl('strong', 'admin-banner-title', copy.title));
-    card.appendChild(createTextEl('p', 'admin-banner-body', copy.body));
+    appendFormattedBannerBody(card, copy.body);
 
     const safeHref = sanitizeAdminHttpsUrl(copy.actionUrl);
     if (safeHref) {

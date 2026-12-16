@@ -58,6 +58,7 @@ public class SettingsForm : Form
     private ComboBox _cboPosition = null!;
     private ComboBox _cboMaxTasks = null!;
     private ComboBox _cboHiddenDeadlines = null!;
+    private ComboBox _cboShape = null!;
     private TrackBar _trackBlur = null!;
     private Label _lblBlurValue = null!;
     private TrackBar _trackTransparency = null!;
@@ -347,7 +348,7 @@ public class SettingsForm : Form
         _cboHiddenDeadlines = new ComboBox
         {
             Location = new Point(14, 242),
-            Width = 430,
+            Width = 204,
             DropDownStyle = ComboBoxStyle.DropDownList,
             BackColor = BgColor,
             ForeColor = TextMain,
@@ -355,18 +356,35 @@ public class SettingsForm : Form
         };
         _cboHiddenDeadlines.Items.AddRange(new object[]
         {
-            "Follow Courseboarder setting",
-            "Include hidden deadlines",
-            "Exclude hidden deadlines"
+            "Follow Courseboarder",
+            "Include hidden",
+            "Exclude hidden"
         });
         _cboHiddenDeadlines.SelectedIndexChanged += (s, e) => TriggerPreviewUpdate();
+
+        var lblShape = new Label { Text = "Widget Shape:", Location = new Point(236, 224), AutoSize = true, ForeColor = TextMuted };
+        _cboShape = new ComboBox
+        {
+            Location = new Point(236, 242),
+            Width = 208,
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            BackColor = BgColor,
+            ForeColor = TextMain,
+            FlatStyle = FlatStyle.Flat
+        };
+        _cboShape.Items.AddRange(new object[]
+        {
+            "Squircle (Liquid Glass)",
+            "Square (Swiss Grid)"
+        });
+        _cboShape.SelectedIndexChanged += (s, e) => TriggerPreviewUpdate();
 
         _grpStyle.Controls.AddRange(new Control[]
         {
             lblPos, _cboPosition, _lblTasksHeader, _cboMaxTasks,
             lblBlur, _lblBlurValue, _trackBlur,
             lblTrans, _lblTransparencyValue, _trackTransparency,
-            lblHidden, _cboHiddenDeadlines
+            lblHidden, _cboHiddenDeadlines, lblShape, _cboShape
         });
         _leftStack.Controls.Add(_grpStyle);
 
@@ -734,6 +752,8 @@ public class SettingsForm : Form
             null => 0
         };
 
+        _cboShape.SelectedIndex = string.Equals(_config.Shape, "Square", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+
         if (!string.IsNullOrWhiteSpace(_config.WallpaperPath) && File.Exists(_config.WallpaperPath))
         {
             _rbCustomWallpaper.Checked = true;
@@ -796,7 +816,8 @@ public class SettingsForm : Form
                     1 => true,
                     2 => false,
                     _ => null
-                }
+                },
+                Shape = _cboShape.SelectedIndex == 1 ? "Square" : "Squircle"
             };
 
             if (!_hasFetchedPreviewData)
@@ -841,7 +862,16 @@ public class SettingsForm : Form
                     includeHiddenSnapshot,
                     includeClassesSnapshot
                 );
-                return new Bitmap(fullBitmap, boxW, boxH);
+                var hiResScaled = new Bitmap(boxW, boxH, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+                using (var sg = Graphics.FromImage(hiResScaled))
+                {
+                    sg.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                    sg.SmoothingMode = SmoothingMode.HighQuality;
+                    sg.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                    sg.CompositingQuality = CompositingQuality.HighQuality;
+                    sg.DrawImage(fullBitmap, 0, 0, boxW, boxH);
+                }
+                return hiResScaled;
             });
 
             if (this.IsDisposed || _previewBox.IsDisposed || version != _previewRenderVersion)
@@ -997,6 +1027,7 @@ public class SettingsForm : Form
                 2 => false,
                 _ => null
             };
+            _config.Shape = _cboShape.SelectedIndex == 1 ? "Square" : "Squircle";
             _config.WallpaperPath = _rbCustomWallpaper.Checked ? _txtCustomWallpaper.Text.Trim() : "";
             _config.PollIntervalMinutes = _cboInterval.SelectedIndex switch
             {

@@ -53,6 +53,9 @@ public class AppConfig
     [JsonPropertyName("showHiddenInWidgets")]
     public bool? ShowHiddenInWidgets { get; set; } // null = follow Courseboarder app setting
 
+    [JsonPropertyName("shape")]
+    public string Shape { get; set; } = "Squircle"; // "Squircle" or "Square"
+
     [JsonPropertyName("blurRadius")]
     public int BlurRadius { get; set; } = 24;
 

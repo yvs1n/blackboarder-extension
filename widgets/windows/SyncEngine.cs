@@ -267,7 +267,7 @@ public class SyncEngine : IDisposable
         string currentSig = string.Join("##", sigParts)
             + "::" + summaryText
             + $"::Day={DateTime.Today:yyyy-MM-dd}::Scr={w}x{h}::Wp={wallpaper}@{wallpaperTicks}"
-            + $"::Stu={studentId}::Style={styleHash}::Pos={Config.Position}::Tasks={Config.MaxTasks}::Hidden={includeHidden}::Classes={includeClasses}::Lock={Config.SetLockScreen}::Desk={Config.SetDesktop}::Blur={Config.BlurRadius}::Trans={Config.GlassTransparency}";
+            + $"::Stu={studentId}::Style={styleHash}::Pos={Config.Position}::Shape={Config.Shape}::Tasks={Config.MaxTasks}::Hidden={includeHidden}::Classes={includeClasses}::Lock={Config.SetLockScreen}::Desk={Config.SetDesktop}::Blur={Config.BlurRadius}::Trans={Config.GlassTransparency}";
 
         RenderState? lastState = null;
         if (File.Exists(AppConfig.LastStatePath))
