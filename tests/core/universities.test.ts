@@ -1,14 +1,16 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
-  UNIVERSITY_PRESETS, GLOBAL_SCALE_PRESETS, getUniversity, findUniversityByHost, normalizeGradeScale, describeGradeScale, swapUniversityQuickLinks, scaleTargetPresets, universityPresetGroups
+  UNIVERSITY_PRESETS, GLOBAL_SCALE_PRESETS, getUniversity, findUniversityByHost, normalizeGradeScale, describeGradeScale, swapUniversityQuickLinks, universityQuickLinks, scaleTargetPresets, universityPresetGroups
 } from '../../src/core/universities';
+import { applyRemoteCatalogEntries } from '../../src/core/remoteCatalog';
+import { checkStoreUpdate } from '../../src/background/autoUpdate';
 import { sanitizeProfile, newerProfile, profileUniversity, profileGradeScale, profileLowestPass } from '../../src/core/studentProfile';
 import { formatScaleSummary, recommendScaleForUniversityQuery, searchUniversities } from '../../src/core/universitySearch';
 import { redactFeedbackText } from '../../src/popup/modules/feedbackModal';
 import { normalizeBlackboardOrigin, isBuiltInBlackboardHost, isLikelyBlackboardUrl, resolveBlackboardLaunchUrl, EXTRA_SITES_KEY } from '../../src/utils/extension/blackboardSites';
 import { resolveBlackboardOrigin } from '../../src/background/httpScanner';
 import { PROFILE_KEY } from '../../src/utils/storage/profile';
-import { buildGpaSummary, gradeForPercent, UOS_GRADE_SCALE } from '../../src/utils/marks/gpa';
+import { buildGpaSummary, gradeForPercent, gradeForLetter, UOS_GRADE_SCALE } from '../../src/utils/marks/gpa';
 import { buildMarksSummary } from '../../src/utils/marks/marks';
 import { gradesHtml } from '../../src/utils/marks/grades';
 
@@ -235,8 +237,8 @@ describe('postgraduate grading scales and studyLevel sync', () => {
 });
 
 describe('universal grading scale archetypes and popular campus directory', () => {
-  it('covers 14 global archetypes including Saudi 5.0, UK Honours, German/GUC, Australia 7.0, 4.3, Flat 4.0, and Percentage', () => {
-    expect(GLOBAL_SCALE_PRESETS.length).toBe(14);
+  it('covers 15 global archetypes including Saudi 5.0, UK Honours, German/GUC, UOWD WAM, Australia 7.0, 4.3, Flat 4.0, and Percentage', () => {
+    expect(GLOBAL_SCALE_PRESETS.length).toBe(15);
     for (const preset of GLOBAL_SCALE_PRESETS) {
       const mins = preset.gradeScale.map(g => g.min);
       expect([...mins].sort((a, b) => b - a)).toEqual(mins);
@@ -305,5 +307,92 @@ describe('universal grading scale archetypes and popular campus directory', () =
 
     const redacted = redactFeedbackText('Key CBD-ABC123456789 email test@university.edu ID U24104829 token sk-or-v1-secret123');
     expect(redacted).toBe('Key [SYNC-KEY] email [EMAIL] ID [STUDENT-ID] token [API-KEY]');
+  });
+
+  it('includes UOWD with WAM calculation, PS/TF grade aliases, UAE coverage, and live remote catalog merging', () => {
+    const uowd = getUniversity('uowd');
+    expect(uowd.name).toContain('Wollongong');
+    expect(uowd.lms).toBe('moodle');
+    expect(uowd.lowestPass).toBe('P');
+    expect(findUniversityByHost('moodle.uowplatform.edu.au')?.id).toBe('uowd');
+    expect(findUniversityByHost('my.uowdubai.ac.ae')?.id).toBe('uowd');
+    expect(findUniversityByHost('sols.uow.edu.au')?.id).toBe('uowd');
+
+    const uowdLinks = universityQuickLinks('uowd', '2026-12-16T00:00:00Z');
+    expect(uowdLinks.some(l => l.url === 'https://my.uowdubai.ac.ae/')).toBe(true);
+    expect(uowdLinks.some(l => l.url === 'https://sols.uow.edu.au/')).toBe(true);
+    expect(uowdLinks.some(l => l.url === 'https://moodle.uowplatform.edu.au/')).toBe(true);
+    expect(uowdLinks.some(l => l.url === 'https://www.uowdubai.ac.ae/')).toBe(true);
+
+    // Weighted Average Mark (WAM) uses exact percentage weighted by credit hours
+    const syllabi = [
+      { courseName: 'CSIT115', courseCodePattern: /csit115/i, creditHours: 6, components: [] },
+      { courseName: 'CSIT121', courseCodePattern: /csit121/i, creditHours: 6, components: [] }
+    ];
+    const tasks: any[] = [
+      { id: 'u1', title: 'Exam', type: 'exam', courseName: 'CSIT115', weight: 100, submissionStatus: 'graded', score: 88, maxScore: 100 },
+      { id: 'u2', title: 'Exam', type: 'exam', courseName: 'CSIT121', weight: 100, submissionStatus: 'graded', score: 76, maxScore: 100 }
+    ];
+    const wamSummary = buildGpaSummary(tasks, syllabi, uowd.gradeScale);
+    expect(wamSummary.courses[0].letter).toBe('HD');
+    expect(wamSummary.courses[1].letter).toBe('D');
+    expect(wamSummary.gpa).toBe(82);
+
+    expect(gradeForLetter('PS', uowd.gradeScale)?.points).toBe(50);
+    expect(gradeForLetter('TF', uowd.gradeScale)?.points).toBe(0);
+
+    // UAE institutions (Birmingham Dubai, Heriot-Watt, HCT, CUD, MBRU, etc.)
+    expect(getUniversity('uob-dubai').lms).toBe('canvas');
+    expect(getUniversity('hw-dubai').lms).toBe('canvas');
+    expect(getUniversity('hct').lms).toBe('blackboard');
+    expect(getUniversity('cud').lms).toBe('moodle');
+    expect(getUniversity('mbru').lms).toBe('brightspace');
+
+    // Remote external catalog adds new campuses seamlessly at runtime
+    applyRemoteCatalogEntries({
+      directory: [
+        {
+          id: 'test-remote-uni',
+          name: 'Future Remote University UAE',
+          shortName: 'FRU',
+          lms: 'canvas',
+          region: 'UAE',
+          scaleId: 'global-us-4',
+          portalHint: 'canvas.futureremote.ac.ae'
+        }
+      ]
+    });
+    expect(getUniversity('test-remote-uni').shortName).toBe('FRU');
+    expect(findUniversityByHost('canvas.futureremote.ac.ae')?.id).toBe('test-remote-uni');
+    expect(searchUniversities('Future Remote')[0]?.id).toBe('test-remote-uni');
+  });
+});
+
+describe('Chrome Web Store requestUpdateCheck bridge', () => {
+  afterEach(() => {
+    delete (globalThis as any).chrome;
+    vi.restoreAllMocks();
+  });
+
+  it('invokes chrome.runtime.requestUpdateCheck and handles update_available and no_update cleanly', async () => {
+    (globalThis as any).chrome = {
+      runtime: {
+        lastError: undefined,
+        requestUpdateCheck: (cb: (status: string, details?: { version?: string }) => void) => {
+          cb('update_available', { version: '2.1.2' });
+        }
+      },
+      storage: { local: { set: async () => {} } }
+    };
+    const found = await checkStoreUpdate();
+    expect(found).toEqual({ status: 'update_available', version: '2.1.2' });
+
+    (globalThis as any).chrome.runtime.requestUpdateCheck = () => Promise.resolve({ status: 'no_update' });
+    const latest = await checkStoreUpdate();
+    expect(latest).toEqual({ status: 'no_update', version: undefined });
+
+    delete (globalThis as any).chrome.runtime.requestUpdateCheck;
+    const unsupported = await checkStoreUpdate();
+    expect(unsupported).toEqual({ status: 'unsupported' });
   });
 });

@@ -36,13 +36,21 @@ export function gradeForPercent(percent: number, scale: ReadonlyArray<GradeRow> 
   return { letter: row.letter, points: row.points };
 }
 
-/** Resolves an official letter grade (e.g. "A", "B+") to canonical letter & GPA points on the active scale. */
+/** Resolves an official letter grade (e.g. "A", "B+", "PS", "TF") to canonical letter & GPA/WAM points. */
 export function gradeForLetter(letter: string | undefined, scale: ReadonlyArray<GradeRow> = UOS_GRADE_SCALE): { letter: string; points: number } | null {
   const clean = (letter || '').trim().toUpperCase().replace(/\s+/g, '');
   if (!clean) return null;
   const rows = scale.length ? scale : UOS_GRADE_SCALE;
   const exact = rows.find(r => r.letter.trim().toUpperCase() === clean);
   if (exact) return { letter: exact.letter, points: exact.points };
+  if (clean === 'PS') {
+    const passRow = rows.find(r => r.letter.trim().toUpperCase() === 'P');
+    if (passRow) return { letter: 'PS', points: Math.min(passRow.points, 50) };
+  }
+  if (clean === 'TF') {
+    const failRow = rows.find(r => r.letter.trim().toUpperCase() === 'F');
+    if (failRow) return { letter: 'TF', points: failRow.points };
+  }
   return null;
 }
 
@@ -308,6 +316,10 @@ export function buildGpaSummary(tasks: DeadlineTask[], syllabi: GpaSyllabus[], s
     if (gradedWeight > 0) {
       course.percent = Math.min(100, round1((earnedWeight / gradedWeight) * 100));
       Object.assign(course, gradeForPercent(course.percent, scale));
+      const scaleTop = scale.length > 0 ? Math.max(...scale.map(g => g.points), 0) : 4;
+      if (scaleTop >= 50) {
+        course.points = round2(course.percent);
+      }
     }
     const officialMatch = syl.officialGrade ? gradeForLetter(syl.officialGrade, scale) : null;
     if (officialMatch) {

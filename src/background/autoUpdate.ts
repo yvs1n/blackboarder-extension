@@ -21,6 +21,7 @@ export const AUTO_UPDATE_STATUS_KEY = 'bbs_auto_update_status';
 export const AUTO_UPDATE_ENABLED_KEY = 'bbs_auto_update_enabled';
 export const SHOW_CHANGELOG_KEY = 'bbs_show_changelog_after_update';
 export const JUST_UPDATED_KEY = 'bbs_just_updated_from';
+export const STORE_UPDATE_READY_KEY = 'bbs_store_update_ready';
 const STATUS_KEY = AUTO_UPDATE_STATUS_KEY;
 
 export type AutoUpdateState =
@@ -274,9 +275,87 @@ async function ensureCheckAlarm(): Promise<void> {
   if (!existing || existing.periodInMinutes !== CHECK_PERIOD_MINUTES) chrome.alarms.create(CHECK_ALARM, { delayInMinutes: 1, periodInMinutes: CHECK_PERIOD_MINUTES });
 }
 
+export interface StoreUpdateCheckResult {
+  status: 'update_available' | 'no_update' | 'throttled' | 'unsupported';
+  version?: string;
+}
+
+/** Triggers Chromium's native store update check (identical to clicking Update on chrome://extensions). */
+export function checkStoreUpdate(): Promise<StoreUpdateCheckResult> {
+  return new Promise(resolve => {
+    try {
+      const req = (chrome.runtime as any)?.requestUpdateCheck;
+      if (typeof req !== 'function') {
+        resolve({ status: 'unsupported' });
+        return;
+      }
+      let settled = false;
+      const finish = (res: StoreUpdateCheckResult) => {
+        if (settled) return;
+        settled = true;
+        resolve(res);
+      };
+      const maybePromise = req.call(chrome.runtime, (status: string, details?: { version?: string }) => {
+        if (chrome.runtime.lastError) {
+          finish({ status: 'unsupported' });
+          return;
+        }
+        const norm = (status === 'update_available' || status === 'no_update' || status === 'throttled')
+          ? status
+          : 'no_update';
+        if (norm === 'update_available' && details?.version) {
+          try {
+            chrome.storage?.local?.set({
+              [STORE_UPDATE_READY_KEY]: { version: details.version, discoveredAt: new Date().toISOString() }
+            }).catch(() => {});
+          } catch {}
+        }
+        finish({ status: norm, version: details?.version });
+      });
+      if (maybePromise && typeof maybePromise.then === 'function') {
+        maybePromise
+          .then((r: { status?: string; version?: string }) => {
+            const st = (r?.status === 'update_available' || r?.status === 'no_update' || r?.status === 'throttled')
+              ? r.status
+              : 'no_update';
+            if (st === 'update_available' && r?.version) {
+              try {
+                chrome.storage?.local?.set({
+                  [STORE_UPDATE_READY_KEY]: { version: r.version, discoveredAt: new Date().toISOString() }
+                }).catch(() => {});
+              } catch {}
+            }
+            finish({ status: st, version: r?.version });
+          })
+          .catch(() => finish({ status: 'unsupported' }));
+      }
+    } catch {
+      resolve({ status: 'unsupported' });
+    }
+  });
+}
+
 /** Wires the update check into the background service worker. Call once at top level. */
 export function initAutoUpdate(): void {
   ensureCheckAlarm().catch(() => {});
+
+  try {
+    (chrome.runtime as any)?.onUpdateAvailable?.addListener((details: { version?: string }) => {
+      markJustUpdated({ version: details?.version }).catch(() => {});
+      try {
+        chrome.storage?.local?.set({
+          [STORE_UPDATE_READY_KEY]: { version: details?.version || '', readyAt: new Date().toISOString() }
+        }).catch(() => {});
+      } catch {}
+      isExtensionUiOpen()
+        .then(open => {
+          if (!open) {
+            try { chrome.runtime.reload(); } catch {}
+          }
+        })
+        .catch(() => {});
+    });
+  } catch {}
 
   chrome.alarms.onAlarm.addListener(alarm => {
     if (alarm.name === CHECK_ALARM) runAutoUpdate().catch(() => {});
@@ -299,6 +378,12 @@ export function initAutoUpdate(): void {
     if (message?.type === 'RUN_AUTO_UPDATE') {
       runAutoUpdate()
         .then(status => sendResponse({ ok: true, status }))
+        .catch(err => sendResponse({ ok: false, error: String(err) }));
+      return true;
+    }
+    if (message?.type === 'CHECK_STORE_UPDATE') {
+      checkStoreUpdate()
+        .then(result => sendResponse({ ok: true, result }))
         .catch(err => sendResponse({ ok: false, error: String(err) }));
       return true;
     }

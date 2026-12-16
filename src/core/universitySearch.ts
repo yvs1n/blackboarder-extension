@@ -6,6 +6,7 @@ import {
   getUniversity,
   type UniversityLmsType,
 } from './universities';
+import { onUniversityCatalogUpdated } from './remoteCatalog';
 
 export interface UniversitySuggestion {
   id: string;
@@ -23,10 +24,10 @@ const REGION_HINTS: Array<{ pattern: RegExp; presetId: string; region: string; l
   { pattern: /\b(uk|britain|british|england|scotland|wales|london|oxford|cambridge|manchester|edinburgh|bristol|warwick|imperial|ucl|king'?s college|leeds|birmingham|glasgow|sheffield|nottingham|hertfordshire|bue)\b/i, presetId: 'global-uk-honours', region: 'United Kingdom / UK System' },
   { pattern: /\b(canada|canadian|ontario|toronto|waterloo|western|mcmaster|queen'?s|york|ottawa|carleton|ryerson|metropolitan)\b/i, presetId: 'global-canada-4', region: 'Canada' },
   { pattern: /\b(german|germany|munich|berlin|rwth|aachen|tu\b|tum\b|guc|giu|kit\b|eth\b)\b/i, presetId: 'global-german-eq', region: 'Germany / German System' },
-  { pattern: /\b(australia|australian|sydney|melbourne|monash|unsw|uq\b|anu\b|adelaide|curtin|rmit|deakin|griffith|macquarie|uts\b)\b/i, presetId: 'global-australia-7', region: 'Australia' },
+  { pattern: /\b(australia|australian|wollongong|uowd|murdoch|sydney|melbourne|monash|unsw|uq\b|anu\b|adelaide|curtin|rmit|deakin|griffith|macquarie|uts\b)\b/i, presetId: 'global-australia-wam', region: 'Australia / WAM System' },
   { pattern: /\b(europe|european|ects|france|paris|sorbonne|spain|madrid|barcelona|italy|milan|rome|netherlands|amsterdam|delft|sweden|belgium|switzerland)\b/i, presetId: 'global-europe-ects', region: 'Europe (ECTS)' },
   { pattern: /\b(sharjah|uos)\b/i, presetId: 'uos', region: 'UAE', lms: 'blackboard' },
-  { pattern: /\b(uae|emirates|abu dhabi|dubai|al ain|ajman|ras al khaimah|khalifa|nyuad|zayed)\b/i, presetId: 'global-half-step-4', region: 'UAE' },
+  { pattern: /\b(uae|emirates|abu dhabi|dubai|al ain|ajman|ras al khaimah|khalifa|nyuad|zayed|hct|kalba|khorfakkan|fujairah|skyline|hbmsu)\b/i, presetId: 'global-half-step-4', region: 'UAE' },
   { pattern: /\b(qatar|doha|qu\b|hbku)\b/i, presetId: 'global-half-step-4', region: 'Qatar' },
   { pattern: /\b(egypt|cairo|giza|alexandria|auc|msa|miu|aast|bue|galala|zewail|nile)\b/i, presetId: 'global-us-plus-minus-90', region: 'Egypt' },
   { pattern: /\b(kuwait|jordan|amman|irbid|bahrain|oman|muscat|lebanon|beirut)\b/i, presetId: 'global-us-plus-minus-90', region: 'MENA' },
@@ -77,7 +78,16 @@ function buildCatalog(): UniversitySuggestion[] {
   return items;
 }
 
-const CATALOG = buildCatalog();
+let CATALOG: UniversitySuggestion[] = buildCatalog();
+
+/** Rebuilds the in-memory search catalog after a dynamic remote catalog update. */
+export function rebuildUniversitySearchCatalog(): void {
+  CATALOG = buildCatalog();
+}
+
+onUniversityCatalogUpdated(() => {
+  CATALOG = buildCatalog();
+});
 
 function scoreMatch(entry: UniversitySuggestion, tokens: string[], fullQuery: string): number {
   const nameL = entry.name.toLowerCase();

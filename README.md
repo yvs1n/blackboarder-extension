@@ -11,12 +11,12 @@
 
 <p align="center">
   <a href="https://courseboarder.pages.dev/"><img src="https://img.shields.io/badge/Website-courseboarder.pages.dev-18181b?style=flat" alt="Website" /></a>
-  <a href="https://github.com/yvs1n/courseboarder-extension/releases/latest"><img src="https://img.shields.io/badge/Version-v2.1.1-blue?logo=github&logoColor=white" alt="Version v2.1.1" /></a>
+  <a href="https://github.com/yvs1n/courseboarder-extension/releases/latest"><img src="https://img.shields.io/badge/Version-v2.1.2-blue?logo=github&logoColor=white" alt="Version v2.1.2" /></a>
   <a href="https://courseboarder.pages.dev/chrome-extension"><img src="https://img.shields.io/badge/Chrome-Web_Store-18181b?logo=googlechrome&logoColor=white" alt="Chrome Web Store" /></a>
   <a href="https://courseboarder.pages.dev/edge-extension"><img src="https://img.shields.io/badge/Edge-Add--ons-0078D7?logo=microsoftedge&logoColor=white" alt="Microsoft Edge Add-ons" /></a>
   <a href="https://courseboarder.pages.dev/firefox-extension"><img src="https://img.shields.io/badge/Firefox-Add--ons-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox Add-ons" /></a>
   <a href="https://courseboarder.pages.dev/companion/"><img src="https://img.shields.io/badge/PWA-Phone_Companion-18181b?logo=pwa&logoColor=white" alt="Phone Companion PWA" /></a>
-  <a href="#-development"><img src="https://img.shields.io/badge/Tests-782_Passing-success?logo=vitest&logoColor=white" alt="Vitest 782 Passing" /></a>
+  <a href="#-development"><img src="https://img.shields.io/badge/Tests-784_Passing-success?logo=vitest&logoColor=white" alt="Vitest 784 Passing" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-52525b" alt="MIT License" /></a>
 </p>
 

@@ -20,6 +20,7 @@ import { GET_BLACKBOARD_XSRF, readBlackboardXsrf } from '../utils/extension/blac
 import { fetchCloudScanRequest, isScanRequestStale, SCAN_REQUEST_EXPIRED_MESSAGE } from '../utils/sync/cloudScanRequest';
 import { notifyPendingAdminAnnouncements, syncAdminState } from '../utils/extension/adminSync';
 import { getProfile } from '../utils/storage/profile';
+import { loadCachedRemoteUniversityCatalog, refreshRemoteUniversityCatalog } from '../core/remoteCatalog';
 import { syncSidePanelBehaviorFromSettings } from '../utils/extension/sidePanel';
 import { profileLmsType, profileUniversity } from '../core/studentProfile';
 import { normalizeUiLanguage } from '../core/i18n';
@@ -558,6 +559,7 @@ chrome.runtime.onInstalled.addListener((details) => {
     : Promise.resolve()
   ).then(() => pullTasksFromFirebaseToLocal());
   activateThenPull.then(() => updateExtensionBadge()).then(() => scheduleDeadlineReminderAlarm());
+  loadCachedRemoteUniversityCatalog().then(() => refreshRemoteUniversityCatalog()).catch(() => {});
   syncAdminAnnouncementsInBackground(details?.reason === 'install');
 });
 
@@ -569,6 +571,7 @@ chrome.runtime.onStartup?.addListener(() => {
   getUserCourses().catch(() => {});
   reinjectDarkModeIntoOpenBlackboardTabs();
   pullTasksFromFirebaseToLocal().then(() => checkUpcomingDeadlines());
+  loadCachedRemoteUniversityCatalog().then(() => refreshRemoteUniversityCatalog()).catch(() => {});
   syncAdminAnnouncementsInBackground(false);
 });
 

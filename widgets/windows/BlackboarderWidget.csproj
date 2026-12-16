@@ -10,8 +10,8 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <AssemblyName>BlackboarderWidget</AssemblyName>
     <RootNamespace>BlackboarderWidget</RootNamespace>
-    <Version>2.1.1</Version>
-    <InformationalVersion>2.1.1</InformationalVersion>
+    <Version>2.1.2</Version>
+    <InformationalVersion>2.1.2</InformationalVersion>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 

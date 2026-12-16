@@ -5,6 +5,7 @@
  */
 import type { StudentProfile } from '../types';
 import { getUniversity, normalizeGradeScale, scaleTargetPresets, universityPresetGroups, GradeRow } from '../core/universities';
+import { loadCachedRemoteUniversityCatalog, refreshRemoteUniversityCatalog } from '../core/remoteCatalog';
 import { formatScaleSummary, recommendScaleForUniversityQuery, searchUniversities, type UniversitySuggestion } from '../core/universitySearch';
 import { parseGradeScaleText } from '../core/gradeScaleParser';
 import { profileUniversity, profileGradeScale, profileLowestPass } from '../core/studentProfile';
@@ -46,9 +47,9 @@ function fillLmsSelect(select: HTMLSelectElement | null, profile: StudentProfile
   select.value = profile?.lmsType || 'auto';
 }
 
-function fillUniversitySelect(select: HTMLSelectElement | null, profile: StudentProfile | null) {
+function fillUniversitySelect(select: HTMLSelectElement | null, profile: StudentProfile | null, rebuild = false) {
   if (!select) return;
-  if (!select.options.length) {
+  if (!select.options.length || rebuild) {
     select.innerHTML = universityPresetGroups()
       .map(g => `<optgroup label="${esc(g.label)}">${g.items.map(u => `<option value="${esc(u.id)}">${esc(u.name)} (${esc(u.shortName)})</option>`).join('')}</optgroup>`)
       .join('');
@@ -148,7 +149,7 @@ async function addSite(input: string, hooks: UniversitySettingsHooks) {
     : 'Saved, but the browser did not allow it. Press Allow to try again.');
 }
 
-function refresh() {
+function refresh(rebuildCatalogSelects = false) {
   const badge = document.querySelector<HTMLElement>('.brand-badge');
   if (badge) {
     if (!cached?.universityId || cached.universityId === 'other') {
@@ -165,8 +166,8 @@ function refresh() {
   }
   fillLmsSelect(document.getElementById('setting-lms') as HTMLSelectElement | null, cached);
   fillLmsSelect(document.getElementById('wt-lms') as HTMLSelectElement | null, cached);
-  fillUniversitySelect(document.getElementById('setting-university') as HTMLSelectElement | null, cached);
-  fillUniversitySelect(document.getElementById('wt-university') as HTMLSelectElement | null, cached);
+  fillUniversitySelect(document.getElementById('setting-university') as HTMLSelectElement | null, cached, rebuildCatalogSelects);
+  fillUniversitySelect(document.getElementById('wt-university') as HTMLSelectElement | null, cached, rebuildCatalogSelects);
   const isPg = cached?.studyLevel === 'postgraduate';
   for (const id of ['setting-postgraduate', 'wt-postgraduate']) {
     const cb = document.getElementById(id) as HTMLInputElement | null;
@@ -308,9 +309,17 @@ async function update(hooks: UniversitySettingsHooks, next: Omit<StudentProfile,
 }
 
 export async function initUniversitySettings(hooks: UniversitySettingsHooks): Promise<void> {
+  await loadCachedRemoteUniversityCatalog().catch(() => {});
   cached = await getProfile();
-  refresh();
+  refresh(true);
   renderSites().catch(() => {});
+  refreshRemoteUniversityCatalog().then(async changed => {
+    if (changed) {
+      cached = await getProfile();
+      refresh(true);
+      hooks.onProfileChanged(cached, false, profileUniversity(cached).id);
+    }
+  }).catch(() => {});
 
   const toggleBtn = document.getElementById('btn-toggle-grade-scale');
   const collapsible = document.getElementById('grade-scale-collapsible');

@@ -4,7 +4,9 @@ import {
   JUST_UPDATED_KEY,
   POPUP_PORT_NAME,
   SHOW_CHANGELOG_KEY,
-  type AutoUpdateStatus
+  STORE_UPDATE_READY_KEY,
+  type AutoUpdateStatus,
+  type StoreUpdateCheckResult
 } from '../../background/autoUpdate';
 import { BUILD_INFO } from '../../buildInfo';
 import { createStateMachine } from '../../core/stateMachine';
@@ -189,19 +191,101 @@ export function initExtensionUpdateSystem() {
     const store = storeForBrowser();
     const card = document.getElementById('card-extension-updates');
     const subtitle = card?.querySelector('.settings-card-subtitle');
-    if (subtitle) subtitle.textContent = `Updates install automatically via ${store.name}.`;
+    if (subtitle) subtitle.textContent = `Automatic updates via ${store.name}, or check and apply now.`;
     if (statusPill) {
       statusPill.textContent = store.shortName;
       statusPill.className = 'settings-pill pill-green';
     }
-    if (statusDesc) statusDesc.textContent = 'Installed version: v' + BUILD_INFO.version + '. Updates are delivered automatically by Chrome Web Store, Edge Add-ons, or Firefox Add-ons.';
+    if (statusDesc) statusDesc.textContent = `Installed version: v${BUILD_INFO.version}. Click Check for Update to download and install the latest ${store.shortName} release immediately.`;
     autoUpdateInput?.closest('.toggle-control-row')?.remove();
     migrationBanner?.remove();
     migrationCard?.remove();
     updateBanner?.remove();
-    [btnCheckManual, btnReloadSettings, btnDownloadSettings, btnOpenGithub, btnApplyUpdateSettings].forEach(b => {
-      const holder = b?.closest('div[style*="display: flex; flex-direction: column"]');
-      if (holder) holder.remove();
+    [btnDownloadSettings, btnOpenGithub].forEach(b => b?.remove());
+
+    if (btnApplyUpdateSettings) {
+      btnApplyUpdateSettings.style.display = 'none';
+      const applySpan = btnApplyUpdateSettings.querySelector('span');
+      if (applySpan) applySpan.textContent = 'Install & Reload';
+    }
+
+    const triggerStoreReload = () => {
+      popupActions.showToast('Applying update and reloading Courseboarder...');
+      setTimeout(() => {
+        try { chrome.runtime.reload(); } catch {}
+      }, 150);
+    };
+
+    try {
+      chrome.storage?.local?.get(STORE_UPDATE_READY_KEY, res => {
+        const ready = res?.[STORE_UPDATE_READY_KEY] as { version?: string } | undefined;
+        if (ready && (!ready.version || ready.version !== BUILD_INFO.version)) {
+          if (statusPill) {
+            statusPill.textContent = `Update v${ready.version || 'ready'}`;
+            statusPill.className = 'settings-pill pill-blue';
+          }
+          if (statusDesc) statusDesc.textContent = `Update${ready.version ? ` v${ready.version}` : ''} downloaded from ${store.shortName}. Click Install & Reload to switch to it now.`;
+          if (btnApplyUpdateSettings) btnApplyUpdateSettings.style.display = '';
+        }
+      });
+    } catch {}
+
+    btnApplyUpdateSettings?.addEventListener('click', triggerStoreReload);
+    btnReloadSettings?.addEventListener('click', triggerStoreReload);
+
+    btnCheckManual?.addEventListener('click', async () => {
+      if (!updateActionMachine.send('CHECK')) return;
+      const span = btnCheckManual.querySelector('span');
+      if (span) span.textContent = 'Checking Store...';
+      btnCheckManual.setAttribute('disabled', 'true');
+      try {
+        const res = await new Promise<{ ok: boolean; result?: StoreUpdateCheckResult }>((resolve) => {
+          try {
+            chrome.runtime.sendMessage({ type: 'CHECK_STORE_UPDATE' }, r => {
+              if (chrome.runtime.lastError || !r) resolve({ ok: false });
+              else resolve(r);
+            });
+          } catch {
+            resolve({ ok: false });
+          }
+        });
+        const r = res?.result;
+        if (r?.status === 'update_available') {
+          if (statusPill) {
+            statusPill.textContent = `Installing ${r.version ? 'v' + r.version : 'update'}...`;
+            statusPill.className = 'settings-pill pill-blue';
+          }
+          if (statusDesc) statusDesc.textContent = `Downloading ${r.version ? 'v' + r.version : 'new version'} from ${store.shortName} and reloading...`;
+          if (btnApplyUpdateSettings) btnApplyUpdateSettings.style.display = '';
+          popupActions.showToast(`Downloading ${r.version ? 'v' + r.version : 'update'} from ${store.shortName}...`);
+          // Chrome downloads the update in background after requestUpdateCheck returns update_available
+          setTimeout(() => {
+            try { chrome.runtime.reload(); } catch {}
+          }, 1800);
+        } else if (r?.status === 'throttled') {
+          if (statusPill) {
+            statusPill.textContent = 'Checked Recently';
+            statusPill.className = 'settings-pill pill-gray';
+          }
+          if (statusDesc) statusDesc.textContent = `${store.shortName} throttled repeat checks briefly. Your extension updates automatically, or retry in a few minutes.`;
+          popupActions.showToast('Checked store recently — try again in a few minutes.');
+        } else if (r?.status === 'unsupported') {
+          if (statusDesc) statusDesc.textContent = `Direct store check isn't supported in this browser. Opening ${store.shortName} listing to check v${BUILD_INFO.version}.`;
+          popupActions.showToast(`Updates install automatically via ${store.shortName}.`);
+          openUrl(store.url);
+        } else {
+          if (statusPill) {
+            statusPill.textContent = 'Up to Date';
+            statusPill.className = 'settings-pill pill-green';
+          }
+          if (statusDesc) statusDesc.textContent = `Installed v${BUILD_INFO.version} is already the latest approved release on ${store.shortName}.`;
+          popupActions.showToast(`You are on the latest ${store.shortName} release (v${BUILD_INFO.version}).`);
+        }
+      } finally {
+        updateActionMachine.send('FINISH');
+        btnCheckManual.removeAttribute('disabled');
+        if (span) span.textContent = 'Check for Update';
+      }
     });
     return;
   }

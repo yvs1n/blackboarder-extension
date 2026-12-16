@@ -1,21 +1,21 @@
 {
-  "version": "2.1.1",
-  "build": "922bc8567643",
-  "commit": "d7ea6234d17c98153a56f0acac7fcb4c6d9b8bd5",
-  "shortCommit": "d7ea623",
-  "timestamp": "2026-12-15T21:02:32.086Z",
+  "version": "2.1.2",
+  "build": "300ca036baa0",
+  "commit": "b1c230cc1b46c5268555cc86606f357d886f6441",
+  "shortCommit": "b1c230c",
+  "timestamp": "2026-12-16T09:28:54.137Z",
   "message": "Merge remote-tracking branch 'origin/main'",
   "changelog": [
-    "Canvas, Moodle & Universal LMS Date and Grade Fixes: Fixed timezone-aware deadline normalization, UK/international course code detection (4COM1042, etc.), Canvas dashboard card titles, and full REST/DOM gradebook extraction so courses show proper titles, accurate due dates, and all released marks automatically.",
-    "Universal Syllabus & Timetable Confirmation: Expanded automatic syllabus, weight, and meeting-time discovery across Canvas, Moodle, Brightspace, and Blackboard during onboarding calibration so every course structure can be verified in one place.",
-    "UI, GPA & Modal Unification Polish: Reorganized My Courses into a clean 3x2 toolbar grid with segmented mark-breakdown bars, clarified the Current Standing vs. Academic Goal hierarchy with aligned preset rows, standardized responsive modal and drawer dimensions across the extension and phone companion, and eliminated mobile wrapping/clipping edge cases.",
-    "Synced Icons & Architecture Diagrams: Synced Companion PWA and store PNG icons cleanly from the square Courseboarder logo, added a standalone popup favicon, and added Floorplan system architecture diagrams to the documentation."
+    "Live External University Catalog (/api/universities + Admin Smart Quick-Add): Extensions and the Phone Companion now fetch university presets and grading scales dynamically from courseboarder.pages.dev (merging built-in defaults with live Admin Dashboard entries using Smart LMS & Grading Scale inference).",
+    "UOWD WAM Support & Expanded UAE Campuses: Added University of Wollongong in Dubai with Moodle detection, Weighted Average Mark (WAM) calculation, PS/TF aliases, and official portal quick links (MyUOWD, SOLS, Moodle), plus UAE coverage for University of Birmingham Dubai, Heriot-Watt University Dubai, Khalifa University, HCT, CUD, Murdoch Dubai, GMU, MBRU, and more.",
+    "Native Store Update Check from Settings: Store builds now support clicking Check for Updates in Settings > Updates to check, download, and apply Chrome Web Store / Edge Add-ons updates right inside the extension.",
+    "Settings Navigation & Landing Page Polish: Balanced the Extension and Companion Settings tabs into clean icon-plus-label segmented rails without orphan grid cells, added smooth hero load-in and scroll-reveal animations, and tucked alternate mobile setup guides cleanly inside the install section switcher."
   ],
   "repo": "yvs1n/courseboarder-extension",
   "branch": "main",
   "files": [
-    "assets/popup-C1EdHNOD.css",
-    "assets/popup-Dn51mEVk.js",
+    "assets/popup-D61ED6HW.css",
+    "assets/popup-DMfYos69.js",
     "background.js",
     "blackboard-dark.css",
     "blackboard-dark.js",

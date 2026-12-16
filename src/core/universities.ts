@@ -266,6 +266,15 @@ const AUSTRALIA_7_SCALE: GradeRow[] = [
   { letter: 'F', min: 0, points: 0 }
 ];
 
+/** Australian / UOWD Weighted Average Mark (WAM 0-100%: HD 85+, D 75+, C 65+, P 50+). */
+const UOWD_WAM_SCALE: GradeRow[] = [
+  { letter: 'HD', min: 85, points: 100 },
+  { letter: 'D', min: 75, points: 80 },
+  { letter: 'C', min: 65, points: 70 },
+  { letter: 'P', min: 50, points: 57 },
+  { letter: 'F', min: 0, points: 0 }
+];
+
 /** Percentage 0-100% grading system (average in percentage points). */
 const PERCENT_100_SCALE: GradeRow[] = [
   { letter: 'A+', min: 95, points: 100 },
@@ -559,6 +568,17 @@ export const GLOBAL_SCALE_PRESETS: UniversityPreset[] = [
     timeZone: 'Australia/Sydney'
   },
   {
+    id: 'global-australia-wam',
+    name: 'Australia / UOWD WAM (HD 85+, D 75+, C 65+, P 50+)',
+    shortName: 'WAM',
+    domains: [],
+    gradeScale: UOWD_WAM_SCALE,
+    postgraduateScale: UOWD_WAM_SCALE,
+    lowestPass: 'P',
+    postgraduateLowestPass: 'P',
+    timeZone: 'Asia/Dubai'
+  },
+  {
     id: 'global-percent-100',
     name: 'Percentage 0-100% System (50% Pass)',
     shortName: '0-100%',
@@ -584,17 +604,21 @@ export const DEFAULT_UNIVERSITY_ID = 'uos';
 export function popularUniversityToPreset(p: PopularLmsUniversity): UniversityPreset {
   const base = ALL_UNIVERSITY_AND_SCALE_PRESETS.find(u => u.id === p.scaleId)
     || UNIVERSITY_PRESETS.find(u => u.id === GENERIC_UNIVERSITY_ID)!;
+  const domainSet = new Set<string>(Array.isArray(p.domains) ? p.domains : []);
+  if (p.portalHint) domainSet.add(p.portalHint);
   return {
     id: p.id,
     name: p.name,
     shortName: p.shortName,
     lms: p.lms,
-    domains: p.portalHint ? [p.portalHint] : [],
+    domains: Array.from(domainSet),
     gradeScale: base.gradeScale,
     postgraduateScale: base.postgraduateScale,
     cutoffsFromSyllabus: base.cutoffsFromSyllabus,
     lowestPass: base.lowestPass,
     postgraduateLowestPass: base.postgraduateLowestPass,
+    ...(p.portalUrl ? { blackboardUrl: p.portalUrl } : p.portalHint ? { blackboardUrl: `https://${p.portalHint}/` } : {}),
+    ...(Array.isArray(p.quickLinks) && p.quickLinks.length ? { quickLinks: p.quickLinks } : {}),
     timeZone: base.timeZone
   };
 }
@@ -615,7 +639,8 @@ export function findUniversityByHost(hostname: string): UniversityPreset | null 
     if (u.domains.some(d => host === d || host.endsWith(`.${d}`))) return u;
   }
   for (const p of POPULAR_LMS_UNIVERSITIES) {
-    if (p.portalHint && (host === p.portalHint || host.endsWith(`.${p.portalHint}`))) {
+    const hosts = [...(p.domains || []), ...(p.portalHint ? [p.portalHint] : [])];
+    if (hosts.some(d => host === d || host.endsWith(`.${d}`))) {
       return popularUniversityToPreset(p);
     }
   }

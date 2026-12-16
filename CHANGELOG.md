@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.1.2] - 2026-12-16
+
+### Highlights
+- **Live External University Catalog (`/api/universities` + Admin Smart Quick-Add):** Extensions and the Phone Companion now fetch university presets and grading scales dynamically from `courseboarder.pages.dev` (merging built-in defaults with live Admin Dashboard entries using Smart LMS & Grading Scale inference).
+- **UOWD WAM Support & Expanded UAE Campuses:** Added University of Wollongong in Dubai with Moodle detection, Weighted Average Mark (WAM) calculation, `PS`/`TF` aliases, and official portal quick links (MyUOWD, SOLS, Moodle), plus UAE coverage for University of Birmingham Dubai, Heriot-Watt University Dubai, Khalifa University, HCT, CUD, Murdoch Dubai, GMU, MBRU, and more.
+- **Native Store Update Check from Settings:** Store builds now support clicking Check for Updates in Settings > Updates to check, download, and apply Chrome Web Store / Edge Add-ons updates right inside the extension.
+- **Settings Navigation & Landing Page Polish:** Balanced the Extension and Companion Settings tabs into clean icon-plus-label segmented rails without orphan grid cells, added smooth hero load-in and scroll-reveal animations, and tucked alternate mobile setup guides cleanly inside the install section switcher.
+
+---
+
 ## [2.1.1] - 2026-12-16
 
 ### Highlights
