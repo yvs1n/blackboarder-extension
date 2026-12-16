@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { GITHUB_ZIP_URL, isRemoteNewer } from '../../src/utils/extension/updateChecker';
+import { GITHUB_ZIP_URL, compareSemver, isRemoteNewer } from '../../src/utils/extension/updateChecker';
 import {
   AUTO_UPDATE_ENABLED_KEY,
   JUST_UPDATED_KEY,
@@ -36,6 +36,10 @@ describe('Extension automatic updates', () => {
     expect(isRemoteNewer({ build: 'bbbbbbbbbbbb', timestamp: '2026-10-19T00:00:00Z' }, local)).toBe(false);
     expect(isRemoteNewer(null, local)).toBe(false);
     expect(isRemoteNewer({ build: '' }, local)).toBe(false);
+    expect(compareSemver('2.1.3', '2.1.2')).toBe(1);
+    expect(compareSemver('2.1.3', '2.1.3')).toBe(0);
+    expect(compareSemver('2.1.2', '2.1.3')).toBe(-1);
+    expect(isRemoteNewer({ build: 'aaaaaaaaaaaa', version: '2.1.3' }, { ...local, version: '2.1.2' })).toBe(true);
   });
 
   it('asks for native messaging and keeps the folder-based extension ID', () => {

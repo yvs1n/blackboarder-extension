@@ -823,6 +823,7 @@ public class SettingsForm : Form
             var profileSnapshot = _cachedProfile;
             var styleSnapshot = _cachedWidgetConfig;
             bool includeHiddenSnapshot = SyncEngine.ResolveIncludeHidden(previewConfig, _cachedPreferences);
+            bool includeClassesSnapshot = SyncEngine.ResolveIncludeClasses(_cachedPreferences);
             bool offlineSnapshot = _cachedIsOffline;
 
             var scaled = await Task.Run(() =>
@@ -837,7 +838,8 @@ public class SettingsForm : Form
                     offlineSnapshot,
                     profileSnapshot,
                     styleSnapshot,
-                    includeHiddenSnapshot
+                    includeHiddenSnapshot,
+                    includeClassesSnapshot
                 );
                 return new Bitmap(fullBitmap, boxW, boxH);
             });

@@ -23,7 +23,7 @@ describe('Android extension manifest & responsive mobile popup CSS', () => {
     expect(baseCss).toContain('@media (max-width: 479px) and (pointer: coarse)');
     expect(baseCss).toContain('height: 100dvh !important;');
     expect(modalsCss).toContain('.view-panel {\n  display: none;\n  width: 100%;');
-    expect(settingsCss).toContain('@media (max-width: 460px)');
-    expect(settingsCss).toContain('flex: 1 1 22%;');
+    expect(settingsCss).toContain('grid-template-columns: repeat(4, minmax(0, 1fr));');
+    expect(settingsCss).toContain('@media (min-width: 620px)');
   });
 });

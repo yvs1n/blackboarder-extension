@@ -7,8 +7,8 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23141417'/%3E%3Crect x='14' y='14' width='484' height='484' fill='none' stroke='%23fff' stroke-width='6' stroke-opacity='.18'/%3E%3Crect x='88' y='182' width='336' height='248' fill='%23fff'/%3E%3Crect x='88' y='102' width='336' height='70' fill='%2327272f'/%3E%3Crect x='88' y='172' width='112' height='10' fill='%23dc2626'/%3E%3Crect x='200' y='172' width='112' height='10' fill='%234b99d2'/%3E%3Crect x='312' y='172' width='112' height='10' fill='%23489160'/%3E%3Crect x='158' y='74' width='32' height='52' fill='%23f4f4f6'/%3E%3Crect x='322' y='74' width='32' height='52' fill='%23f4f4f6'/%3E%3Crect x='296' y='286' width='102' height='102' fill='%23141417' stroke='%23fff' stroke-width='6'/%3E%3Cpolyline points='322,337 341,356 376,317' fill='none' stroke='%23fff' stroke-width='11' stroke-linecap='square'/%3E%3C/svg%3E">
   <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
-  <script type="module" crossorigin src="../../assets/popup-DurdmAiF.js"></script>
-  <link rel="stylesheet" crossorigin href="../../assets/popup-D61ED6HW.css">
+  <script type="module" crossorigin src="../../assets/popup-DD-bXPK8.js"></script>
+  <link rel="stylesheet" crossorigin href="../../assets/popup-BCiK4wTG.css">
 </head>
 <body>
   <!-- Universal SVG Symbol Sprite (Zero external network dependencies, offline-first) -->
@@ -356,7 +356,7 @@
     <div class="eub-top-row">
       <div class="eub-badge-group">
         <span class="eub-pill">Update</span>
-        <span class="eub-commit" id="eub-commit-badge">v2.1.3</span>
+        <span class="eub-commit" id="eub-commit-badge">v2.1.4</span>
       </div>
       <button type="button" class="eub-close-btn" id="btn-ext-update-dismiss" aria-label="Dismiss update">&times;</button>
     </div>
@@ -700,7 +700,7 @@
 
     <form id="form-settings">
       <!-- Settings pages: one tab per group, all inside the same form so Save keeps saving every field -->
-      <!-- Same sections in the same order as the phone app: General, Sync, Calendar, Alerts, Data, Updates; Scanning is extension only -->
+      <!-- Same sections in the same order as the phone app: General, Sync, Calendar, Widgets, Alerts, Data, Updates; Scanning is extension only -->
       <div class="settings-nav" role="tablist" aria-label="Settings sections">
         <button type="button" class="settings-nav-tab active" role="tab" id="settings-tab-general" data-settings-page="general" aria-selected="true" aria-controls="settings-page-general" tabindex="0">
           <svg class="ui-icon"><use href="#icon-settings"></use></svg>
@@ -713,6 +713,10 @@
         <button type="button" class="settings-nav-tab" role="tab" id="settings-tab-calendar" data-settings-page="calendar" aria-selected="false" aria-controls="settings-page-calendar" tabindex="-1">
           <svg class="ui-icon"><use href="#icon-calendar"></use></svg>
           <span>Calendar</span>
+        </button>
+        <button type="button" class="settings-nav-tab" role="tab" id="settings-tab-widgets" data-settings-page="widgets" aria-selected="false" aria-controls="settings-page-widgets" tabindex="-1">
+          <svg class="ui-icon"><use href="#icon-schedule"></use></svg>
+          <span>Widgets</span>
         </button>
         <button type="button" class="settings-nav-tab" role="tab" id="settings-tab-alerts" data-settings-page="alerts" aria-selected="false" aria-controls="settings-page-alerts" tabindex="-1">
           <svg class="ui-icon"><use href="#icon-bell"></use></svg>
@@ -944,67 +948,6 @@
             <span>Replay Setup Guide</span>
           </button>
         </div>
-
-        <!-- Card: Desktop Companion App -->
-        <div class="settings-card" id="card-desktop-companion">
-          <div class="settings-card-header">
-            <div class="settings-icon-title">
-              <span class="card-icon"><svg class="ui-icon"><use href="#icon-terminal"></use></svg></span>
-              <div>
-                <h3 class="settings-card-title">Desktop Companion App</h3>
-                <p class="settings-card-subtitle">Live lock screen &amp; desktop widget</p>
-              </div>
-            </div>
-            <span class="settings-pill pill-blue" id="popup-detected-device-badge">Desktop</span>
-          </div>
-
-          <p class="settings-card-desc">Display real-time frosted glass deadline cards on your lock screen and desktop background.</p>
-
-          <div class="toggle-control-row" style="margin-bottom: 10px;">
-            <div class="toggle-text-block">
-              <span class="toggle-main-label" id="show-hidden-widgets-label">Include Hidden Deadlines in Widgets</span>
-              <span class="toggle-status-desc">Show rule-hidden or skipped items (makeups, extras) on your desktop, phone &amp; wallpaper widgets</span>
-            </div>
-            <label class="switch">
-              <input type="checkbox" id="setting-show-hidden-widgets" aria-labelledby="show-hidden-widgets-label">
-              <span class="slider round"></span>
-            </label>
-          </div>
-
-          <!-- Windows Panel -->
-          <div id="popup-widget-panel-windows" class="popup-widget-platform-panel">
-            <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 10px; line-height: 1.4;">
-              Standalone desktop &amp; lock screen widget app. Connects using your private Sync Key.
-            </p>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <a href="https://github.com/yvs1n/courseboarder-extension/releases/latest/download/BlackboarderWidget.exe" target="_blank" rel="noopener noreferrer" class="btn-outline-action" style="flex: 1; min-width: 140px; text-decoration: none; text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
-                <svg class="ui-icon"><use href="#icon-download"></use></svg>
-                <span>Download Windows App (.exe)</span>
-              </a>
-              <button type="button" class="btn-outline-action" id="btn-popup-copy-sync-key" style="flex: 1; min-width: 120px;">
-                <svg class="ui-icon mr-1"><use href="#icon-copy"></use></svg>
-                <span id="txt-popup-copy-sync-key">Copy Sync Key</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- macOS Panel -->
-          <div id="popup-widget-panel-mac" class="popup-widget-platform-panel" style="display: none;">
-            <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 10px; line-height: 1.4;">
-              Native 1-line Terminal setup or dynamic desktop wallpaper via Apple Shortcuts.
-            </p>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <button type="button" class="btn-outline-action" id="btn-popup-copy-mac-cmd" style="flex: 1; min-width: 140px;">
-                <svg class="ui-icon mr-1"><use href="#icon-terminal"></use></svg>
-                <span id="txt-popup-copy-mac-cmd">Copy 1-Line Setup</span>
-              </button>
-              <button type="button" class="btn-outline-action" id="btn-popup-copy-mac-wp" style="flex: 1; min-width: 120px;">
-                <svg class="ui-icon mr-1"><use href="#icon-copy"></use></svg>
-                <span id="txt-popup-copy-mac-wp">Copy Wallpaper URL</span>
-              </button>
-            </div>
-          </div>
-        </div>
       </div>
 
       <div class="settings-page" id="settings-page-sync" role="tabpanel" aria-labelledby="settings-tab-sync" hidden>
@@ -1161,6 +1104,82 @@
         </div>
       </div>
 
+      <div class="settings-page" id="settings-page-widgets" role="tabpanel" aria-labelledby="settings-tab-widgets" hidden>
+        <!-- Widget Preferences Card (same card and order as the phone app's Widgets section) -->
+        <div class="settings-card" id="card-widget-options">
+          <div class="settings-card-header">
+            <div class="settings-icon-title">
+              <span class="card-icon"><svg class="ui-icon"><use href="#icon-schedule"></use></svg></span>
+              <div>
+                <h3 class="settings-card-title">Widget Preferences</h3>
+                <p class="settings-card-subtitle">What your widgets and wallpapers show</p>
+              </div>
+            </div>
+          </div>
+          <div class="toggle-control-row" style="margin-bottom: 8px;">
+            <div class="toggle-text-block">
+              <span class="toggle-main-label" id="show-hidden-widgets-label">Include Hidden Deadlines in Widgets</span>
+              <span class="toggle-status-desc">Show rule-hidden or skipped items (makeups, extras) on your desktop, phone &amp; wallpaper widgets</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="setting-show-hidden-widgets" aria-labelledby="show-hidden-widgets-label">
+              <span class="slider round"></span>
+            </label>
+          </div>
+          <p class="settings-card-desc" style="margin-bottom: 0;">Today's remaining classes on widgets follow <strong>Calendar &gt; Show My Classes</strong> automatically. Mobile iOS (Scriptable) &amp; Android (KWGT / Web Widget) setup lives in Companion &gt; Settings &gt; Widgets.</p>
+        </div>
+
+        <!-- Card: Desktop Companion App -->
+        <div class="settings-card" id="card-desktop-companion">
+          <div class="settings-card-header">
+            <div class="settings-icon-title">
+              <span class="card-icon"><svg class="ui-icon"><use href="#icon-terminal"></use></svg></span>
+              <div>
+                <h3 class="settings-card-title">Desktop Companion App</h3>
+                <p class="settings-card-subtitle">Live lock screen &amp; desktop widget</p>
+              </div>
+            </div>
+            <span class="settings-pill pill-blue" id="popup-detected-device-badge">Desktop</span>
+          </div>
+
+          <p class="settings-card-desc">Display real-time Liquid Glass deadline and class cards on your lock screen and desktop background.</p>
+
+          <!-- Windows Panel -->
+          <div id="popup-widget-panel-windows" class="popup-widget-platform-panel">
+            <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 10px; line-height: 1.4;">
+              Standalone desktop &amp; lock screen widget app. Connects using your private Sync Key.
+            </p>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <a href="https://github.com/yvs1n/courseboarder-extension/releases/latest/download/BlackboarderWidget.exe" target="_blank" rel="noopener noreferrer" class="btn-outline-action" style="flex: 1; min-width: 140px; text-decoration: none; text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+                <svg class="ui-icon"><use href="#icon-download"></use></svg>
+                <span>Download Windows App (.exe)</span>
+              </a>
+              <button type="button" class="btn-outline-action" id="btn-popup-copy-sync-key" style="flex: 1; min-width: 120px;">
+                <svg class="ui-icon mr-1"><use href="#icon-copy"></use></svg>
+                <span id="txt-popup-copy-sync-key">Copy Sync Key</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- macOS Panel -->
+          <div id="popup-widget-panel-mac" class="popup-widget-platform-panel" style="display: none;">
+            <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 10px; line-height: 1.4;">
+              Native 1-line Terminal setup or dynamic desktop wallpaper via Apple Shortcuts.
+            </p>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="btn-outline-action" id="btn-popup-copy-mac-cmd" style="flex: 1; min-width: 140px;">
+                <svg class="ui-icon mr-1"><use href="#icon-terminal"></use></svg>
+                <span id="txt-popup-copy-mac-cmd">Copy 1-Line Setup</span>
+              </button>
+              <button type="button" class="btn-outline-action" id="btn-popup-copy-mac-wp" style="flex: 1; min-width: 120px;">
+                <svg class="ui-icon mr-1"><use href="#icon-copy"></use></svg>
+                <span id="txt-popup-copy-mac-wp">Copy Wallpaper URL</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="settings-page" id="settings-page-alerts" role="tabpanel" aria-labelledby="settings-tab-alerts" hidden>
         <!-- Card 2: Notifications & Alerts -->
         <div class="settings-card">
@@ -1278,7 +1297,7 @@
             <div class="settings-icon-title">
               <span class="card-icon"><svg class="ui-icon"><use href="#icon-refresh"></use></svg></span>
               <div>
-                <h3 class="settings-card-title">Updates <span id="ext-version-badge" class="settings-pill pill-blue" style="font-size: 11px; margin-left: 6px;">v2.1.3</span></h3>
+                <h3 class="settings-card-title">Updates <span id="ext-version-badge" class="settings-pill pill-blue" style="font-size: 11px; margin-left: 6px;">v2.1.4</span></h3>
                 <p class="settings-card-subtitle">Updates itself from GitHub (yvs1n/courseboarder-extension)</p>
               </div>
             </div>

@@ -13,9 +13,12 @@ import { createStateMachine } from '../../core/stateMachine';
 import { IS_STORE_BUILD } from '../../utils/extension/storeBuild';
 import { describeUpdateBanner, ENABLE_UPDATES_HINT, isUpdateStatusFresh } from '../../utils/extension/updateBanner';
 import {
+  compareSemver,
   EDGE_ADDONS_URL,
   CHROME_WEB_STORE_URL,
   FEEDBACK_URL,
+  fetchLiveStoreVersions,
+  fetchReleasedVersion,
   GITHUB_REPO_URL,
   GITHUB_ZIP_URL,
   PRIVACY_POLICY_URL,
@@ -251,6 +254,19 @@ export function initExtensionUpdateSystem() {
           }
         });
         const r = res?.result;
+        let liveVer: string | undefined;
+        let releasedVer: string | undefined;
+        if (r?.status !== 'update_available') {
+          const [stores, released] = await Promise.all([
+            fetchLiveStoreVersions().catch(() => null),
+            fetchReleasedVersion().catch(() => null)
+          ]);
+          liveVer = stores?.[store.key] ? String(stores[store.key]) : undefined;
+          releasedVer = released || undefined;
+        }
+        const storeNewer = Boolean(liveVer && compareSemver(liveVer, BUILD_INFO.version) > 0);
+        const releasedNewer = Boolean(releasedVer && compareSemver(releasedVer, BUILD_INFO.version) > 0);
+
         if (r?.status === 'update_available') {
           if (statusPill) {
             statusPill.textContent = `Installing ${r.version ? 'v' + r.version : 'update'}...`;
@@ -263,6 +279,21 @@ export function initExtensionUpdateSystem() {
           setTimeout(() => {
             try { chrome.runtime.reload(); } catch {}
           }, 1800);
+        } else if (storeNewer) {
+          if (statusPill) {
+            statusPill.textContent = `v${liveVer} Live`;
+            statusPill.className = 'settings-pill pill-blue';
+          }
+          if (statusDesc) statusDesc.textContent = `v${liveVer} is live on ${store.shortName} (you have v${BUILD_INFO.version}). Opening ${store.shortName} or update in chrome://extensions.`;
+          popupActions.showToast(`v${liveVer} is live on ${store.shortName} — update via extensions page.`);
+          openUrl(store.url);
+        } else if (releasedNewer) {
+          if (statusPill) {
+            statusPill.textContent = `v${releasedVer} Pending`;
+            statusPill.className = 'settings-pill pill-orange';
+          }
+          if (statusDesc) statusDesc.textContent = `v${releasedVer} has been released on GitHub and is awaiting ${store.shortName} approval. Your installed v${BUILD_INFO.version} will update automatically once approved.`;
+          popupActions.showToast(`v${releasedVer} is released and waiting for ${store.shortName} review.`);
         } else if (r?.status === 'throttled') {
           if (statusPill) {
             statusPill.textContent = 'Checked Recently';
@@ -485,6 +516,10 @@ export function initExtensionUpdateSystem() {
     if (manual) {
       setPill('Checking...', 'blue');
       if (statusDesc) statusDesc.textContent = 'Checking GitHub for a newer version...';
+      if (btnCheckManual) {
+        btnCheckManual.setAttribute('disabled', 'true');
+        setLabel(btnCheckManual, 'Checking...');
+      }
     }
     try {
       const status = await askBackground('RUN_AUTO_UPDATE');
@@ -503,15 +538,21 @@ export function initExtensionUpdateSystem() {
             case 'dev-checkout': popupActions.showToast('New version on GitHub. Run git pull to update.'); break;
             case 'offline': popupActions.showToast('Could not reach GitHub right now.'); break;
             case 'error': popupActions.showToast('Update check failed. See Settings for details.'); break;
-            default: popupActions.showToast(BUILD_INFO.build ? `Courseboarder is up to date (${BUILD_INFO.build})!` : 'Courseboarder is up to date!'); break;
+            default: popupActions.showToast(BUILD_INFO.version ? `Courseboarder is up to date (v${BUILD_INFO.version})!` : 'Courseboarder is up to date!'); break;
           }
         }
       } else if (manual) {
         popupActions.showToast('Could not check for updates right now.');
       }
     } finally {
-      if (manual && updateActionMachine.state() === 'checking') {
-        updateActionMachine.send('FINISH');
+      if (manual) {
+        if (btnCheckManual && updateActionMachine.state() !== 'restarting') {
+          btnCheckManual.removeAttribute('disabled');
+          setLabel(btnCheckManual, 'Check for Updates');
+        }
+        if (updateActionMachine.state() === 'checking') {
+          updateActionMachine.send('FINISH');
+        }
       }
     }
   };

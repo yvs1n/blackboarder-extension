@@ -176,6 +176,33 @@ public class TaskItem
     }
 }
 
+public class ScheduleSlotItem
+{
+    [JsonPropertyName("days")]
+    public List<string> Days { get; set; } = new();
+
+    [JsonPropertyName("startTime")]
+    public string StartTime { get; set; } = string.Empty;
+
+    [JsonPropertyName("endTime")]
+    public string EndTime { get; set; } = string.Empty;
+
+    [JsonPropertyName("room")]
+    public string Room { get; set; } = string.Empty;
+}
+
+public class TodayClassOccurrence
+{
+    public string Title { get; set; } = string.Empty;
+    public string CourseCode { get; set; } = string.Empty;
+    public string CourseName { get; set; } = string.Empty;
+    public string ColorHex { get; set; } = string.Empty;
+    public string Room { get; set; } = string.Empty;
+    public DateTime StartLocal { get; set; }
+    public string StatusTag { get; set; } = "Today";
+    public string TimeLabel { get; set; } = string.Empty;
+}
+
 public class CourseItem
 {
     [JsonPropertyName("courseCode")]
@@ -186,6 +213,84 @@ public class CourseItem
 
     [JsonPropertyName("colorHex")]
     public string ColorHex { get; set; } = string.Empty;
+
+    [JsonPropertyName("scheduleSlots")]
+    public List<ScheduleSlotItem>? ScheduleSlots { get; set; }
+
+    private static readonly Dictionary<string, int> DayMap = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["sunday"] = 0, ["sun"] = 0,
+        ["monday"] = 1, ["mon"] = 1,
+        ["tuesday"] = 2, ["tue"] = 2, ["tues"] = 2,
+        ["wednesday"] = 3, ["wed"] = 3,
+        ["thursday"] = 4, ["thu"] = 4, ["thur"] = 4, ["thurs"] = 4,
+        ["friday"] = 5, ["fri"] = 5,
+        ["saturday"] = 6, ["sat"] = 6
+    };
+
+    private static bool TryParseClock(string? raw, out int hour, out int minute)
+    {
+        hour = 0;
+        minute = 0;
+        if (string.IsNullOrWhiteSpace(raw)) return false;
+        var m = Regex.Match(raw.Trim(), @"^(\d{1,2}):(\d{2})(?:\s*(am|pm))?$", RegexOptions.IgnoreCase);
+        if (!m.Success) return false;
+        if (!int.TryParse(m.Groups[1].Value, out hour) || !int.TryParse(m.Groups[2].Value, out minute)) return false;
+        string ap = m.Groups[3].Value.ToLowerInvariant();
+        if (ap == "pm" && hour < 12) hour += 12;
+        if (ap == "am" && hour == 12) hour = 0;
+        return hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59;
+    }
+
+    public static List<TodayClassOccurrence> GetTodayUpcomingClasses(IEnumerable<CourseItem>? courses, DateTime nowLocal)
+    {
+        var outList = new List<TodayClassOccurrence>();
+        if (courses == null) return outList;
+        int todayIdx = (int)nowLocal.DayOfWeek;
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var c in courses)
+        {
+            if (c?.ScheduleSlots == null) continue;
+            foreach (var slot in c.ScheduleSlots)
+            {
+                if (slot?.Days == null || !slot.Days.Any(d => d != null && DayMap.TryGetValue(d.Trim(), out int idx) && idx == todayIdx))
+                {
+                    continue;
+                }
+                if (!TryParseClock(slot.StartTime, out int sh, out int sm)) continue;
+                var start = new DateTime(nowLocal.Year, nowLocal.Month, nowLocal.Day, sh, sm, 0);
+                var end = TryParseClock(slot.EndTime, out int eh, out int em)
+                    ? new DateTime(nowLocal.Year, nowLocal.Month, nowLocal.Day, eh, em, 0)
+                    : start.AddHours(1);
+                if (end <= start) end = start.AddHours(1);
+                if (end <= nowLocal) continue;
+
+                string key = $"{c.CourseName}|{c.CourseCode}|{sh}:{sm}";
+                if (!seen.Add(key)) continue;
+
+                int minsUntil = (int)Math.Round((start - nowLocal).TotalMinutes);
+                string tag = minsUntil <= 0 ? "Now" : (minsUntil <= 60 ? $"In {minsUntil}m" : "Today");
+                string room = Regex.Replace((slot.Room ?? string.Empty).Trim(), @"^(?:room|rm)\s+", "", RegexOptions.IgnoreCase);
+                string title = new TaskItem { CourseName = c.CourseName ?? string.Empty, CourseCode = c.CourseCode ?? string.Empty }.GetCleanCourseName();
+
+                outList.Add(new TodayClassOccurrence
+                {
+                    Title = title,
+                    CourseCode = c.CourseCode ?? string.Empty,
+                    CourseName = c.CourseName ?? string.Empty,
+                    ColorHex = c.ColorHex ?? string.Empty,
+                    Room = room,
+                    StartLocal = start,
+                    StatusTag = tag,
+                    TimeLabel = start.ToString("h:mm tt")
+                });
+            }
+        }
+
+        outList.Sort((a, b) => a.StartLocal.CompareTo(b.StartLocal));
+        return outList;
+    }
 }
 
 public class TasksApiResponse
@@ -219,6 +324,9 @@ public class SharedPreferencesConfig
 {
     [JsonPropertyName("showHiddenInWidgets")]
     public bool? ShowHiddenInWidgets { get; set; }
+
+    [JsonPropertyName("showClassesInCalendar")]
+    public bool? ShowClassesInCalendar { get; set; }
 }
 
 public class StudentProfile

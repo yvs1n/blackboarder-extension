@@ -177,6 +177,109 @@ public static class LiquidGlassRenderer
         return Math.Clamp((int)Math.Round(opacity.Value * 255.0), 0, 255);
     }
 
+    private static float RoundedBoxSdf(float px, float py, float w, float h, float r)
+    {
+        float halfW = w * 0.5f;
+        float halfH = h * 0.5f;
+        float rad = Math.Min(r, Math.Min(halfW, halfH));
+        float qx = Math.Abs(px - halfW) - (halfW - rad);
+        float qy = Math.Abs(py - halfH) - (halfH - rad);
+        float ax = Math.Max(qx, 0f);
+        float ay = Math.Max(qy, 0f);
+        return MathF.Sqrt(ax * ax + ay * ay) + Math.Min(Math.Max(qx, qy), 0f) - rad;
+    }
+
+    private static unsafe void ApplyLiquidGlassOptics(
+        Bitmap blurred,
+        Bitmap crispSource,
+        float cornerRadius,
+        float transparency)
+    {
+        int w = blurred.Width;
+        int h = blurred.Height;
+        if (w < 8 || h < 8) return;
+
+        using var frostedCopy = (Bitmap)blurred.Clone();
+        var rect = new Rectangle(0, 0, w, h);
+        BitmapData dstData = blurred.LockBits(rect, ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+        BitmapData frostData = frostedCopy.LockBits(rect, ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+        BitmapData sharpData = crispSource.LockBits(rect, ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+
+        try
+        {
+            byte* dstBase = (byte*)dstData.Scan0;
+            byte* frostBase = (byte*)frostData.Scan0;
+            byte* sharpBase = (byte*)sharpData.Scan0;
+            int stride = dstData.Stride;
+            int frostStride = frostData.Stride;
+            int sharpStride = sharpData.Stride;
+
+            float cx = w * 0.5f;
+            float cy = h * 0.5f;
+            float rimWidth = Math.Clamp(Math.Min(w, h) * 0.10f, 12f, 22f);
+            float pullScale = 0.065f * (0.65f + 0.35f * transparency);
+            float satBoost = 1.45f; // Vibrant liquid glass backdrop magnification (onemorethink/docs/card.md)
+
+            System.Threading.Tasks.Parallel.For(0, h, y =>
+            {
+                byte* dstRow = dstBase + (y * stride);
+                for (int x = 0; x < w; x++)
+                {
+                    float sdf = RoundedBoxSdf(x + 0.5f, y + 0.5f, w, h, cornerRadius);
+                    float distInside = Math.Max(0f, -sdf);
+
+                    int sx = x;
+                    int sy = y;
+                    float sharpMix = 0f;
+                    if (distInside < rimWidth)
+                    {
+                        float rimT = 1f - (distInside / rimWidth);
+                        float bend = rimT * rimT * (0.4f + 0.6f * rimT);
+                        float dx = cx - x;
+                        float dy = cy - y;
+                        sx = Math.Clamp((int)MathF.Round(x + dx * pullScale * bend), 0, w - 1);
+                        sy = Math.Clamp((int)MathF.Round(y + dy * pullScale * bend), 0, h - 1);
+                        sharpMix = Math.Clamp(bend * 0.55f, 0f, 0.55f);
+                    }
+
+                    byte* fPx = frostBase + (sy * frostStride) + (sx * 4);
+                    byte* sPx = sharpBase + (sy * sharpStride) + (sx * 4);
+
+                    float b = fPx[0] * (1f - sharpMix) + sPx[0] * sharpMix;
+                    float gCh = fPx[1] * (1f - sharpMix) + sPx[1] * sharpMix;
+                    float r = fPx[2] * (1f - sharpMix) + sPx[2] * sharpMix;
+
+                    // Saturation boost (1.45x) around Rec.709 luminance
+                    float luma = 0.2126f * r + 0.7152f * gCh + 0.0722f * b;
+                    b = Math.Clamp(luma + (b - luma) * satBoost, 0f, 255f);
+                    gCh = Math.Clamp(luma + (gCh - luma) * satBoost, 0f, 255f);
+                    r = Math.Clamp(luma + (r - luma) * satBoost, 0f, 255f);
+
+                    // Subtle white edge caustic glow right along the optical rim
+                    if (distInside < 3.5f)
+                    {
+                        float caustic = (1f - distInside / 3.5f) * (10f + 16f * transparency);
+                        b = Math.Min(255f, b + caustic);
+                        gCh = Math.Min(255f, gCh + caustic);
+                        r = Math.Min(255f, r + caustic);
+                    }
+
+                    int off = x * 4;
+                    dstRow[off] = (byte)b;
+                    dstRow[off + 1] = (byte)gCh;
+                    dstRow[off + 2] = (byte)r;
+                    dstRow[off + 3] = 255;
+                }
+            });
+        }
+        finally
+        {
+            blurred.UnlockBits(dstData);
+            frostedCopy.UnlockBits(frostData);
+            crispSource.UnlockBits(sharpData);
+        }
+    }
+
     public static Bitmap RenderWidget(
         string? wallpaperPath,
         List<TaskItem> tasks,
@@ -187,7 +290,8 @@ public static class LiquidGlassRenderer
         bool isOffline = false,
         StudentProfile? profile = null,
         WidgetStyleConfig? styleConfig = null,
-        bool includeHidden = false)
+        bool includeHidden = false,
+        bool includeClasses = true)
     {
         screenWidth = Math.Max(480, screenWidth);
         screenHeight = Math.Max(320, screenHeight);
@@ -229,7 +333,13 @@ public static class LiquidGlassRenderer
         });
 
         int limit = Math.Clamp(config.MaxTasks, 1, 9);
-        var displayTasks = activePending.Count > limit ? activePending.GetRange(0, limit) : activePending;
+        var nowLocal = DateTime.Now;
+        var todayClasses = includeClasses ? CourseItem.GetTodayUpcomingClasses(courses, nowLocal) : new List<TodayClassOccurrence>();
+        int classCap = activePending.Count == 0 ? limit : (limit >= 3 ? 1 : 0);
+        var shownClasses = todayClasses.Count > classCap ? todayClasses.GetRange(0, classCap) : todayClasses;
+        int taskCap = Math.Max(0, limit - shownClasses.Count);
+        var displayTasks = activePending.Count > taskCap ? activePending.GetRange(0, taskCap) : activePending;
+        int totalRows = shownClasses.Count + displayTasks.Count;
 
         string caughtUpLabel = !string.IsNullOrWhiteSpace(styleConfig?.CaughtUpSummary)
             ? styleConfig.CaughtUpSummary
@@ -237,24 +347,26 @@ public static class LiquidGlassRenderer
         string summaryText = GetPendingSummary(activePending);
         if (string.IsNullOrWhiteSpace(summaryText))
         {
-            summaryText = caughtUpLabel;
+            summaryText = (activePending.Count == 0 && shownClasses.Count > 0)
+                ? $"{shownClasses.Count} Class{(shownClasses.Count > 1 ? "es" : "")} Today"
+                : caughtUpLabel;
         }
 
-        // 3. Layout geometry (Swiss Grid 0px square geometry + black frosted liquid glass)
+        // 3. Concentric Liquid Glass geometry (inspired by liquidglass.onemorethink.dev GlassCard optics)
         float scaleW = screenWidth / 1920f;
         float scaleH = screenHeight / 1080f;
 
         int widgetW = Math.Max(460, (int)(540 * scaleW));
-        float widgetRadius = 0f; // Blackboarder Design System: 0px square corners everywhere
-        int padding = Math.Clamp(theme?.Padding ?? 18, 10, 32);
+        float widgetRadius = 22f;
+        int padding = Math.Clamp(theme?.Padding ?? 16, 10, 32);
         int margin = Math.Max(16, (int)(45 * scaleH));
-        int headerH = Math.Clamp(theme?.HeaderHeight ?? 34, 24, 52);
+        int headerH = Math.Clamp(theme?.HeaderHeight ?? 36, 24, 52);
         int headerGap = Math.Clamp(theme?.HeaderGap ?? 10, 4, 20);
         int rowH = Math.Clamp(theme?.RowHeight ?? 54, 40, 76);
         int rowGap = Math.Clamp(theme?.RowGap ?? 6, 2, 16);
-        int emptyH = 52;
-        int contentH = displayTasks.Count > 0
-            ? (displayTasks.Count * rowH) + ((displayTasks.Count - 1) * rowGap)
+        int emptyH = 56;
+        int contentH = totalRows > 0
+            ? (totalRows * rowH) + ((totalRows - 1) * rowGap)
             : emptyH;
         int widgetH = padding + headerH + headerGap + contentH + padding;
 
@@ -313,17 +425,27 @@ public static class LiquidGlassRenderer
 
         if (cropW > 4 && cropH > 4)
         {
-            using var cropped = bmp.Clone(new Rectangle(cropX, cropY, cropW, cropH), PixelFormat.Format32bppArgb);
-            if (config.BlurRadius >= 1)
+            using var sharpCopy = bmp.Clone(new Rectangle(cropX, cropY, cropW, cropH), PixelFormat.Format32bppArgb);
+            using var cropped = (Bitmap)sharpCopy.Clone();
+            int effectiveBlur = config.BlurRadius >= 1 ? config.BlurRadius : 0;
+            if (effectiveBlur >= 1)
             {
                 try
                 {
-                    FastBlurEngine.ApplyGaussian(cropped, config.BlurRadius);
+                    FastBlurEngine.ApplyGaussian(cropped, effectiveBlur);
                 }
                 catch (Exception ex)
                 {
                     Program.Log($"Blur fallback warning: {ex.GetType().Name}: {ex.Message}");
                 }
+            }
+            try
+            {
+                ApplyLiquidGlassOptics(cropped, sharpCopy, widgetRadius, trans);
+            }
+            catch (Exception ex)
+            {
+                Program.Log($"Glass optics warning: {ex.GetType().Name}: {ex.Message}");
             }
 
             var state = g.Save();
@@ -340,7 +462,7 @@ public static class LiquidGlassRenderer
                 g.FillRectangle(glassWash, widgetRect);
             }
 
-            int specTopAlpha = Math.Clamp((int)Math.Round(18.0 + 26.0 * trans), 14, 52);
+            int specTopAlpha = Math.Clamp((int)Math.Round(22.0 + 28.0 * trans), 16, 56);
             int specBotAlpha = Math.Clamp((int)Math.Round(4.0 + 10.0 * trans), 4, 20);
             using (var specularBrush = new LinearGradientBrush(
                 widgetRect,
@@ -353,18 +475,18 @@ public static class LiquidGlassRenderer
 
             // Inner 1px concentric refraction hairline
             var insetRect = new RectangleF(widgetRect.X + 1.5f, widgetRect.Y + 1.5f, widgetRect.Width - 3.0f, widgetRect.Height - 3.0f);
-            using (var insetPen = new Pen(Color.FromArgb(Math.Clamp((int)Math.Round(18 + 20 * trans), 16, 44), borderColorBase), 1f))
+            using (var insetPen = new Pen(Color.FromArgb(Math.Clamp((int)Math.Round(22 + 24 * trans), 18, 52), borderColorBase), 1f))
             {
-                DrawBox(g, insetPen, insetRect, widgetRadius);
+                DrawBox(g, insetPen, insetRect, Math.Max(4f, widgetRadius - 1.5f));
             }
 
-            // Outer 1px Swiss Grid specular border
+            // Outer directional Liquid Glass specular rim stroke
             using (var rimBrush = new LinearGradientBrush(
                 widgetRect,
-                Color.FromArgb(Math.Clamp((int)Math.Round(68 + 62 * trans), 60, 145), borderColorBase),
-                Color.FromArgb(Math.Clamp((int)Math.Round(28 + 34 * trans), 26, 72), borderColorBase),
+                Color.FromArgb(Math.Clamp((int)Math.Round(78 + 68 * trans), 70, 165), borderColorBase),
+                Color.FromArgb(Math.Clamp((int)Math.Round(30 + 36 * trans), 28, 82), borderColorBase),
                 LinearGradientMode.ForwardDiagonal))
-            using (var borderPen = new Pen(rimBrush, 1.25f))
+            using (var borderPen = new Pen(rimBrush, 1.35f))
             {
                 DrawBox(g, borderPen, widgetRect, widgetRadius);
             }
@@ -398,18 +520,20 @@ public static class LiquidGlassRenderer
         using var textShadowBrush = new SolidBrush(Color.FromArgb(145, 0, 0, 0));
         using var accentBrush = new SolidBrush(accentBase);
 
-        // 7. Render Square Header Strip Container
+        // 7. Render Concentric Liquid Glass Header Strip Container
         float innerX = widgetX + padding;
         float innerW = widgetW - (padding * 2);
         float curY = widgetY + padding;
-        float headerRadius = 0f;
-        float rowRadius = 0f;
+        float headerRadius = 11f;
+        float rowRadius = 11f;
+        float pillRadius = 7f;
+        float barRadius = 2f;
 
         var headerRect = new RectangleF(innerX, curY, innerW, headerH);
         FillBox(g, headerBgBrush, headerRect, headerRadius);
         DrawBox(g, headerBorderPen, headerRect, headerRadius);
 
-        string brandName = !string.IsNullOrWhiteSpace(styleConfig?.BrandName) ? styleConfig.BrandName : "Blackboarder";
+        string brandName = !string.IsNullOrWhiteSpace(styleConfig?.BrandName) ? styleConfig.BrandName : "Courseboarder";
         string offlineLabel = !string.IsNullOrWhiteSpace(styleConfig?.OfflineLabel) ? styleConfig.OfflineLabel : "Offline";
         bool showStudentId = styleConfig?.ShowStudentId ?? true;
         string studentId = showStudentId && profile != null
@@ -429,14 +553,14 @@ public static class LiquidGlassRenderer
         float pillX = innerX + innerW - pillW - 7f;
         float pillY = curY + (headerH - pillH) / 2f;
         var pillRect = new RectangleF(pillX, pillY, pillW, pillH);
-        FillBox(g, pillBgBrush, pillRect, 0f);
-        DrawBox(g, pillBorderPen, pillRect, 0f);
+        FillBox(g, pillBgBrush, pillRect, pillRadius);
+        DrawBox(g, pillBorderPen, pillRect, pillRadius);
         DrawCrispString(g, summaryText, fontSummary, accentBrush, textShadowBrush, pillX + 7f, pillY + (pillH - summarySize.Height) / 2f);
 
         curY += headerH + headerGap;
 
-        // 8. Render Task Rows with 0px Vertical Course Color Accent Bar (the one color exception)
-        if (displayTasks.Count == 0)
+        // 8. Render Today's Classes + Deadline Rows with Vertical Course Color Accent Bar
+        if (totalRows == 0)
         {
             var emptyRect = new RectangleF(innerX, curY, innerW, emptyH);
             FillBox(g, headerBgBrush, emptyRect, rowRadius);
@@ -445,7 +569,7 @@ public static class LiquidGlassRenderer
                 ? (!string.IsNullOrWhiteSpace(styleConfig?.EmptyOfflineText) ? styleConfig.EmptyOfflineText : $"Offline {BulletChar} No cached deadlines")
                 : (!string.IsNullOrWhiteSpace(styleConfig?.EmptyText) ? styleConfig.EmptyText : "All caught up! No pending deadlines");
             var emptySize = g.MeasureString(emptyText, fontCourseSub);
-            DrawCrispString(g, emptyText, fontCourseSub, textSecondaryBrush, textShadowBrush, innerX + 12f, curY + (emptyH - emptySize.Height) / 2f);
+            DrawCrispString(g, emptyText, fontCourseSub, textSecondaryBrush, textShadowBrush, innerX + (innerW - emptySize.Width) / 2f, curY + (emptyH - emptySize.Height) / 2f);
         }
         else
         {
@@ -454,6 +578,60 @@ public static class LiquidGlassRenderer
                 Trimming = StringTrimming.EllipsisCharacter,
                 FormatFlags = StringFormatFlags.NoWrap
             };
+
+            foreach (var cls in shownClasses)
+            {
+                var rowRect = new RectangleF(innerX, curY, innerW, rowH);
+                FillBox(g, rowBgBrush, rowRect, rowRadius);
+                DrawBox(g, rowBorderPen, rowRect, rowRadius);
+
+                string courseColorHex = new TaskItem
+                {
+                    CourseColor = cls.ColorHex,
+                    CourseCode = cls.CourseCode,
+                    CourseName = cls.CourseName,
+                    Title = cls.Title
+                }.ResolveColor(courses);
+
+                Color courseColor;
+                try { courseColor = ColorTranslator.FromHtml(courseColorHex); }
+                catch { courseColor = Color.FromArgb(113, 113, 122); }
+
+                float barX = innerX + 10f;
+                float barH = 30f;
+                float barY = curY + (rowH - barH) / 2f;
+                var barRect = new RectangleF(barX, barY, 4f, barH);
+                using (var barBrush = new SolidBrush(courseColor))
+                {
+                    FillBox(g, barBrush, barRect, barRadius);
+                }
+
+                string clsSubText = !string.IsNullOrWhiteSpace(cls.Room)
+                    ? $"Class {BulletChar} {cls.Room}"
+                    : "Class Today";
+                var dateSize = g.MeasureString(cls.StatusTag, fontDate);
+                float rightPad = innerX + innerW - 10f;
+                float dateX = rightPad - dateSize.Width;
+
+                float textLeft = barX + 12f;
+                float topY = curY + 8f;
+                float subY = curY + 29f;
+
+                float maxTitleW = Math.Max(100f, dateX - textLeft - 10f);
+                var titleRect = new RectangleF(textLeft, topY, maxTitleW, 20f);
+
+                float timeW = g.MeasureString(cls.TimeLabel, fontTime).Width;
+                float rightColW = Math.Max(dateSize.Width, timeW);
+                float maxCourseW = Math.Max(100f, (rightPad - rightColW) - textLeft - 10f);
+                var courseRect = new RectangleF(textLeft, subY, maxCourseW, 18f);
+
+                DrawCrispString(g, cls.Title, fontTaskTitle, textPrimaryBrush, textShadowBrush, titleRect, strFormat);
+                DrawCrispString(g, cls.StatusTag, fontDate, textDateBrush, textShadowBrush, dateX, topY);
+                DrawCrispString(g, clsSubText, fontCourseSub, textSecondaryBrush, textShadowBrush, courseRect, strFormat);
+                DrawCrispString(g, cls.TimeLabel, fontTime, textSecondaryBrush, textShadowBrush, rightPad - timeW, subY);
+
+                curY += rowH + rowGap;
+            }
 
             foreach (var t in displayTasks)
             {
@@ -481,14 +659,14 @@ public static class LiquidGlassRenderer
                     courseColor = Color.FromArgb(113, 113, 122); // #71717A neutral fallback
                 }
 
-                // Vertical course color accent bar on the left edge inside the row (0px square)
-                float barX = innerX + 9f;
+                // Vertical course color accent bar on the left edge inside the row
+                float barX = innerX + 10f;
                 float barH = 30f;
                 float barY = curY + (rowH - barH) / 2f;
                 var barRect = new RectangleF(barX, barY, 4f, barH);
                 using (var barBrush = new SolidBrush(courseColor))
                 {
-                    FillBox(g, barBrush, barRect, 0f);
+                    FillBox(g, barBrush, barRect, barRadius);
                 }
 
                 var dateSize = g.MeasureString(dayStr, fontDate);

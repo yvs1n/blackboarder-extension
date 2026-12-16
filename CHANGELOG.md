@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.1.4] - 2026-12-16
+
+### Highlights
+- **Uniform Widgets Settings Tab:** Moved widget preferences and setup cards into a dedicated `Widgets` settings section (`General, Sync, Calendar, Widgets, Alerts, Data, Updates` plus `Scanning` in the extension) arranged in a uniform CSS Grid (`4x2` in the extension popup, equal-size cells on the phone companion) with matching button sizes.
+- **Today's Classes & Hidden Deadlines Across All Widgets:** Enabling `Show My Classes` on the Calendar or `Include Hidden Deadlines in Widgets` now renders today's remaining classes alongside deadlines across iOS Scriptable, Windows Desktop/Lock Screen, Android KWGT/Web, and SVG wallpaper widgets, fixing a bug where Windows background renders omitted `includeHidden`.
+- **Optical Liquid Glass Desktop Widget:** Upgraded the Windows widget renderer with real perimeter rim optical refraction, `1.45x` backdrop vibrancy saturation boost, dark neutral tinting, directional hairline rim glow, and concentric rounded card corners.
+- **Extension Updater Accuracy & CDN Bypass:** Added semver comparison and GitHub API fallback in `fetchRemoteVersion` plus live `/api/store-versions` and `/companion/version.json` checks on store builds so newly pushed versions no longer falsely report "Up to Date" while CDN caches or store reviews catch up.
+
+### Fixed & Improved
+- **Settings Navigation & i18n Icons (`src/popup/index.html`, `src/popup/styles/09-settings-courses.css`, `mobile-web/companion/index.html`, `src/mobile/styles/14-polish-gpa-courses.css`, `src/core/i18nDictionaries.ts`):** Added the `Widgets` tab across both apps, standardized equal-height/equal-width grid buttons, and scoped companion settings-tab Arabic translations to `span` children so SVG icons remain intact when switching languages.
+- **Updater & Permissions (`public/manifest.json`, `src/utils/extension/updateChecker.ts`, `src/background/autoUpdate.ts`, `src/popup/modules/settingsUpdates.ts`):** Added `courseboarder.pages.dev` host permission across builds, bypassed stale GitHub raw CDN cache on equal builds, surfaced live store vs pending-review status cleanly, and added loading feedback to the unpacked manual check button.
+
+---
+
 ## [2.1.3] - 2026-12-16
 
 ### Highlights

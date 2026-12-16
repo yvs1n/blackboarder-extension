@@ -167,6 +167,11 @@ public class SyncEngine : IDisposable
         return preferences?.ShowHiddenInWidgets == true;
     }
 
+    public static bool ResolveIncludeClasses(SharedPreferencesConfig? preferences)
+    {
+        return preferences?.ShowClassesInCalendar != false;
+    }
+
     private async Task<SyncResult> UpdateWidgetInternalAsync(bool force, bool throwOnApplyError)
     {
         var result = new SyncResult();
@@ -176,6 +181,7 @@ public class SyncEngine : IDisposable
         var profile = fetched.Profile;
         var widgetConfig = fetched.WidgetConfig;
         bool includeHidden = ResolveIncludeHidden(Config, fetched.Preferences);
+        bool includeClasses = ResolveIncludeClasses(fetched.Preferences);
         bool isOffline = fetched.IsOffline;
 
         var activePending = new List<TaskItem>();
@@ -198,11 +204,23 @@ public class SyncEngine : IDisposable
         });
 
         int limit = Math.Clamp(Config.MaxTasks, 1, 8);
-        var displayTasks = activePending.Count > limit ? activePending.GetRange(0, limit) : activePending;
+        var nowLocal = DateTime.Now;
+        var todayClasses = includeClasses ? CourseItem.GetTodayUpcomingClasses(courses, nowLocal) : new List<TodayClassOccurrence>();
+        int classCap = activePending.Count == 0 ? limit : (limit >= 3 ? 1 : 0);
+        var shownClasses = todayClasses.Count > classCap ? todayClasses.GetRange(0, classCap) : todayClasses;
+        int taskCap = Math.Max(0, limit - shownClasses.Count);
+        var displayTasks = activePending.Count > taskCap ? activePending.GetRange(0, taskCap) : activePending;
         string summaryText = LiquidGlassRenderer.GetPendingSummary(activePending);
         if (string.IsNullOrWhiteSpace(summaryText))
         {
-            summaryText = activePending.Count == 0 ? "All Caught Up" : "All Done";
+            if (activePending.Count == 0 && shownClasses.Count > 0)
+            {
+                summaryText = $"{shownClasses.Count} Class{(shownClasses.Count > 1 ? "es" : "")} Today";
+            }
+            else
+            {
+                summaryText = activePending.Count == 0 ? "All Caught Up" : "All Done";
+            }
         }
 
         result.ActiveCount = activePending.Count;
@@ -231,6 +249,10 @@ public class SyncEngine : IDisposable
 
         // Change detection signature (includes date boundary, wallpaper mtime, screen size, and task details)
         var sigParts = new List<string>();
+        foreach (var c in shownClasses)
+        {
+            sigParts.Add($"CLASS|{c.CourseCode}|{c.Title}|{c.Room}|{c.TimeLabel}|{c.StatusTag}");
+        }
         foreach (var t in displayTasks)
         {
             sigParts.Add($"{t.Id}|{t.Title}|{t.CourseName}|{t.CourseColor}|{t.Room}|{t.DueDate}|{t.IsDone}|{t.Status}");
@@ -245,7 +267,7 @@ public class SyncEngine : IDisposable
         string currentSig = string.Join("##", sigParts)
             + "::" + summaryText
             + $"::Day={DateTime.Today:yyyy-MM-dd}::Scr={w}x{h}::Wp={wallpaper}@{wallpaperTicks}"
-            + $"::Stu={studentId}::Style={styleHash}::Pos={Config.Position}::Tasks={Config.MaxTasks}::Hidden={includeHidden}::Lock={Config.SetLockScreen}::Desk={Config.SetDesktop}::Blur={Config.BlurRadius}::Trans={Config.GlassTransparency}";
+            + $"::Stu={studentId}::Style={styleHash}::Pos={Config.Position}::Tasks={Config.MaxTasks}::Hidden={includeHidden}::Classes={includeClasses}::Lock={Config.SetLockScreen}::Desk={Config.SetDesktop}::Blur={Config.BlurRadius}::Trans={Config.GlassTransparency}";
 
         RenderState? lastState = null;
         if (File.Exists(AppConfig.LastStatePath))
@@ -294,7 +316,9 @@ public class SyncEngine : IDisposable
             h,
             isOffline,
             profile,
-            widgetConfig
+            widgetConfig,
+            includeHidden,
+            includeClasses
         );
 
         var applyErrors = new List<string>();
