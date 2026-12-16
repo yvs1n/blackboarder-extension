@@ -308,7 +308,7 @@ public class TrayApplicationContext : ApplicationContext
             // Avoid interrupting while the user has the Settings window open
             if (_settingsForm != null && !_settingsForm.IsDisposed) return;
 
-            Program.Log($"Background auto-update starting for {release.TagName}");
+            Program.Log($"Background auto-update starting for {release.DisplayLabel}");
             var applied = await SelfUpdater.DownloadAndApplyUpdateAsync(
                 release,
                 relaunchMinimized: true,
@@ -351,7 +351,7 @@ public class TrayApplicationContext : ApplicationContext
             if (!SelfUpdater.CanSelfUpdate(out string reason))
             {
                 MessageBox.Show(
-                    $"Blackboarder {release.TagName} is available on GitHub (installed: v{SelfUpdater.CurrentVersionString}).\n\nAuto-replace is disabled here: {reason}",
+                    $"Courseboarder {release.DisplayLabel} is available on GitHub (installed: v{SelfUpdater.CurrentVersionString}).\n\nAuto-replace is disabled here: {reason}",
                     "Update Available",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information
@@ -359,15 +359,18 @@ public class TrayApplicationContext : ApplicationContext
                 return;
             }
 
+            string updateHeading = release.IsSameVersionRebuild
+                ? $"A newer build ({release.DisplayLabel}) is available on GitHub!"
+                : $"A new version ({release.DisplayLabel}) is available on GitHub!";
             var choice = MessageBox.Show(
-                $"A new version ({release.TagName}) is available on GitHub!\nInstalled: v{SelfUpdater.CurrentVersionString}\n\nDownload and restart now?",
+                $"{updateHeading}\nInstalled: v{SelfUpdater.CurrentVersionString}\n\nDownload and restart now?",
                 "Update Available",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question
             );
             if (choice != DialogResult.Yes) return;
 
-            _itemStatus.Text = $"Downloading {release.TagName}...";
+            _itemStatus.Text = $"Downloading {release.DisplayLabel}...";
             _itemStatus.ForeColor = TextMain;
 
             var progress = new Progress<string>(status =>

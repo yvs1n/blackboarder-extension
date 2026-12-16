@@ -1070,11 +1070,11 @@ public class SettingsForm : Form
 
             if (!SelfUpdater.CanSelfUpdate(out string reason))
             {
-                _lblVersionInfo.Text = $"UPDATE READY: {release.TagName} on GitHub";
+                _lblVersionInfo.Text = $"UPDATE READY: {release.DisplayLabel}";
                 _lblVersionInfo.ForeColor = TextMain;
                 _lblVersionInfo.Font = _fontStatusBold;
                 MessageBox.Show(
-                    $"Blackboarder {release.TagName} is available (installed: v{SelfUpdater.CurrentVersionString}).\n\n{reason}",
+                    $"Courseboarder {release.DisplayLabel} is available (installed: v{SelfUpdater.CurrentVersionString}).\n\n{reason}",
                     "Update Available",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information
@@ -1082,21 +1082,24 @@ public class SettingsForm : Form
                 return;
             }
 
+            string updateHeading = release.IsSameVersionRebuild
+                ? $"A newer build ({release.DisplayLabel}) is available on GitHub!"
+                : $"A new version ({release.DisplayLabel}) is available on GitHub!";
             var choice = MessageBox.Show(
-                $"A new version ({release.TagName}) is available on GitHub!\nInstalled: v{SelfUpdater.CurrentVersionString}\n\nDownload and restart now?",
+                $"{updateHeading}\nInstalled: v{SelfUpdater.CurrentVersionString}\n\nDownload and restart now?",
                 "Update Available",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question
             );
             if (choice != DialogResult.Yes)
             {
-                _lblVersionInfo.Text = $"AVAILABLE: {release.TagName} ready";
+                _lblVersionInfo.Text = $"AVAILABLE: {release.DisplayLabel} ready";
                 _lblVersionInfo.ForeColor = TextMain;
                 _lblVersionInfo.Font = _fontStatusBold;
                 return;
             }
 
-            _lblVersionInfo.Text = $"Downloading {release.TagName}...";
+            _lblVersionInfo.Text = $"Downloading {release.DisplayLabel}...";
             _lblVersionInfo.ForeColor = TextMain;
 
             var progress = new Progress<string>(status =>
